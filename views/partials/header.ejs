@@ -14,7 +14,11 @@
 <% if (impersonator) { %>
 <div class="impersonation-bar" role="status">
   <div class="wrap impersonation-inner">
-    <span>👁 Ansicht als <strong><%= currentUser.display_name %></strong> – nur lesen</span>
+    <% if (testPhase) { %>
+      <span>🧪 <strong>Testphase:</strong> Du arbeitest als <strong><%= currentUser.display_name %></strong> – Änderungen werden in ihrem/seinem Namen gespeichert</span>
+    <% } else { %>
+      <span>👁 Ansicht als <strong><%= currentUser.display_name %></strong> – nur lesen</span>
+    <% } %>
     <form method="post" action="/ansicht/beenden" class="inline">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <button class="btn btn-small btn-primary" type="submit">Zurück zu <%= impersonator.display_name %></button>

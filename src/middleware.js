@@ -2,7 +2,7 @@
 const crypto = require('node:crypto');
 const path = require('node:path');
 const multer = require('multer');
-const { db, UPLOAD_DIR } = require('./db');
+const { db, UPLOAD_DIR, getSetting } = require('./db');
 const { removeFile } = require('./helpers');
 
 const USER_SQL = 'SELECT id, username, display_name, email, role, position, active, must_change_password FROM users WHERE id = ?';
@@ -45,10 +45,20 @@ function loadUser(req, res, next) {
   next();
 }
 
-/** Im Ansichtsmodus sind nur Lesezugriffe erlaubt (plus Ansicht wechseln/beenden und Abmelden). */
+const isTestPhase = () => getSetting('test_phase', '0') === '1';
+
+/**
+ * Im Ansichtsmodus sind nur Lesezugriffe erlaubt (plus Ansicht wechseln/beenden und Abmelden).
+ * Ausnahme Testphase (Admin → Einstellungen): dann darf der Admin im Namen der anderen Person bearbeiten.
+ */
 function readOnlyWhileImpersonating(req, res, next) {
+  res.locals.testPhase = req.impersonator ? isTestPhase() : false;
   if (!req.impersonator || req.method === 'GET' || req.method === 'HEAD') return next();
   if (['/ansicht', '/ansicht/beenden', '/logout'].includes(req.path)) return next();
+  if (res.locals.testPhase) {
+    console.log(`[Testphase] ${req.impersonator.username} als ${req.user.username}: ${req.method} ${req.originalUrl}`);
+    return next();
+  }
   (req.files || []).forEach((f) => removeFile(f.path));
   if (req.session) {
     if (!req.session.flash) req.session.flash = [];

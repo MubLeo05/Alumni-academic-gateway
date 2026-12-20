@@ -143,8 +143,20 @@ router.get('/einstellungen', (req, res) => {
       opening_balance: centsToInput(getSetting('opening_balance_cents', '0')),
       opening_balance_date: getSetting('opening_balance_date', ''),
       categories: getSetting('categories', 'Event, Material, Verpflegung, Raummiete, Werbung, Mitgliederbeiträge, Sponsoring, Spesen, Diverses'),
+      test_phase: getSetting('test_phase', '0') === '1',
     },
   });
+});
+
+// Testphase: Admin darf in der «Ansicht als …» auch bearbeiten (im Namen der anderen Person)
+router.post('/einstellungen/testphase', (req, res) => {
+  const on = req.body.test_phase === '1';
+  setSetting('test_phase', on ? '1' : '0');
+  console.log(`[Testphase] ${on ? 'eingeschaltet' : 'ausgeschaltet'} von ${(req.impersonator || req.user).username} (${new Date().toISOString()})`);
+  flash(req, 'success', on
+    ? 'Testphase eingeschaltet: In der «Ansicht als …» kannst du jetzt auch bearbeiten.'
+    : 'Testphase ausgeschaltet: Die «Ansicht als …» ist wieder nur zum Anschauen.');
+  res.redirect('/admin/einstellungen');
 });
 
 router.post('/einstellungen', (req, res) => {
