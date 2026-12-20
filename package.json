@@ -1,0 +1,22 @@
+{
+  "name": "alumni-academic-gateway",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Interne Website für den Vorstand des Alumni-Vereins: Abstimmungen, Quittungen, Finanzen und Anwesenheitskontrolle.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "user": "node scripts/user.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "express-session": "^1.19.0",
+    "multer": "^2.5.0"
+  }
+}

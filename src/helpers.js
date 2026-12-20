@@ -1,0 +1,103 @@
+'use strict';
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+
+const ROLE_LABELS = { admin: 'Admin', kassier: 'Kassier/in', vorstand: 'Vorstand' };
+const STATUS_LABELS = { offen: 'Offen', genehmigt: 'Genehmigt', abgelehnt: 'Abgelehnt' };
+const CHOICE_LABELS = { ja: 'Ja', nein: 'Nein', enthaltung: 'Enthaltung' };
+
+function fmtCHF(cents) {
+  const value = (Number(cents) || 0) / 100;
+  return 'CHF ' + value.toLocaleString('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+/** 'YYYY-MM-DD' -> 'TT.MM.JJJJ' */
+function fmtDate(iso) {
+  if (!iso) return '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : iso;
+}
+
+/** SQLite-UTC-Zeitstempel -> lokale Zeit in Zürich */
+function fmtDateTime(ts) {
+  if (!ts) return '';
+  const d = new Date(ts.replace(' ', 'T') + 'Z');
+  if (Number.isNaN(d.getTime())) return ts;
+  return d.toLocaleString('de-CH', { timeZone: 'Europe/Zurich', dateStyle: 'short', timeStyle: 'short' });
+}
+
+/** '1’234.50', '12,5', '80' -> Rappen als Integer, sonst null */
+function parseAmount(input) {
+  if (typeof input !== 'string') return null;
+  const s = input.trim().replace(/['’\s]/g, '').replace(',', '.');
+  if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
+  const cents = Math.round(parseFloat(s) * 100);
+  return cents > 0 ? cents : null;
+}
+
+function centsToInput(cents) {
+  return ((Number(cents) || 0) / 100).toFixed(2);
+}
+
+function isIsoDate(s) {
+  return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
+}
+
+function today() {
+  return new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Zurich' });
+}
+
+function str(v, max = 2000) {
+  return typeof v === 'string' ? v.trim().slice(0, max) : '';
+}
+
+function flash(req, type, message) {
+  if (!req.session.flash) req.session.flash = [];
+  req.session.flash.push({ type, message });
+}
+
+/** Gut lesbares Zufallspasswort (ohne verwechselbare Zeichen). */
+function randomPassword(length = 14) {
+  const alphabet = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = '';
+  for (let i = 0; i < length; i++) out += alphabet[crypto.randomInt(alphabet.length)];
+  return out;
+}
+
+function removeFile(filePath) {
+  if (!filePath) return;
+  fs.unlink(filePath, () => {});
+}
+
+function csvEscape(v) {
+  const s = v == null ? '' : String(v);
+  // Formel-Injection in Excel verhindern
+  const safe = /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+  return /[";\n\r]/.test(safe) ? '"' + safe.replace(/"/g, '""') + '"' : safe;
+}
+
+function toCsv(header, rows) {
+  // Semikolon + BOM, damit Excel (de-CH) die Datei direkt korrekt öffnet.
+  return '\uFEFF' + [header, ...rows].map((r) => r.map(csvEscape).join(';')).join('\r\n') + '\r\n';
+}
+
+function locals(req, res, next) {
+  res.locals.currentUser = req.user;
+  res.locals.flash = req.session.flash || [];
+  delete req.session.flash;
+  res.locals.path = req.path;
+  res.locals.originalUrl = req.originalUrl;
+  Object.assign(res.locals, {
+    fmtCHF, fmtDate, fmtDateTime, centsToInput, today,
+    ROLE_LABELS, STATUS_LABELS, CHOICE_LABELS,
+    isFinance: !!req.user && ['admin', 'kassier'].includes(req.user.role),
+    isAdmin: !!req.user && req.user.role === 'admin',
+  });
+  next();
+}
+
+module.exports = {
+  ROLE_LABELS, STATUS_LABELS, CHOICE_LABELS,
+  fmtCHF, fmtDate, fmtDateTime, parseAmount, centsToInput, isIsoDate, today, str,
+  flash, randomPassword, removeFile, toCsv, locals,
+};

@@ -1,0 +1,23 @@
+<%- include('../partials/header') %>
+<p class="crumbs"><a href="/admin/benutzer">← Admin</a></p>
+<h1>Einstellungen</h1>
+<form method="post" action="/admin/einstellungen" class="card stack narrow">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label>Vereinsname
+    <input name="club_name" value="<%= s.club_name %>" maxlength="120">
+  </label>
+  <div class="row">
+    <label>Anfangsbestand (CHF)
+      <input name="opening_balance" value="<%= s.opening_balance %>" inputmode="decimal">
+    </label>
+    <label>Stichtag Anfangsbestand
+      <input type="date" name="opening_balance_date" value="<%= s.opening_balance_date %>">
+    </label>
+  </div>
+  <p class="muted small">Der Kontostand wird berechnet als: Anfangsbestand + genehmigte Einnahmen − genehmigte Ausgaben ab dem Stichtag. Ohne Stichtag zählen alle Buchungen.</p>
+  <label>Kategorien <span class="muted small">(durch Komma getrennt)</span>
+    <textarea name="categories" rows="3"><%= s.categories %></textarea>
+  </label>
+  <button class="btn btn-primary" type="submit">Speichern</button>
+</form>
+<%- include('../partials/footer') %>

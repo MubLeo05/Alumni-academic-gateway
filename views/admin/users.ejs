@@ -1,0 +1,46 @@
+<%- include('../partials/header') %>
+<div class="page-head">
+  <div>
+    <h1>Benutzerverwaltung</h1>
+    <p class="muted">Jedes Vorstandsmitglied bekommt ein eigenes Login.</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-primary" href="/admin/benutzer/neu">+ Neuer Benutzer</a>
+    <a class="btn" href="/admin/einstellungen">Einstellungen</a>
+  </div>
+</div>
+
+<div class="card info-box">
+  <strong>Rollen:</strong>
+  <span class="role role-admin">Admin</span> darf alles (Benutzer, Einstellungen, alles löschen) ·
+  <span class="role role-kassier">Kassier/in</span> prüft Quittungen und erfasst Buchungen ·
+  <span class="role role-vorstand">Vorstand</span> stimmt ab, reicht Quittungen ein, führt Events und Anwesenheit.
+</div>
+
+<div class="table-wrap card">
+<table class="table">
+  <thead><tr><th>Name</th><th>Benutzername</th><th>Rolle</th><th>Status</th><th>Letzter Login</th><th></th></tr></thead>
+  <tbody>
+  <% users.forEach(function (u) { %>
+    <tr class="<%= u.active ? '' : 'dim' %>">
+      <td><strong><%= u.display_name %></strong><% if (u.email) { %><br><span class="muted small"><%= u.email %></span><% } %></td>
+      <td><code><%= u.username %></code></td>
+      <td><span class="role role-<%= u.role %>"><%= ROLE_LABELS[u.role] %></span></td>
+      <td>
+        <%= u.active ? 'aktiv' : 'deaktiviert' %>
+        <% if (u.must_change_password) { %><br><span class="muted small">Startpasswort</span><% } %>
+      </td>
+      <td class="nowrap"><%= u.last_login_at ? fmtDateTime(u.last_login_at) : '–' %></td>
+      <td class="nowrap">
+        <a class="btn btn-small" href="/admin/benutzer/<%= u.id %>">Bearbeiten</a>
+        <form method="post" action="/admin/benutzer/<%= u.id %>/passwort" class="inline" data-confirm="Neues Startpasswort für <%= u.display_name %> erzeugen? Das alte Passwort funktioniert danach nicht mehr.">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn btn-small" type="submit">Passwort zurücksetzen</button>
+        </form>
+      </td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<%- include('../partials/footer') %>

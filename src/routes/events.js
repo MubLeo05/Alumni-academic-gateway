@@ -1,0 +1,212 @@
+'use strict';
+const express = require('express');
+const { db, tx } = require('../db');
+const { forbidden } = require('../middleware');
+const { flash, str, isIsoDate, today, toCsv, fmtDate, fmtDateTime } = require('../helpers');
+
+const router = express.Router();
+
+function loadEvent(req, res) {
+  const e = db
+    .prepare('SELECT e.*, u.display_name AS creator FROM events e LEFT JOIN users u ON u.id = e.created_by WHERE e.id = ?')
+    .get(Number(req.params.id));
+  if (!e) res.status(404).render('error', { title: 'Nicht gefunden', message: 'Event nicht gefunden.' });
+  return e;
+}
+
+function canManage(user, e) {
+  return user.role === 'admin' || e.created_by === user.id;
+}
+
+router.get('/', (req, res) => {
+  const events = db
+    .prepare(
+      `SELECT e.*,
+              (SELECT COUNT(*) FROM guests g WHERE g.event_id = e.id) AS guest_count,
+              (SELECT COUNT(*) FROM guests g WHERE g.event_id = e.id AND g.checked_in_at IS NOT NULL) AS present_count
+       FROM events e ORDER BY e.date DESC`
+    )
+    .all();
+  const t = today();
+  res.render('events/index', {
+    title: 'Events & Anwesenheit',
+    upcoming: events.filter((e) => e.date >= t).reverse(),
+    past: events.filter((e) => e.date < t),
+  });
+});
+
+router.get('/neu', (req, res) => {
+  res.render('events/form', { title: 'Neues Event', e: { date: today() }, isNew: true });
+});
+
+function readEvent(req) {
+  const e = {
+    name: str(req.body.name, 200),
+    date: str(req.body.date, 10),
+    location: str(req.body.location, 200),
+    description: str(req.body.description, 5000),
+  };
+  const error = !e.name ? 'Bitte gib einen Namen an.' : !isIsoDate(e.date) ? 'Bitte gib ein gültiges Datum ein.' : null;
+  return { e, error };
+}
+
+router.post('/neu', (req, res) => {
+  const { e, error } = readEvent(req);
+  if (error) {
+    res.locals.flash = [{ type: 'error', message: error }];
+    return res.status(400).render('events/form', { title: 'Neues Event', e, isNew: true });
+  }
+  const info = db
+    .prepare('INSERT INTO events (name, date, location, description, created_by) VALUES (?, ?, ?, ?, ?)')
+    .run(e.name, e.date, e.location || null, e.description || null, req.user.id);
+  flash(req, 'success', 'Event erstellt. Jetzt kannst du die Gästeliste erfassen.');
+  res.redirect(`/events/${info.lastInsertRowid}`);
+});
+
+router.get('/:id', (req, res) => {
+  const e = loadEvent(req, res);
+  if (!e) return;
+  const guests = db
+    .prepare(
+      `SELECT g.*, u.display_name AS checker FROM guests g LEFT JOIN users u ON u.id = g.checked_in_by
+       WHERE g.event_id = ? ORDER BY g.name COLLATE NOCASE`
+    )
+    .all(e.id);
+  const polls = db.prepare('SELECT id, title, closed_at FROM polls WHERE event_id = ? ORDER BY created_at DESC').all(e.id);
+  const money = db
+    .prepare(
+      `SELECT COALESCE(SUM(CASE WHEN kind = 'einnahme' THEN amount_cents END), 0) AS income,
+              COALESCE(SUM(CASE WHEN kind = 'ausgabe' THEN amount_cents END), 0) AS expenses
+       FROM transactions WHERE event_id = ? AND status = 'genehmigt'`
+    )
+    .get(e.id);
+  res.render('events/show', {
+    title: e.name, e, guests, polls, money,
+    present: guests.filter((g) => g.checked_in_at).length,
+    canManage: canManage(req.user, e),
+  });
+});
+
+router.get('/:id/bearbeiten', (req, res) => {
+  const e = loadEvent(req, res);
+  if (!e) return;
+  if (!canManage(req.user, e)) return forbidden(res);
+  res.render('events/form', { title: 'Event bearbeiten', e, isNew: false });
+});
+
+router.post('/:id/bearbeiten', (req, res) => {
+  const existing = loadEvent(req, res);
+  if (!existing) return;
+  if (!canManage(req.user, existing)) return forbidden(res);
+  const { e, error } = readEvent(req);
+  if (error) {
+    res.locals.flash = [{ type: 'error', message: error }];
+    return res.status(400).render('events/form', { title: 'Event bearbeiten', e: { ...existing, ...e }, isNew: false });
+  }
+  db.prepare('UPDATE events SET name = ?, date = ?, location = ?, description = ? WHERE id = ?').run(
+    e.name, e.date, e.location || null, e.description || null, existing.id
+  );
+  flash(req, 'success', 'Event gespeichert.');
+  res.redirect(`/events/${existing.id}`);
+});
+
+router.post('/:id/loeschen', (req, res) => {
+  const e = loadEvent(req, res);
+  if (!e) return;
+  if (req.user.role !== 'admin') return forbidden(res);
+  db.prepare('DELETE FROM events WHERE id = ?').run(e.id);
+  flash(req, 'success', `Event «${e.name}» gelöscht.`);
+  res.redirect('/events');
+});
+
+// ---------- Gästeliste ----------
+/** Eine Zeile pro Gast: "Name" oder "Name; E-Mail" oder "Name, E-Mail" */
+function parseGuestLines(text) {
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 2000)
+    .map((line) => {
+      const parts = line.split(/[;\t]|,(?=[^,]*@)/).map((p) => p.trim());
+      const email = parts.find((p) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p)) || null;
+      const name = parts.filter((p) => p && p !== email).join(' ').slice(0, 200);
+      return { name, email };
+    })
+    .filter((g) => g.name);
+}
+
+router.post('/:id/gaeste', (req, res) => {
+  const e = loadEvent(req, res);
+  if (!e) return;
+  const guests = parseGuestLines(typeof req.body.guests === 'string' ? req.body.guests : '');
+  if (!guests.length) {
+    flash(req, 'error', 'Bitte gib mindestens einen Namen ein.');
+    return res.redirect(`/events/${e.id}`);
+  }
+  const checkInNow = req.body.checkin === '1';
+  const insert = db.prepare(
+    `INSERT INTO guests (event_id, name, email, checked_in_at, checked_in_by)
+     VALUES (?, ?, ?, ${checkInNow ? "datetime('now')" : 'NULL'}, ?)`
+  );
+  tx(() => {
+    for (const g of guests) insert.run(e.id, g.name, g.email, checkInNow ? req.user.id : null);
+  });
+  flash(req, 'success', guests.length === 1 ? `${guests[0].name} hinzugefügt.` : `${guests.length} Gäste hinzugefügt.`);
+  res.redirect(`/events/${e.id}`);
+});
+
+function loadGuest(req, res, e) {
+  const g = db.prepare('SELECT * FROM guests WHERE id = ? AND event_id = ?').get(Number(req.params.gid), e.id);
+  if (!g) res.status(404).render('error', { title: 'Nicht gefunden', message: 'Gast nicht gefunden.' });
+  return g;
+}
+
+router.post('/:id/gaeste/:gid/checkin', (req, res) => {
+  const e = loadEvent(req, res);
+  if (!e) return;
+  const g = loadGuest(req, res, e);
+  if (!g) return;
+  const present = req.body.present === '1';
+  db.prepare(
+    `UPDATE guests SET checked_in_at = ${present ? "datetime('now')" : 'NULL'}, checked_in_by = ? WHERE id = ?`
+  ).run(present ? req.user.id : null, g.id);
+
+  if (req.get('Accept') === 'application/json') {
+    const present_count = db.prepare('SELECT COUNT(*) AS n FROM guests WHERE event_id = ? AND checked_in_at IS NOT NULL').get(e.id).n;
+    const row = db.prepare('SELECT checked_in_at FROM guests WHERE id = ?').get(g.id);
+    return res.json({ ok: true, present, checked_in_at: row.checked_in_at ? fmtDateTime(row.checked_in_at) : null, checker: present ? req.user.display_name : null, present_count });
+  }
+  res.redirect(`/events/${e.id}#gast-${g.id}`);
+});
+
+router.post('/:id/gaeste/:gid/loeschen', (req, res) => {
+  const e = loadEvent(req, res);
+  if (!e) return;
+  const g = loadGuest(req, res, e);
+  if (!g) return;
+  db.prepare('DELETE FROM guests WHERE id = ?').run(g.id);
+  flash(req, 'success', `${g.name} von der Gästeliste entfernt.`);
+  res.redirect(`/events/${e.id}`);
+});
+
+router.get('/:id/anwesenheit.csv', (req, res) => {
+  const e = loadEvent(req, res);
+  if (!e) return;
+  const guests = db
+    .prepare(
+      `SELECT g.*, u.display_name AS checker FROM guests g LEFT JOIN users u ON u.id = g.checked_in_by
+       WHERE g.event_id = ? ORDER BY g.name COLLATE NOCASE`
+    )
+    .all(e.id);
+  const csv = toCsv(
+    ['Name', 'E-Mail', 'Anwesend', 'Eingecheckt um', 'Eingecheckt von'],
+    guests.map((g) => [g.name, g.email || '', g.checked_in_at ? 'ja' : 'nein', fmtDateTime(g.checked_in_at), g.checker || ''])
+  );
+  const slug = e.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'event';
+  res.set('Content-Type', 'text/csv; charset=utf-8');
+  res.set('Content-Disposition', `attachment; filename="anwesenheit-${slug}-${fmtDate(e.date).replace(/\./g, '-')}.csv"`);
+  res.send(csv);
+});
+
+module.exports = router;

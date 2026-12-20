@@ -1,0 +1,24 @@
+<%- include('../partials/header') %>
+<p class="crumbs"><a href="<%= isNew ? '/events' : '/events/' + e.id %>">← zurück</a></p>
+<h1><%= title %></h1>
+<form method="post" action="<%= isNew ? '/events/neu' : '/events/' + e.id + '/bearbeiten' %>" class="card stack narrow">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label>Name
+    <input name="name" value="<%= e.name || '' %>" required maxlength="200" placeholder="z.B. Sommerfest 2026">
+  </label>
+  <div class="row">
+    <label>Datum
+      <input type="date" name="date" value="<%= e.date || '' %>" required>
+    </label>
+    <label>Ort
+      <input name="location" value="<%= e.location || '' %>" maxlength="200">
+    </label>
+  </div>
+  <label>Beschreibung
+    <textarea name="description" rows="4" maxlength="5000"><%= e.description || '' %></textarea>
+  </label>
+  <div class="actions">
+    <button class="btn btn-primary" type="submit"><%= isNew ? 'Event erstellen' : 'Speichern' %></button>
+  </div>
+</form>
+<%- include('../partials/footer') %>

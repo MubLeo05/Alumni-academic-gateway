@@ -1,0 +1,44 @@
+<%- include('partials/header') %>
+<h1>Mein Konto</h1>
+<% if (currentUser.must_change_password) { %>
+  <div class="flash flash-info">Du meldest dich mit einem Startpasswort an. Bitte setze zuerst ein eigenes Passwort.</div>
+<% } %>
+<div class="grid-2">
+  <section class="card">
+    <h2>Passwort ändern</h2>
+    <form method="post" action="/konto/passwort" class="stack">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="text" name="username" value="<%= currentUser.username %>" autocomplete="username" hidden>
+      <label>Aktuelles Passwort
+        <input type="password" name="current" autocomplete="current-password" required>
+      </label>
+      <label>Neues Passwort <span class="muted small">(mind. 10 Zeichen)</span>
+        <input type="password" name="password" autocomplete="new-password" minlength="10" required>
+      </label>
+      <label>Neues Passwort wiederholen
+        <input type="password" name="password2" autocomplete="new-password" minlength="10" required>
+      </label>
+      <button class="btn btn-primary" type="submit">Passwort speichern</button>
+    </form>
+  </section>
+  <% if (!currentUser.must_change_password) { %>
+  <section class="card">
+    <h2>Profil</h2>
+    <form method="post" action="/konto/profil" class="stack">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label>Benutzername
+        <input value="<%= currentUser.username %>" disabled>
+      </label>
+      <label>Anzeigename
+        <input name="display_name" value="<%= currentUser.display_name %>" required maxlength="100">
+      </label>
+      <label>E-Mail <span class="muted small">(optional)</span>
+        <input type="email" name="email" value="<%= currentUser.email || '' %>" maxlength="200">
+      </label>
+      <p class="muted small">Rolle: <%= ROLE_LABELS[currentUser.role] %></p>
+      <button class="btn" type="submit">Profil speichern</button>
+    </form>
+  </section>
+  <% } %>
+</div>
+<%- include('partials/footer') %>

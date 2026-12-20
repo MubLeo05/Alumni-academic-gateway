@@ -1,0 +1,108 @@
+<%- include('../partials/header') %>
+<div class="page-head">
+  <div>
+    <h1>Finanzen</h1>
+    <p class="muted">Aktueller Stand des Vereinsvermögens<% if (summary.openingDate) { %> (seit <%= fmtDate(summary.openingDate) %>)<% } %>.</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-primary" href="/finanzen/neu"><%= isFinance ? '+ Neue Buchung' : '+ Quittung einreichen' %></a>
+    <a class="btn" href="/finanzen/export.csv?jahr=<%= filters.jahr %>&status=<%= filters.status %>&art=<%= filters.art %>">CSV-Export</a>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat card">
+    <span class="stat-label">Kontostand aktuell</span>
+    <span class="stat-value <%= summary.balance < 0 ? 'neg' : '' %>"><%= fmtCHF(summary.balance) %></span>
+    <span class="stat-sub">Anfangsbestand <%= fmtCHF(summary.opening) %></span>
+  </div>
+  <div class="stat card">
+    <span class="stat-label">Einnahmen</span>
+    <span class="stat-value pos"><%= fmtCHF(summary.income) %></span>
+    <span class="stat-sub">genehmigt</span>
+  </div>
+  <div class="stat card">
+    <span class="stat-label">Ausgaben</span>
+    <span class="stat-value neg"><%= fmtCHF(summary.expenses) %></span>
+    <span class="stat-sub">genehmigt</span>
+  </div>
+  <div class="stat card">
+    <span class="stat-label">In Prüfung</span>
+    <span class="stat-value"><%= summary.pendingCount %></span>
+    <span class="stat-sub"><%= fmtCHF(summary.pending) %> · Rückerstattung offen: <%= fmtCHF(summary.toReimburse) %></span>
+  </div>
+</div>
+
+<form method="get" action="/finanzen" class="filters card">
+  <label>Jahr
+    <select name="jahr">
+      <option value="">alle</option>
+      <% years.forEach(function (y) { %><option <%= filters.jahr === y ? 'selected' : '' %>><%= y %></option><% }) %>
+    </select>
+  </label>
+  <label>Art
+    <select name="art">
+      <option value="">alle</option>
+      <option value="einnahme" <%= filters.art === 'einnahme' ? 'selected' : '' %>>Einnahmen</option>
+      <option value="ausgabe" <%= filters.art === 'ausgabe' ? 'selected' : '' %>>Ausgaben</option>
+    </select>
+  </label>
+  <label>Status
+    <select name="status">
+      <option value="">alle</option>
+      <% Object.keys(STATUS_LABELS).forEach(function (s) { %>
+        <option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= STATUS_LABELS[s] %></option>
+      <% }) %>
+    </select>
+  </label>
+  <button class="btn" type="submit">Filtern</button>
+</form>
+
+<div class="table-wrap card">
+<% if (!transactions.length) { %>
+  <p class="muted empty">Keine Buchungen gefunden.</p>
+<% } else { %>
+  <table class="table">
+    <thead><tr><th>Datum</th><th>Beschreibung</th><th>Kategorie</th><th>Eingereicht von</th><th>Status</th><th class="num">Betrag</th></tr></thead>
+    <tbody>
+    <% transactions.forEach(function (t) { %>
+      <tr class="<%= t.status === 'abgelehnt' ? 'dim' : '' %>">
+        <td class="nowrap"><%= fmtDate(t.date) %></td>
+        <td>
+          <a href="/finanzen/<%= t.id %>"><%= t.description %></a>
+          <% if (t.receipt_file) { %><span title="Beleg vorhanden">📎</span><% } %>
+          <% if (t.event_name) { %><br><span class="muted small"><%= t.event_name %></span><% } %>
+        </td>
+        <td><%= t.category || '–' %></td>
+        <td><%= t.submitter || '–' %></td>
+        <td>
+          <span class="badge status-<%= t.status %>"><%= STATUS_LABELS[t.status] %></span>
+          <% if (t.status === 'genehmigt' && t.reimburse && !t.reimbursed_at) { %><span class="badge badge-warn">Erstattung offen</span><% } %>
+        </td>
+        <td class="num nowrap <%= t.kind === 'einnahme' ? 'pos' : 'neg' %>"><%= t.kind === 'einnahme' ? '+' : '−' %> <%= fmtCHF(t.amount_cents) %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+<% } %>
+</div>
+
+<% if (byCategory.length) { %>
+<section class="card">
+  <h2>Nach Kategorie<%= filters.jahr ? ' (' + filters.jahr + ')' : '' %></h2>
+  <table class="table compact">
+    <thead><tr><th>Kategorie</th><th class="num">Einnahmen</th><th class="num">Ausgaben</th><th class="num">Saldo</th></tr></thead>
+    <tbody>
+    <% byCategory.forEach(function (c) { %>
+      <tr>
+        <td><%= c.category %></td>
+        <td class="num"><%= fmtCHF(c.income) %></td>
+        <td class="num"><%= fmtCHF(c.expenses) %></td>
+        <td class="num <%= c.income - c.expenses < 0 ? 'neg' : 'pos' %>"><%= fmtCHF(c.income - c.expenses) %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+</section>
+<% } %>
+<%- include('../partials/footer') %>

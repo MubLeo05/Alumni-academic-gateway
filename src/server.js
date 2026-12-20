@@ -1,0 +1,114 @@
+'use strict';
+const path = require('node:path');
+const crypto = require('node:crypto');
+const express = require('express');
+const session = require('express-session');
+const bcrypt = require('bcryptjs');
+
+const { db, getSetting, setSetting, UPLOAD_DIR } = require('./db');
+const SqliteStore = require('./session-store')(session);
+const { loadUser, requireLogin, csrf } = require('./middleware');
+const { locals, randomPassword } = require('./helpers');
+
+const PORT = Number(process.env.PORT) || 3000;
+
+// ---------- Erststart: Session-Secret und Admin-Konto ----------
+function sessionSecret() {
+  if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
+  let secret = getSetting('session_secret');
+  if (!secret) {
+    secret = crypto.randomBytes(48).toString('hex');
+    setSetting('session_secret', secret);
+  }
+  return secret;
+}
+
+function ensureAdmin() {
+  const count = db.prepare('SELECT COUNT(*) AS n FROM users').get().n;
+  if (count > 0) return;
+  const username = process.env.ADMIN_USERNAME || 'admin';
+  const password = process.env.ADMIN_PASSWORD || randomPassword();
+  db.prepare(
+    `INSERT INTO users (username, display_name, password_hash, role, must_change_password)
+     VALUES (?, ?, ?, 'admin', 1)`
+  ).run(username, 'Administrator', bcrypt.hashSync(password, 12));
+  console.log('\n========================================================');
+  console.log(' Admin-Konto wurde erstellt');
+  console.log(`   Benutzername: ${username}`);
+  if (!process.env.ADMIN_PASSWORD) console.log(`   Startpasswort: ${password}`);
+  console.log(' Beim ersten Login musst du ein eigenes Passwort setzen.');
+  console.log('========================================================\n');
+}
+
+ensureAdmin();
+
+// ---------- App ----------
+const app = express();
+app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, '..', 'views'));
+app.disable('x-powered-by');
+if (process.env.TRUST_PROXY) app.set('trust proxy', 1);
+
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'same-origin',
+    'Content-Security-Policy':
+      "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'; form-action 'self'",
+  });
+  next();
+});
+
+app.use('/static', express.static(path.join(__dirname, '..', 'public'), { maxAge: '1h' }));
+app.use(express.urlencoded({ extended: false, limit: '500kb' }));
+app.use(
+  session({
+    store: new SqliteStore(),
+    secret: sessionSecret(),
+    name: 'aag.sid',
+    resave: false,
+    saveUninitialized: false,
+    rolling: true,
+    cookie: {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.COOKIE_SECURE === 'true',
+      maxAge: 1000 * 60 * 60 * 12, // 12 Stunden
+    },
+  })
+);
+app.use(loadUser);
+app.use(locals);
+app.use(csrf);
+
+// ---------- Routen ----------
+app.use('/', require('./routes/auth'));
+app.use('/', requireLogin, require('./routes/dashboard'));
+app.use('/abstimmungen', requireLogin, require('./routes/polls'));
+app.use('/finanzen', requireLogin, require('./routes/finance'));
+app.use('/events', requireLogin, require('./routes/events'));
+app.use('/admin', requireLogin, require('./routes/admin'));
+
+// Hochgeladene Dateien nur für eingeloggte Personen ausliefern.
+app.get('/dateien/:name', requireLogin, (req, res) => {
+  const name = req.params.name;
+  if (!/^[\w.-]+$/.test(name)) return res.status(404).end();
+  res.sendFile(path.join(UPLOAD_DIR, name), { headers: { 'Content-Disposition': 'inline' } }, (err) => {
+    if (err && !res.headersSent) res.status(404).render('error', { title: 'Nicht gefunden', message: 'Datei nicht gefunden.' });
+  });
+});
+
+app.use((req, res) => {
+  res.status(404).render('error', { title: 'Nicht gefunden', message: 'Diese Seite gibt es nicht.' });
+});
+
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).render('error', { title: 'Fehler', message: 'Da ist etwas schiefgelaufen. Bitte versuche es nochmals.' });
+});
+
+app.listen(PORT, () => {
+  console.log(`Alumni Academic Gateway läuft auf http://localhost:${PORT}`);
+});

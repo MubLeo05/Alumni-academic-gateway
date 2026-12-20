@@ -1,0 +1,36 @@
+<%- include('../partials/header') %>
+<div class="page-head">
+  <div>
+    <h1>Events &amp; Anwesenheit</h1>
+    <p class="muted">Gästelisten führen und Gäste am Eingang einchecken.</p>
+  </div>
+  <a class="btn btn-primary" href="/events/neu">+ Neues Event</a>
+</div>
+
+<% function eventTable(list) { %>
+  <div class="table-wrap card">
+  <table class="table">
+    <thead><tr><th>Datum</th><th>Event</th><th>Ort</th><th>Anwesenheit</th></tr></thead>
+    <tbody>
+    <% list.forEach(function (e) { %>
+      <tr>
+        <td class="nowrap"><%= fmtDate(e.date) %></td>
+        <td><a href="/events/<%= e.id %>"><strong><%= e.name %></strong></a></td>
+        <td><%= e.location || '–' %></td>
+        <td class="nowrap">
+          <meter min="0" max="<%= Math.max(e.guest_count, 1) %>" value="<%= e.present_count %>"></meter>
+          <%= e.present_count %> / <%= e.guest_count %>
+        </td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+  </div>
+<% } %>
+
+<h2>Bevorstehend</h2>
+<% if (!upcoming.length) { %><p class="muted card empty">Keine geplanten Events.</p><% } else { eventTable(upcoming); } %>
+
+<h2>Vergangen</h2>
+<% if (!past.length) { %><p class="muted card empty">Noch keine vergangenen Events.</p><% } else { eventTable(past); } %>
+<%- include('../partials/footer') %>

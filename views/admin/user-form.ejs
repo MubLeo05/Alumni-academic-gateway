@@ -1,0 +1,40 @@
+<%- include('../partials/header') %>
+<p class="crumbs"><a href="/admin/benutzer">← Benutzer</a></p>
+<h1><%= title %></h1>
+<form method="post" action="<%= isNew ? '/admin/benutzer/neu' : '/admin/benutzer/' + u.id %>" class="card stack narrow">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label>Benutzername
+    <% if (isNew) { %>
+      <input name="username" value="<%= u.username || '' %>" required pattern="[a-zA-Z0-9._\-]{3,40}" placeholder="z.B. anna.muster" autocomplete="off">
+    <% } else { %>
+      <input value="<%= u.username %>" disabled>
+    <% } %>
+  </label>
+  <label>Name
+    <input name="display_name" value="<%= u.display_name || '' %>" required maxlength="100" placeholder="Anna Muster">
+  </label>
+  <label>E-Mail <span class="muted small">(optional)</span>
+    <input type="email" name="email" value="<%= u.email || '' %>" maxlength="200">
+  </label>
+  <label>Rolle
+    <select name="role">
+      <% Object.keys(ROLE_LABELS).forEach(function (r) { %>
+        <option value="<%= r %>" <%= u.role === r ? 'selected' : '' %>><%= ROLE_LABELS[r] %></option>
+      <% }) %>
+    </select>
+  </label>
+  <% if (!isNew) { %>
+    <label class="check">
+      <input type="hidden" name="active" value="0">
+      <input type="checkbox" name="active" value="1" <%= u.active ? 'checked' : '' %>>
+      Konto aktiv (deaktivierte Konten können sich nicht mehr anmelden)
+    </label>
+  <% } else { %>
+    <p class="muted small">Ein zufälliges Startpasswort wird erzeugt und nach dem Speichern einmalig angezeigt.</p>
+  <% } %>
+  <div class="actions">
+    <button class="btn btn-primary" type="submit"><%= isNew ? 'Benutzer erstellen' : 'Speichern' %></button>
+    <a class="btn btn-ghost" href="/admin/benutzer">Abbrechen</a>
+  </div>
+</form>
+<%- include('../partials/footer') %>

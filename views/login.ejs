@@ -1,0 +1,20 @@
+<%- include('partials/header') %>
+<div class="login-box card">
+  <div class="login-head">
+    <span class="brand-mark big">AAG</span>
+    <h1>Alumni Academic Gateway</h1>
+    <p class="muted">Interner Bereich des Vorstands</p>
+  </div>
+  <form method="post" action="/login" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label>Benutzername
+      <input name="username" value="<%= username %>" autocomplete="username" required autofocus>
+    </label>
+    <label>Passwort
+      <input name="password" type="password" autocomplete="current-password" required>
+    </label>
+    <button class="btn btn-primary btn-block" type="submit">Anmelden</button>
+  </form>
+  <p class="muted small center">Passwort vergessen? Melde dich beim Admin.</p>
+</div>
+<%- include('partials/footer') %>

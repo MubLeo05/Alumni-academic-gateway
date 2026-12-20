@@ -1,0 +1,99 @@
+<%- include('partials/header') %>
+<div class="page-head">
+  <div>
+    <h1>Hallo <%= currentUser.display_name %></h1>
+    <p class="muted"><%= clubName %> · <%= activeUsers %> aktive Vorstandskonten</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-primary" href="/finanzen/neu">+ Quittung einreichen</a>
+    <a class="btn" href="/abstimmungen/neu">+ Abstimmung</a>
+    <a class="btn" href="/events/neu">+ Event</a>
+  </div>
+</div>
+
+<div class="stats">
+  <a class="stat card" href="/finanzen">
+    <span class="stat-label">Kontostand</span>
+    <span class="stat-value <%= finance.balance < 0 ? 'neg' : '' %>"><%= fmtCHF(finance.balance) %></span>
+    <span class="stat-sub">Einnahmen <%= fmtCHF(finance.income) %> · Ausgaben <%= fmtCHF(finance.expenses) %></span>
+  </a>
+  <a class="stat card" href="/finanzen?status=offen">
+    <span class="stat-label">Offene Quittungen</span>
+    <span class="stat-value"><%= finance.pendingCount %></span>
+    <span class="stat-sub"><%= fmtCHF(finance.pending) %> warten auf Prüfung</span>
+  </a>
+  <a class="stat card" href="/abstimmungen">
+    <span class="stat-label">Offene Abstimmungen</span>
+    <span class="stat-value"><%= openPolls.length %></span>
+    <span class="stat-sub"><%= openPolls.filter(function (p) { return !p.my_choice; }).length %> davon ohne deine Stimme</span>
+  </a>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-head"><h2>Offene Abstimmungen</h2><a href="/abstimmungen">Alle</a></div>
+    <% if (!openPolls.length) { %>
+      <p class="muted">Keine offenen Abstimmungen.</p>
+    <% } else { %>
+      <ul class="list">
+        <% openPolls.forEach(function (p) { %>
+          <li>
+            <a href="/abstimmungen/<%= p.id %>"><%= p.title %></a>
+            <% if (p.my_choice) { %>
+              <span class="badge badge-ok">abgestimmt: <%= CHOICE_LABELS[p.my_choice] %></span>
+            <% } else { %>
+              <span class="badge badge-warn">Stimme fehlt</span>
+            <% } %>
+            <span class="muted small"><%= p.vote_count %>/<%= activeUsers %> Stimmen</span>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Nächste Events</h2><a href="/events">Alle</a></div>
+    <% if (!upcomingEvents.length) { %>
+      <p class="muted">Keine geplanten Events.</p>
+    <% } else { %>
+      <ul class="list">
+        <% upcomingEvents.forEach(function (e) { %>
+          <li>
+            <a href="/events/<%= e.id %>"><%= e.name %></a>
+            <span class="muted small"><%= fmtDate(e.date) %><%= e.location ? ' · ' + e.location : '' %></span>
+            <span class="badge"><%= e.present_count %>/<%= e.guest_count %> anwesend</span>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Meine Quittungen</h2><a href="/finanzen/neu">Neue einreichen</a></div>
+    <% if (!myReceipts.length) { %>
+      <p class="muted">Du hast noch keine Quittungen eingereicht.</p>
+    <% } else { %>
+      <ul class="list">
+        <% myReceipts.forEach(function (t) { %>
+          <li>
+            <a href="/finanzen/<%= t.id %>"><%= t.description %></a>
+            <span class="muted small"><%= fmtDate(t.date) %> · <%= fmtCHF(t.amount_cents) %></span>
+            <span class="badge status-<%= t.status %>"><%= STATUS_LABELS[t.status] %></span>
+            <% if (t.status === 'genehmigt' && t.reimburse) { %>
+              <span class="badge <%= t.reimbursed_at ? 'badge-ok' : 'badge-warn' %>"><%= t.reimbursed_at ? 'erstattet' : 'Erstattung offen' %></span>
+            <% } %>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </section>
+
+  <% if (isFinance && finance.toReimburseCount) { %>
+  <section class="card">
+    <div class="card-head"><h2>Rückerstattungen offen</h2></div>
+    <p><strong><%= finance.toReimburseCount %></strong> genehmigte Auslagen (<%= fmtCHF(finance.toReimburse) %>) müssen noch an Vorstandsmitglieder zurückbezahlt werden.</p>
+    <a class="btn" href="/finanzen?status=genehmigt&art=ausgabe">Ansehen</a>
+  </section>
+  <% } %>
+</div>
+<%- include('partials/footer') %>

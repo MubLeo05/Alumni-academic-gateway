@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · Alumni Academic Gateway</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+<% if (currentUser) { %>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">AAG</span>
+      <span class="brand-text">Alumni Academic Gateway</span>
+    </a>
+    <nav class="nav" aria-label="Hauptnavigation">
+      <a href="/" class="<%= path === '/' ? 'active' : '' %>">Übersicht</a>
+      <a href="/abstimmungen" class="<%= originalUrl.startsWith('/abstimmungen') ? 'active' : '' %>">Abstimmungen</a>
+      <a href="/finanzen" class="<%= originalUrl.startsWith('/finanzen') ? 'active' : '' %>">Finanzen</a>
+      <a href="/events" class="<%= originalUrl.startsWith('/events') ? 'active' : '' %>">Events</a>
+      <% if (isAdmin) { %>
+        <a href="/admin/benutzer" class="<%= originalUrl.startsWith('/admin') ? 'active' : '' %>">Admin</a>
+      <% } %>
+    </nav>
+    <div class="userbox">
+      <a href="/konto" class="user-link" title="Mein Konto">
+        <%= currentUser.display_name %>
+        <span class="role role-<%= currentUser.role %>"><%= ROLE_LABELS[currentUser.role] %></span>
+      </a>
+      <form method="post" action="/logout" class="inline">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn-link" type="submit">Abmelden</button>
+      </form>
+    </div>
+  </div>
+</header>
+<% } %>
+<main class="wrap main">
+  <% flash.forEach(function (f) { %>
+    <div class="flash flash-<%= f.type %>" role="<%= f.type === 'error' ? 'alert' : 'status' %>"><%= f.message %></div>
+  <% }) %>

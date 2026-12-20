@@ -1,0 +1,63 @@
+<%- include('../partials/header') %>
+<p class="crumbs"><a href="/finanzen">← Finanzen</a></p>
+<h1><%= title %></h1>
+<form method="post" action="<%= isNew ? '/finanzen/neu' : '/finanzen/' + t.id + '/bearbeiten' %>" enctype="multipart/form-data" class="card stack narrow">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+  <% if (isFinance) { %>
+    <fieldset class="segmented">
+      <legend>Art</legend>
+      <label><input type="radio" name="kind" value="ausgabe" <%= t.kind !== 'einnahme' ? 'checked' : '' %>> Ausgabe</label>
+      <label><input type="radio" name="kind" value="einnahme" <%= t.kind === 'einnahme' ? 'checked' : '' %>> Einnahme</label>
+    </fieldset>
+  <% } else { %>
+    <p class="muted">Reiche hier eine Quittung für eine Ausgabe ein. Die Kassierin/der Kassier prüft sie und genehmigt sie.</p>
+  <% } %>
+
+  <div class="row">
+    <label>Betrag (CHF)
+      <input name="amount" inputmode="decimal" value="<%= t.amount || '' %>" required placeholder="42.50">
+    </label>
+    <label>Datum
+      <input type="date" name="date" value="<%= t.date || '' %>" required>
+    </label>
+  </div>
+  <label>Beschreibung
+    <input name="description" value="<%= t.description || '' %>" required maxlength="500" placeholder="z.B. Getränke Apéro Sommerfest">
+  </label>
+  <div class="row">
+    <label>Kategorie
+      <select name="category">
+        <option value="">– wählen –</option>
+        <% categories.forEach(function (c) { %><option <%= t.category === c ? 'selected' : '' %>><%= c %></option><% }) %>
+      </select>
+    </label>
+    <label>Event <span class="muted small">(optional)</span>
+      <select name="event_id">
+        <option value="">– kein Event –</option>
+        <% events.forEach(function (e) { %>
+          <option value="<%= e.id %>" <%= t.event_id === e.id ? 'selected' : '' %>><%= e.name %> (<%= fmtDate(e.date) %>)</option>
+        <% }) %>
+      </select>
+    </label>
+  </div>
+  <label>Quittung / Beleg <span class="muted small">(PDF oder Foto, max. 10 MB<%= isFinance ? ', optional' : '' %>)</span>
+    <input type="file" name="receipt" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif">
+    <% if (!isNew && t.receipt_file) { %><span class="muted small">Aktuell: <a href="/dateien/<%= t.receipt_file %>" target="_blank" rel="noopener"><%= t.receipt_name || 'Beleg' %></a> – neue Datei ersetzt den Beleg.</span><% } %>
+  </label>
+  <label class="check" data-show-for="ausgabe">
+    <input type="checkbox" name="reimburse" value="1" <%= t.reimburse ? 'checked' : '' %>>
+    Ich habe den Betrag selbst bezahlt und möchte ihn zurückerstattet bekommen
+  </label>
+  <% if (isFinance && isNew) { %>
+    <label class="check">
+      <input type="checkbox" name="approve" value="1" checked>
+      Direkt als genehmigt verbuchen
+    </label>
+  <% } %>
+  <div class="actions">
+    <button class="btn btn-primary" type="submit"><%= isNew ? (isFinance ? 'Buchung speichern' : 'Quittung einreichen') : 'Speichern' %></button>
+    <a class="btn btn-ghost" href="<%= isNew ? '/finanzen' : '/finanzen/' + t.id %>">Abbrechen</a>
+  </div>
+</form>
+<%- include('../partials/footer') %>

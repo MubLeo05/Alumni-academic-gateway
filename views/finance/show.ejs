@@ -1,0 +1,80 @@
+<%- include('../partials/header') %>
+<p class="crumbs"><a href="/finanzen">← Finanzen</a></p>
+<div class="page-head">
+  <div>
+    <h1><%= t.description %></h1>
+    <p class="muted"><%= t.kind === 'einnahme' ? 'Einnahme' : 'Ausgabe' %> · eingereicht von <%= t.submitter || '–' %> am <%= fmtDateTime(t.created_at) %></p>
+  </div>
+  <span class="badge big status-<%= t.status %>"><%= STATUS_LABELS[t.status] %></span>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <dl class="details">
+      <dt>Betrag</dt><dd class="<%= t.kind === 'einnahme' ? 'pos' : 'neg' %>"><strong><%= fmtCHF(t.amount_cents) %></strong></dd>
+      <dt>Datum</dt><dd><%= fmtDate(t.date) %></dd>
+      <dt>Kategorie</dt><dd><%= t.category || '–' %></dd>
+      <dt>Event</dt><dd><% if (t.event_id) { %><a href="/events/<%= t.event_id %>"><%= t.event_name %></a><% } else { %>–<% } %></dd>
+      <% if (t.kind === 'ausgabe') { %>
+        <dt>Rückerstattung</dt>
+        <dd><% if (!t.reimburse) { %>nicht nötig<% } else if (t.reimbursed_at) { %>erstattet am <%= fmtDateTime(t.reimbursed_at) %><% } else { %><span class="badge badge-warn">offen</span><% } %></dd>
+      <% } %>
+      <% if (t.reviewed_at) { %>
+        <dt>Geprüft</dt><dd><%= t.reviewer || '–' %>, <%= fmtDateTime(t.reviewed_at) %></dd>
+      <% } %>
+      <% if (t.review_comment) { %>
+        <dt>Kommentar</dt><dd><%= t.review_comment %></dd>
+      <% } %>
+    </dl>
+    <div class="actions">
+      <% if (canEdit) { %><a class="btn" href="/finanzen/<%= t.id %>/bearbeiten">Bearbeiten</a><% } %>
+      <% if (canDelete) { %>
+        <form method="post" action="/finanzen/<%= t.id %>/loeschen" class="inline" data-confirm="Diese Buchung endgültig löschen?">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn btn-danger" type="submit">Löschen</button>
+        </form>
+      <% } %>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Beleg</h2>
+    <% if (t.receipt_file) { %>
+      <% if (/\.(jpe?g|png|webp)$/i.test(t.receipt_file)) { %>
+        <a href="/dateien/<%= t.receipt_file %>" target="_blank" rel="noopener"><img class="receipt-img" src="/dateien/<%= t.receipt_file %>" alt="Quittung"></a>
+      <% } %>
+      <p><a class="btn" href="/dateien/<%= t.receipt_file %>" target="_blank" rel="noopener">📎 <%= t.receipt_name || 'Beleg öffnen' %></a></p>
+    <% } else { %>
+      <p class="muted">Kein Beleg hochgeladen.</p>
+    <% } %>
+  </section>
+
+  <% if (isFinance) { %>
+  <section class="card">
+    <h2>Prüfung</h2>
+    <form method="post" action="/finanzen/<%= t.id %>/pruefen" class="stack">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label>Kommentar <span class="muted small">(beim Ablehnen Pflicht)</span>
+        <input name="comment" maxlength="1000" value="<%= t.review_comment || '' %>">
+      </label>
+      <div class="actions">
+        <% if (t.status !== 'genehmigt') { %><button class="btn btn-yes" name="action" value="genehmigen" type="submit">Genehmigen</button><% } %>
+        <% if (t.status !== 'abgelehnt') { %><button class="btn btn-no" name="action" value="ablehnen" type="submit">Ablehnen</button><% } %>
+        <% if (t.status !== 'offen') { %><button class="btn" name="action" value="zuruecksetzen" type="submit">Auf «offen» zurücksetzen</button><% } %>
+      </div>
+    </form>
+    <% if (t.status === 'genehmigt' && t.reimburse) { %>
+      <form method="post" action="/finanzen/<%= t.id %>/erstattet" class="top-gap">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <% if (t.reimbursed_at) { %>
+          <input type="hidden" name="undo" value="1">
+          <button class="btn" type="submit">Rückerstattung zurücksetzen</button>
+        <% } else { %>
+          <button class="btn btn-primary" type="submit">Als zurückerstattet markieren</button>
+        <% } %>
+      </form>
+    <% } %>
+  </section>
+  <% } %>
+</div>
+<%- include('../partials/footer') %>

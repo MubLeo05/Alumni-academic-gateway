@@ -1,0 +1,31 @@
+<%- include('../partials/header') %>
+<h1>Neue Abstimmung</h1>
+<form method="post" action="/abstimmungen/neu" enctype="multipart/form-data" class="card stack narrow">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label>Titel
+    <input name="title" value="<%= p.title || '' %>" required maxlength="200" placeholder="z.B. Abschlussbericht Sommerfest 2026 genehmigen">
+  </label>
+  <label>Event <span class="muted small">(optional)</span>
+    <select name="event_id">
+      <option value="">– kein Event –</option>
+      <% events.forEach(function (e) { %>
+        <option value="<%= e.id %>" <%= p.event_id === e.id ? 'selected' : '' %>><%= e.name %> (<%= fmtDate(e.date) %>)</option>
+      <% }) %>
+    </select>
+  </label>
+  <label>Beschreibung / Antrag
+    <textarea name="description" rows="8" maxlength="20000" placeholder="Worüber wird abgestimmt? Hier kann z.B. der Abschlussbericht stehen."><%= p.description || '' %></textarea>
+  </label>
+  <label>Dokument anhängen <span class="muted small">(optional, PDF oder Bild, max. 10 MB)</span>
+    <input type="file" name="attachment" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif">
+  </label>
+  <label class="check">
+    <input type="checkbox" name="anonymous" value="1" <%= p.anonymous ? 'checked' : '' %>>
+    Geheime Abstimmung (es wird nicht angezeigt, wer was gestimmt hat)
+  </label>
+  <div class="actions">
+    <button class="btn btn-primary" type="submit">Abstimmung eröffnen</button>
+    <a class="btn btn-ghost" href="/abstimmungen">Abbrechen</a>
+  </div>
+</form>
+<%- include('../partials/footer') %>

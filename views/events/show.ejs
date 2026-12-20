@@ -1,0 +1,91 @@
+<%- include('../partials/header') %>
+<p class="crumbs"><a href="/events">← Events</a></p>
+<div class="page-head">
+  <div>
+    <h1><%= e.name %></h1>
+    <p class="muted"><%= fmtDate(e.date) %><%= e.location ? ' · ' + e.location : '' %> · erstellt von <%= e.creator || '–' %></p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="/events/<%= e.id %>/anwesenheit.csv">Anwesenheit als CSV</a>
+    <a class="btn" href="/abstimmungen/neu?event=<%= e.id %>">Abschlussbericht zur Abstimmung</a>
+    <a class="btn" href="/finanzen/neu?event=<%= e.id %>">Quittung zum Event</a>
+    <% if (canManage) { %><a class="btn" href="/events/<%= e.id %>/bearbeiten">Bearbeiten</a><% } %>
+  </div>
+</div>
+<% if (e.description) { %><div class="card prose"><%= e.description %></div><% } %>
+
+<div class="stats">
+  <div class="stat card">
+    <span class="stat-label">Anwesend</span>
+    <span class="stat-value"><span id="present-count"><%= present %></span> / <%= guests.length %></span>
+    <meter id="present-meter" min="0" max="<%= Math.max(guests.length, 1) %>" value="<%= present %>"></meter>
+  </div>
+  <div class="stat card">
+    <span class="stat-label">Event-Finanzen (genehmigt)</span>
+    <span class="stat-value <%= money.income - money.expenses < 0 ? 'neg' : 'pos' %>"><%= fmtCHF(money.income - money.expenses) %></span>
+    <span class="stat-sub">Einnahmen <%= fmtCHF(money.income) %> · Ausgaben <%= fmtCHF(money.expenses) %></span>
+  </div>
+  <div class="stat card">
+    <span class="stat-label">Abstimmungen</span>
+    <% if (!polls.length) { %><span class="stat-sub">Noch keine</span><% } %>
+    <% polls.forEach(function (p) { %>
+      <a href="/abstimmungen/<%= p.id %>"><%= p.title %></a> <span class="badge <%= p.closed_at ? '' : 'badge-info' %>"><%= p.closed_at ? 'geschlossen' : 'offen' %></span>
+    <% }) %>
+  </div>
+</div>
+
+<div class="grid-2 wide-left">
+  <section class="card">
+    <div class="card-head">
+      <h2>Gästeliste</h2>
+      <input type="search" id="guest-search" placeholder="Gast suchen …" aria-label="Gast suchen" autocomplete="off">
+    </div>
+    <% if (!guests.length) { %>
+      <p class="muted">Noch keine Gäste erfasst. Füge rechts Namen hinzu.</p>
+    <% } else { %>
+      <ul class="guest-list" id="guest-list">
+        <% guests.forEach(function (g) { %>
+          <li id="gast-<%= g.id %>" class="guest <%= g.checked_in_at ? 'is-present' : '' %>" data-name="<%= (g.name + ' ' + (g.email || '')).toLowerCase() %>">
+            <form method="post" action="/events/<%= e.id %>/gaeste/<%= g.id %>/checkin" class="checkin-form">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <input type="hidden" name="present" value="<%= g.checked_in_at ? '0' : '1' %>">
+              <button type="submit" class="checkin-btn" aria-pressed="<%= g.checked_in_at ? 'true' : 'false' %>" title="Anwesenheit umschalten">
+                <span class="tick" aria-hidden="true">✓</span>
+                <span class="guest-name"><%= g.name %></span>
+                <% if (g.email) { %><span class="muted small"><%= g.email %></span><% } %>
+              </button>
+            </form>
+            <span class="guest-meta muted small"><% if (g.checked_in_at) { %><%= fmtDateTime(g.checked_in_at) %><%= g.checker ? ' · ' + g.checker : '' %><% } %></span>
+            <form method="post" action="/events/<%= e.id %>/gaeste/<%= g.id %>/loeschen" class="inline" data-confirm="<%= g.name %> von der Liste entfernen?">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <button class="btn-icon" type="submit" title="Entfernen" aria-label="<%= g.name %> entfernen">×</button>
+            </form>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </section>
+
+  <section class="card">
+    <h2>Gäste hinzufügen</h2>
+    <form method="post" action="/events/<%= e.id %>/gaeste" class="stack">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label>Ein Gast pro Zeile <span class="muted small">(optional mit E-Mail: «Name; mail@beispiel.ch»)</span>
+        <textarea name="guests" rows="8" placeholder="Anna Muster&#10;Beat Beispiel; beat@example.ch" required></textarea>
+      </label>
+      <label class="check">
+        <input type="checkbox" name="checkin" value="1">
+        Direkt als anwesend markieren (Gast ohne Anmeldung vor Ort)
+      </label>
+      <button class="btn btn-primary" type="submit">Hinzufügen</button>
+    </form>
+    <% if (isAdmin) { %>
+      <hr>
+      <form method="post" action="/events/<%= e.id %>/loeschen" data-confirm="Event «<%= e.name %>» inkl. Gästeliste endgültig löschen?">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn btn-danger" type="submit">Event löschen</button>
+      </form>
+    <% } %>
+  </section>
+</div>
+<%- include('../partials/footer') %>
