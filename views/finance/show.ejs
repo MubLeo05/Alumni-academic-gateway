@@ -1,5 +1,5 @@
 <%- include('../partials/header') %>
-<p class="crumbs"><a href="/finanzen">← Finanzen</a></p>
+<p class="crumbs"><a href="<%= isMemberOnly ? '/' : '/finanzen' %>">← <%= isMemberOnly ? 'Übersicht' : 'Finanzen' %></a></p>
 <div class="page-head">
   <div>
     <h1><%= t.description %></h1>
@@ -30,13 +30,13 @@
       <dt>Betrag</dt><dd class="<%= t.kind === 'einnahme' ? 'pos' : 'neg' %>"><strong><%= fmtCHF(t.amount_cents) %></strong></dd>
       <dt>Datum</dt><dd><%= fmtDate(t.date) %></dd>
       <dt>Kategorie</dt><dd><%= t.category || '–' %></dd>
-      <dt>Event</dt><dd><% if (t.event_id) { %><a href="/events/<%= t.event_id %>"><%= t.event_name %></a><% } else { %>–<% } %></dd>
-      <dt>Budget</dt><dd><% if (t.budget_id) { %><a href="/finanzen/budgets/<%= t.budget_id %>"><%= t.budget_title %></a><% } else { %>–<% } %></dd>
+      <dt>Event</dt><dd><% if (t.event_id && !isMemberOnly) { %><a href="/events/<%= t.event_id %>"><%= t.event_name %></a><% } else { %><%= t.event_name || '–' %><% } %></dd>
+      <% if (!isMemberOnly) { %><dt>Budget</dt><dd><% if (t.budget_id) { %><a href="/finanzen/budgets/<%= t.budget_id %>"><%= t.budget_title %></a><% } else { %>–<% } %></dd><% } %>
       <% if (t.kind === 'ausgabe') { %>
-        <dt>Bezahlt durch</dt><dd><%= PAID_BY[t.paid_by] || '–' %></dd>
+        <dt>Bezahlt durch</dt><dd><%= paidByLabel(t) || '–' %></dd>
         <% if (t.paid_by === 'privat') { %>
           <dt>Rückerstattung</dt>
-          <dd><% if (t.reimbursed_at) { %>überwiesen am <%= fmtDateTime(t.reimbursed_at) %><% } else { %><span class="badge badge-warn">offen</span><% } %></dd>
+          <dd><% if (t.reimbursed_at) { %><%= settledLabel(t) %> am <%= fmtDateTime(t.reimbursed_at) %><% } else { %><span class="badge badge-warn">offen</span><% if (t.refund_by === 'schule') { %> <span class="muted small">– zahlt die Schule</span><% } %><% } %></dd>
         <% } else if (t.paid_by === 'schule') { %>
           <dt>Rechnung</dt>
           <dd><% if (t.reimbursed_at) { %>von der Schule bezahlt am <%= fmtDateTime(t.reimbursed_at) %><% } else { %><span class="badge badge-warn">noch nicht bezahlt</span><% } %></dd>
@@ -95,9 +95,9 @@
     </form>
     <% } %>
     <% if (isFinance && t.kind === 'ausgabe' && t.status === 'genehmigt' && ['privat', 'schule'].indexOf(t.paid_by) !== -1) { %>
-      <% var label = t.paid_by === 'schule' ? 'von der Schule bezahlt' : 'überwiesen'; %>
+      <% var label = settledLabel(t); %>
       <% if (t.reimbursed_at) { %>
-        <% if (!(t.paid_by === 'privat' && t.event_closed_at)) { %>
+        <% if (!(t.paid_by === 'privat' && t.refund_by !== 'schule' && t.event_closed_at)) { %>
           <form method="post" action="/finanzen/<%= t.id %>/erstattet" class="top-gap">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
             <input type="hidden" name="undo" value="1">

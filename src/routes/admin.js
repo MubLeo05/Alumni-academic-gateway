@@ -23,6 +23,9 @@ const checked = (v) => [].concat(v).includes('1'); // Checkbox + Hidden-Feld lie
  * Jedes Amt darf nur ein aktives Konto haben.
  */
 function readPositionFields(req, selfId) {
+  // Kontotyp: Vereinsmitglieder haben nie ein Amt und nie Admin-Rechte
+  const accountType = req.body.account_type === 'mitglied' ? 'mitglied' : 'vorstand';
+  if (accountType === 'mitglied') return { position: null, role: 'vorstand', accountType, error: null };
   const keys = [].concat(req.body.positions || []).filter((k) => POSITIONS[k]);
   const position = positionsValue(keys);
   const role = checked(req.body.is_admin) ? 'admin' : 'vorstand';
@@ -35,7 +38,7 @@ function readPositionFields(req, selfId) {
       break;
     }
   }
-  return { position, role, error };
+  return { position, role, accountType, error };
 }
 
 router.get('/', (req, res) => res.redirect('/admin/benutzer'));
@@ -43,23 +46,26 @@ router.get('/', (req, res) => res.redirect('/admin/benutzer'));
 router.get('/benutzer', (req, res) => {
   const users = db
     .prepare(
-      `SELECT id, username, display_name, email, role, position, active, must_change_password, last_login_at
-       FROM users ORDER BY active DESC, display_name`
+      `SELECT id, username, display_name, email, role, position, account_type, active, must_change_password, last_login_at
+       FROM users ORDER BY active DESC, account_type = 'mitglied', display_name`
     )
     .all();
   res.render('admin/users', { title: 'Benutzer', users });
 });
 
 router.get('/benutzer/neu', (req, res) => {
-  res.render('admin/user-form', { title: 'Neuer Benutzer', u: { role: 'vorstand', position: null, active: 1 }, isNew: true });
+  const accountType = req.query.typ === 'mitglied' ? 'mitglied' : 'vorstand';
+  res.render('admin/user-form', {
+    title: 'Neuer Benutzer', u: { role: 'vorstand', position: null, account_type: accountType, active: 1 }, isNew: true,
+  });
 });
 
 router.post('/benutzer/neu', (req, res) => {
   const username = str(req.body.username, 40);
   const displayName = str(req.body.display_name, 100);
   const email = str(req.body.email, 200);
-  const { position, role, error: posError } = readPositionFields(req, null);
-  const form = { username, display_name: displayName, email, role, position, active: 1 };
+  const { position, role, accountType, error: posError } = readPositionFields(req, null);
+  const form = { username, display_name: displayName, email, role, position, account_type: accountType, active: 1 };
 
   const error =
     !USERNAME_RE.test(username) ? 'Benutzername: 3–40 Zeichen, nur Buchstaben, Zahlen, Punkt, Binde- oder Unterstrich.'
@@ -74,9 +80,9 @@ router.post('/benutzer/neu', (req, res) => {
 
   const password = randomPassword();
   db.prepare(
-    `INSERT INTO users (username, display_name, email, password_hash, role, position, must_change_password)
-     VALUES (?, ?, ?, ?, ?, ?, 1)`
-  ).run(username, displayName, email || null, bcrypt.hashSync(password, 12), role, position);
+    `INSERT INTO users (username, display_name, email, password_hash, role, position, account_type, must_change_password)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 1)`
+  ).run(username, displayName, email || null, bcrypt.hashSync(password, 12), role, position, accountType);
   flash(
     req,
     'success',
@@ -103,7 +109,7 @@ router.post('/benutzer/:id', (req, res) => {
   const displayName = str(req.body.display_name, 100);
   const email = str(req.body.email, 200);
   const active = checked(req.body.active) ? 1 : 0;
-  const { position, role, error: posError } = readPositionFields(req, u.id);
+  const { position, role, accountType, error: posError } = readPositionFields(req, u.id);
 
   let error = null;
   if (!displayName) error = 'Bitte gib einen Namen an.';
@@ -116,8 +122,8 @@ router.post('/benutzer/:id', (req, res) => {
   }
 
   // Deaktivierte Konten geben ihr Amt ab, damit es neu besetzt werden kann.
-  db.prepare('UPDATE users SET display_name = ?, email = ?, role = ?, position = ?, active = ? WHERE id = ?').run(
-    displayName, email || null, role, active ? position : null, active, u.id
+  db.prepare('UPDATE users SET display_name = ?, email = ?, role = ?, position = ?, account_type = ?, active = ? WHERE id = ?').run(
+    displayName, email || null, role, active ? position : null, accountType, active, u.id
   );
   if (!active) db.prepare("DELETE FROM sessions WHERE json_extract(sess, '$.userId') = ?").run(u.id);
   flash(req, 'success', 'Benutzer gespeichert.');

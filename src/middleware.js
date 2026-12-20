@@ -5,7 +5,7 @@ const multer = require('multer');
 const { db, UPLOAD_DIR, getSetting } = require('./db');
 const { removeFile } = require('./helpers');
 
-const USER_SQL = 'SELECT id, username, display_name, email, role, position, active, must_change_password FROM users WHERE id = ?';
+const USER_SQL = 'SELECT id, username, display_name, email, role, position, account_type, active, must_change_password FROM users WHERE id = ?';
 
 /*
  * Lädt den angemeldeten Benutzer.
@@ -71,6 +71,31 @@ function readOnlyWhileImpersonating(req, res, next) {
   let target = '/';
   try { const u = new URL(back); if (u.host === req.get('host')) target = u.pathname + u.search; } catch { /* ignorieren */ }
   return req.get('Accept') === 'application/json' ? res.status(403).json({ error: 'Ansichtsmodus' }) : res.redirect(target);
+}
+
+/*
+ * Vereinsmitglieder (Kontotyp «mitglied») sehen nur das Allernötigste:
+ * Startseite, eigenes Konto, Quittung einreichen, eigene Quittungen (inkl. Beleg) und das Bestätigen
+ * der eigenen Rückerstattung. Alles andere (Finanzen, Abstimmungen, Events, Mitglieder, Passwörter, Admin) ist gesperrt.
+ */
+function memberAccessGuard(req, res, next) {
+  if (!req.user || req.user.account_type !== 'mitglied') return next();
+  const p = req.path;
+  if (p === '/' || p === '/login' || p === '/logout' || p.startsWith('/konto') || p.startsWith('/ansicht')) return next();
+  if (p === '/finanzen/neu') return next();
+  let m = /^\/finanzen\/(\d+)(?:\/(?:bearbeiten|loeschen))?$/.exec(p);
+  if (m) {
+    const t = db.prepare('SELECT submitted_by FROM transactions WHERE id = ?').get(Number(m[1]));
+    if (t && t.submitted_by === req.user.id) return next();
+  }
+  m = /^\/dateien\/([\w.-]+)$/.exec(p);
+  if (m && db.prepare('SELECT 1 FROM transactions WHERE receipt_file = ? AND submitted_by = ?').get(m[1], req.user.id)) return next();
+  m = /^\/events\/\d+\/abrechnung\/(\d+)\/bestaetigen$/.exec(p);
+  if (m && Number(m[1]) === req.user.id) return next();
+  return res.status(403).render('error', {
+    title: 'Kein Zugriff',
+    message: 'Mit einem Mitglieder-Konto kannst du nur Quittungen einreichen und deine Rückerstattungen sehen.',
+  });
 }
 
 function requireLogin(req, res, next) {
@@ -216,4 +241,4 @@ function withUploads(field) {
   ];
 }
 
-module.exports = { loadUser, readOnlyWhileImpersonating, requireLogin, requireRole, forbidden, csrf, verifyCsrf, withUpload, withUploads, DOC_EXT };
+module.exports = { loadUser, readOnlyWhileImpersonating, memberAccessGuard, requireLogin, requireRole, forbidden, csrf, verifyCsrf, withUpload, withUploads, DOC_EXT };

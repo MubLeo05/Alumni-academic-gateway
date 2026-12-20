@@ -7,7 +7,7 @@ const bcrypt = require('bcryptjs');
 
 const { db, getSetting, setSetting, UPLOAD_DIR } = require('./db');
 const SqliteStore = require('./session-store')(session);
-const { loadUser, readOnlyWhileImpersonating, requireLogin, csrf } = require('./middleware');
+const { loadUser, readOnlyWhileImpersonating, memberAccessGuard, requireLogin, csrf } = require('./middleware');
 const { locals, randomPassword } = require('./helpers');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -86,6 +86,7 @@ app.use(loadUser);
 app.use(locals);
 app.use(readOnlyWhileImpersonating);
 app.use(csrf);
+app.use(memberAccessGuard);
 
 // ---------- Routen ----------
 app.use('/', require('./routes/auth'));

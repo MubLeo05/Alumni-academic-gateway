@@ -175,6 +175,27 @@ addColumn('events', 'closed_by', 'INTEGER REFERENCES users(id)');
 addColumn('transactions', 'created_by', 'INTEGER REFERENCES users(id)');
 db.exec('UPDATE transactions SET created_by = submitted_by WHERE created_by IS NULL');
 
+// v8: Vereinsmitglieder mit getrenntem Vor- und Nachnamen sowie Telefonnummer.
+// «name» bleibt als zusammengesetzter Anzeigename («Vorname Nachname») bestehen.
+addColumn('members', 'first_name', 'TEXT');
+addColumn('members', 'last_name', 'TEXT');
+addColumn('members', 'phone', 'TEXT');
+for (const m of db.prepare('SELECT id, name FROM members WHERE first_name IS NULL AND last_name IS NULL').all()) {
+  // Bisherige Namen aufteilen: letztes Wort = Nachname, der Rest = Vorname
+  const parts = String(m.name || '').trim().split(/\s+/);
+  const last = parts.length > 1 ? parts.pop() : '';
+  db.prepare('UPDATE members SET first_name = ?, last_name = ? WHERE id = ?').run(parts.join(' '), last, m.id);
+}
+
+// v9: Wer zahlt eine private Auslage zurück? 'verein' (Vereinskonto) oder 'schule' (direkt von der Schule).
+// Rückerstattungen durch die Schule berühren das Vereinskonto nicht und laufen nicht über die Event-Abrechnung.
+addColumn('transactions', 'refund_by', 'TEXT');
+db.exec("UPDATE transactions SET refund_by = 'verein' WHERE paid_by = 'privat' AND refund_by IS NULL");
+
+// v10: Kontotyp. 'vorstand' = volles Vorstandskonto, 'mitglied' = Vereinsmitglied mit stark eingeschränktem
+// Zugang (nur eigene Quittungen einreichen und Rückerstattungen sehen/bestätigen).
+addColumn('users', 'account_type', "TEXT NOT NULL DEFAULT 'vorstand'");
+
 // Freigabe der Abrechnung: Präsidium (Präsidentin/Vize) und Quästor
 addColumn('events', 'approved_praes_by', 'INTEGER REFERENCES users(id)');
 addColumn('events', 'approved_praes_at', 'TEXT');

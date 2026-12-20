@@ -49,27 +49,31 @@
     <% } else { %>
       <ul class="guest-list" id="guest-list">
         <% members.forEach(function (m) { %>
-          <li id="mitglied-<%= m.id %>" class="guest <%= m.paid_at ? 'is-present' : '' %> <%= m.active ? '' : 'dim' %>" data-name="<%= (m.name + ' ' + (m.email || '')).toLowerCase() %>">
+          <% var memberLabel = function () { %>
+                  <span class="tick" aria-hidden="true">✓</span>
+                  <span class="member-name"><strong class="guest-name"><%= m.last_name || '' %></strong> <%= m.first_name || '' %></span>
+                  <span class="member-contact muted small">
+                    <% if (m.phone) { %>📞 <%= m.phone %><% } else { %><span class="badge badge-warn">Telefon fehlt</span><% } %>
+                    <% if (m.email) { %> · <%= m.email %><% } %>
+                  </span>
+                  <% if (!m.active) { %><span class="badge">ausgetreten</span><% } %>
+          <% }; %>
+          <li id="mitglied-<%= m.id %>" class="guest <%= m.paid_at ? 'is-present' : '' %> <%= m.active ? '' : 'dim' %>" data-name="<%= [m.first_name, m.last_name, m.email, m.phone, (m.phone || '').replace(/\s/g, '')].filter(Boolean).join(' ').toLowerCase() %>">
             <% if (period && canManageMembers && m.active) { %>
               <form method="post" action="/mitglieder/<%= m.id %>/zahlung" class="checkin-form toggle-form" data-on-class="is-present" data-meta=".guest-meta">
                 <input type="hidden" name="_csrf" value="<%= csrf %>">
                 <input type="hidden" name="period_id" value="<%= period.id %>">
                 <input type="hidden" name="present" value="<%= m.paid_at ? '0' : '1' %>">
-                <button type="submit" class="checkin-btn" aria-pressed="<%= m.paid_at ? 'true' : 'false' %>" title="Bezahlt umschalten">
-                  <span class="tick" aria-hidden="true">✓</span>
-                  <span class="guest-name"><%= m.name %></span>
-                  <% if (m.email) { %><span class="muted small"><%= m.email %></span><% } %>
+                <button type="submit" class="checkin-btn" aria-pressed="<%= m.paid_at ? 'true' : 'false' %>" title="Beitrag bezahlt umschalten">
+                  <% memberLabel(); %>
                 </button>
               </form>
             <% } else { %>
-              <div class="checkin-btn static">
-                <span class="tick" aria-hidden="true">✓</span>
-                <span class="guest-name"><%= m.name %></span>
-                <% if (!m.active) { %><span class="badge">ausgetreten</span><% } %>
-              </div>
+              <div class="checkin-btn static"><% memberLabel(); %></div>
             <% } %>
             <span class="guest-meta muted small"><% if (m.paid_at) { %><%= fmtCHF(m.paid_cents) %> · <%= fmtDateTime(m.paid_at) %><% } %></span>
-            <% if (canManageMembers) { %><a class="btn-icon" href="/mitglieder/<%= m.id %>" title="Bearbeiten" aria-label="<%= m.name %> bearbeiten">✎</a><% } %>
+            <% if (m.phone) { %><a class="btn-icon" href="tel:<%= m.phone.replace(/[^\d+]/g, '') %>" title="Anrufen" aria-label="<%= m.first_name %> <%= m.last_name %> anrufen">📞</a><% } %>
+            <% if (canManageMembers) { %><a class="btn-icon" href="/mitglieder/<%= m.id %>" title="Bearbeiten" aria-label="<%= m.first_name %> <%= m.last_name %> bearbeiten">✎</a><% } %>
           </li>
         <% }) %>
       </ul>
@@ -83,15 +87,31 @@
   <div>
     <% if (canManageMembers) { %>
     <section class="card">
-      <h2>Mitglieder hinzufügen</h2>
+      <h2>Mitglied hinzufügen</h2>
       <form method="post" action="/mitglieder/neu" class="stack">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <% if (period) { %><input type="hidden" name="periode" value="<%= period.id %>"><% } %>
-        <label>Ein Mitglied pro Zeile <span class="muted small">(optional «Name; E-Mail»)</span>
-          <textarea name="members" rows="6" placeholder="Anna Muster&#10;Beat Beispiel; beat@example.ch" required></textarea>
-        </label>
+        <div class="row">
+          <label>Vorname<input name="first_name" required maxlength="100" autocomplete="off"></label>
+          <label>Nachname<input name="last_name" required maxlength="100" autocomplete="off"></label>
+        </div>
+        <div class="row">
+          <label>Telefon<input type="tel" name="phone" required maxlength="40" placeholder="+41 79 123 45 67" autocomplete="off"></label>
+          <label>E-Mail <span class="muted small">(optional)</span><input type="email" name="email" maxlength="200" autocomplete="off"></label>
+        </div>
         <button class="btn btn-primary" type="submit">Hinzufügen</button>
       </form>
+      <details class="top-gap">
+        <summary>Mehrere auf einmal einfügen (z.B. aus Excel)</summary>
+        <form method="post" action="/mitglieder/import" class="stack top-gap">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <% if (period) { %><input type="hidden" name="periode" value="<%= period.id %>"><% } %>
+          <label>Eine Person pro Zeile: <span class="muted small">«Vorname; Nachname; Telefon; E-Mail» – aus Excel kopierte Spalten gehen auch</span>
+            <textarea name="members" rows="6" placeholder="Anna; Muster; +41 79 123 45 67; anna@example.ch&#10;Beat; Beispiel; 044 123 45 67" required></textarea>
+          </label>
+          <button class="btn btn-outline" type="submit">Alle hinzufügen</button>
+        </form>
+      </details>
     </section>
 
     <section class="card">

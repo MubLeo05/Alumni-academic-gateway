@@ -59,6 +59,9 @@
   <div class="navbar">
     <nav class="wrap nav" aria-label="Hauptnavigation">
       <a href="/" class="<%= path === '/' ? 'active' : '' %>">Übersicht</a>
+      <% if (isMemberOnly) { %>
+        <a href="/finanzen/neu" class="<%= originalUrl.startsWith('/finanzen') ? 'active' : '' %>">Quittung einreichen</a>
+      <% } else { %>
       <a href="/abstimmungen" class="<%= originalUrl.startsWith('/abstimmungen') ? 'active' : '' %>">Abstimmungen</a>
       <a href="/finanzen" class="<%= originalUrl.startsWith('/finanzen') ? 'active' : '' %>">Finanzen</a>
       <a href="/events" class="<%= originalUrl.startsWith('/events') ? 'active' : '' %>">Events</a>
@@ -66,6 +69,7 @@
       <a href="/passwoerter" class="<%= originalUrl.startsWith('/passwoerter') ? 'active' : '' %>">Passwörter</a>
       <% if (isAdmin) { %>
         <a href="/admin/benutzer" class="<%= originalUrl.startsWith('/admin') ? 'active' : '' %>">Admin</a>
+      <% } %>
       <% } %>
     </nav>
   </div>

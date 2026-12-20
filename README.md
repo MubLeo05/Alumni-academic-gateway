@@ -9,7 +9,7 @@ Interne Website für den Vorstand des Alumni-Vereins. Jedes Vorstandsmitglied ha
 | **Abstimmungen** | Abstimmung eröffnen (z.B. Abschlussbericht eines Events genehmigen), Dokument (PDF/Bild) anhängen, mit Ja / Nein / Enthaltung abstimmen, Stimme ändern solange offen, offene oder geheime Abstimmung, Resultat und fehlende Stimmen sehen |
 | **Quittungen & Finanzen** | Quittung mit Foto/PDF einreichen, Rückerstattung beantragen, Quästor genehmigt oder lehnt ab, aktueller Kontostand, Einnahmen/Ausgaben, Auswertung nach Kategorie und Jahr, CSV-Export für Excel. Admin und Quästor können jede Buchung vollständig bearbeiten (Betrag, Status, wer sie eingereicht hat …) |
 | **Budgets der Schule** | Budget pro Event oder pro Semester (HS/FS) erfassen, Überweisung der Schule verbuchen, Ausgaben dem Budget zuordnen (Ausgaben zu einem Event mit Budget automatisch), jederzeit sehen, wie viel noch verfügbar ist |
-| **Mitglieder & Beiträge** | Mitgliederliste führen, Beitragsperioden (z.B. «2026/27») mit Betrag anlegen, bezahlte Mitgliederbeiträge abhaken |
+| **Mitglieder & Beiträge** | Mitgliederliste mit Vorname, Nachname, Telefon und E-Mail (einzeln oder als Liste aus Excel einfügen), Beitragsperioden (z.B. «2026/27») mit Betrag anlegen, bezahlte Mitgliederbeiträge abhaken |
 | **Events & Anwesenheit** | Events mit Teilnahmebeitrag anlegen, Gästeliste erfassen, Gäste am Eingang per Klick einchecken und Beitrag als bezahlt markieren (auch auf dem Handy, mit Suche), Anwesenheitsliste als CSV, **Dateiablage** pro Event (Flyer, Präsentationen, Fotos … mehrere Dateien auf einmal) |
 | **Event-Abrechnung** | Nach dem Event: abschliessen → Freigabe durch Präsidium **und** Quästor → Quästor überweist → jede Person bestätigt den Erhalt mit einem Häkchen |
 | **Passwort-Speicher** | Zugangsdaten für gemeinsame Konten (Instagram usw.), verschlüsselt gespeichert, nur nach erneuter Passworteingabe sichtbar, jedes Anzeigen wird protokolliert |
@@ -24,7 +24,7 @@ in den Finanzen. Deren Betrag wird aus den abgehakten Zahlungen berechnet und ä
 
 | Zahlungsart | Wirkung |
 |---|---|
-| **Privat ausgelegt** | Die Person bekommt das Geld zurück. Der Quästor markiert «überwiesen». Bei Event-Quittungen geht das direkt nur, wenn das Präsidium (Präsidentin, Vize oder Admin) sie genehmigt hat – sonst läuft es über die Event-Abrechnung |
+| **Privat ausgelegt** | Die Person bekommt das Geld zurück – entweder vom **Verein** oder von der **Schule** (dann nicht im Kontostand und nicht in der Event-Abrechnung). Der Quästor markiert «überwiesen». Bei Event-Quittungen geht das direkt nur, wenn das Präsidium (Präsidentin, Vize oder Admin) sie genehmigt hat – sonst läuft es über die Event-Abrechnung |
 | **Rechnung – Schule zahlt direkt** | Belastet das Budget der Schule, aber **nicht** das Vereinskonto. Quästor markiert, sobald die Schule bezahlt hat |
 | **Vereinskonto** | Direkt vom Vereinskonto bezahlt |
 
@@ -34,6 +34,11 @@ in den Finanzen. Deren Betrag wird aus den abgehakten Zahlungen berechnet und ä
 2. **Freigabe** durch das Präsidium (Präsidentin oder Vize-Präsident) **und** durch den Quästor. Dieselbe Person kann nicht beide Freigaben geben.
 3. **Überweisen**: Der Quästor markiert pro Person «überwiesen».
 4. **Erhalt bestätigen**: Jede Person hakt selbst ab, dass sie das Geld bekommen hat (auch direkt auf der Startseite).
+
+### Mitglieder-Konten
+
+Auch normale Vereinsmitglieder können ein Login bekommen (Admin → Benutzer → «+ Mitglieder-Konto»). Damit können sie nur
+eigene Quittungen einreichen, deren Stand sehen und den Erhalt ihrer Rückerstattung bestätigen. Alles andere ist gesperrt.
 
 ### Ämter und Rechte
 

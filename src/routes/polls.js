@@ -88,10 +88,10 @@ router.get('/:id', (req, res) => {
   const notVoted = db
     .prepare(
       `SELECT display_name FROM users
-       WHERE active = 1 AND id NOT IN (SELECT user_id FROM votes WHERE poll_id = ?) ORDER BY display_name`
+       WHERE active = 1 AND account_type = 'vorstand' AND id NOT IN (SELECT user_id FROM votes WHERE poll_id = ?) ORDER BY display_name`
     )
     .all(poll.id);
-  const eligible = db.prepare('SELECT COUNT(*) AS n FROM users WHERE active = 1').get().n;
+  const eligible = db.prepare("SELECT COUNT(*) AS n FROM users WHERE active = 1 AND account_type = 'vorstand'").get().n;
   res.render('polls/show', {
     title: poll.title, poll, votes, counts, myVote, notVoted, eligible, canManage: canManage(req.user, poll),
   });

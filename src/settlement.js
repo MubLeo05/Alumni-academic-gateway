@@ -2,7 +2,8 @@
 /*
  * Event-Abrechnung
  *  1. Präsidentin oder Admin schliesst das Event ab. Dabei wird pro Person zusammengezählt,
- *     was sie für das Event privat ausgelegt hat (genehmigte Ausgaben, Zahlungsart «privat»).
+ *     was sie für das Event privat ausgelegt hat und der VEREIN zurückzahlt (genehmigte Ausgaben,
+ *     Zahlungsart «privat», Rückerstattung durch den Verein). Was die Schule zurückzahlt, läuft nicht hier.
  *  2. Freigabe durch das Präsidium (Präsidentin oder Vize-Präsident) UND durch den Quästor.
  *     Dieselbe Person kann nicht beide Freigaben geben (Vier-Augen-Prinzip).
  *  3. Erst danach markiert der Quästor die Überweisungen als «überwiesen».
@@ -21,7 +22,8 @@ function previewSettlement(eventId) {
     .prepare(
       `SELECT t.submitted_by AS user_id, u.display_name, SUM(t.amount_cents) AS amount_cents, COUNT(*) AS receipts
        FROM transactions t LEFT JOIN users u ON u.id = t.submitted_by
-       WHERE t.event_id = ? AND t.kind = 'ausgabe' AND t.status = 'genehmigt' AND t.paid_by = 'privat' AND t.reimbursed_at IS NULL
+       WHERE t.event_id = ? AND t.kind = 'ausgabe' AND t.status = 'genehmigt' AND t.paid_by = 'privat'
+         AND COALESCE(t.refund_by, 'verein') = 'verein' AND t.reimbursed_at IS NULL
        GROUP BY t.submitted_by ORDER BY u.display_name`
     )
     .all(eventId);
@@ -82,7 +84,7 @@ function markPaidOut(eventId, userId, byUserId) {
     db.prepare(
       `UPDATE transactions SET reimbursed_at = ?
        WHERE event_id = ? AND submitted_by = ? AND kind = 'ausgabe' AND status = 'genehmigt'
-         AND paid_by = 'privat' AND reimbursed_at IS NULL`
+         AND paid_by = 'privat' AND COALESCE(refund_by, 'verein') = 'verein' AND reimbursed_at IS NULL`
     ).run(at, eventId, userId);
   });
 }

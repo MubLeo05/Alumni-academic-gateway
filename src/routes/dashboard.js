@@ -9,6 +9,23 @@ const S = require('../settlement');
 const router = express.Router();
 
 router.get('/', (req, res) => {
+  // Vereinsmitglieder sehen nur ihre eigenen Quittungen und Rückerstattungen
+  if (req.user.account_type === 'mitglied') {
+    const receipts = db
+      .prepare(
+        `SELECT id, description, amount_cents, date, status, paid_by, refund_by, reimbursed_at, review_comment
+         FROM transactions WHERE submitted_by = ? ORDER BY created_at DESC`
+      )
+      .all(req.user.id);
+    return res.render('member-home', {
+      title: 'Übersicht',
+      clubName: getSetting('club_name', 'Alumni Academic Gateway'),
+      receipts,
+      mySettlements: S.settlementsForUser(req.user.id),
+      openSum: receipts.filter((t) => t.status === 'genehmigt' && !t.reimbursed_at).reduce((s, t) => s + t.amount_cents, 0),
+    });
+  }
+
   const openPolls = db
     .prepare(
       `SELECT p.id, p.title, p.created_at,
@@ -33,7 +50,7 @@ router.get('/', (req, res) => {
     )
     .all(req.user.id);
 
-  const activeUsers = db.prepare('SELECT COUNT(*) AS n FROM users WHERE active = 1').get().n;
+  const activeUsers = db.prepare("SELECT COUNT(*) AS n FROM users WHERE active = 1 AND account_type = 'vorstand'").get().n;
 
   // Vorstand nach Ämtern (in der festgelegten Reihenfolge), unbesetzte Ämter sichtbar
   const holders = db.prepare('SELECT display_name, email, position FROM users WHERE active = 1 AND position IS NOT NULL').all();

@@ -162,6 +162,9 @@ label.choice { flex-direction: row; align-items: flex-start; gap: 12px; border: 
 label.choice strong { color: var(--ink); font-weight: 500; }
 label.choice input { margin-top: 5px; }
 label.choice:has(input:checked) { border-color: var(--accent); background: var(--soft); }
+fieldset.refund-by { margin: -2px 0 4px 32px; }
+fieldset.refund-by legend { font-weight: 500; }
+fieldset.refund-by label { padding: 6px 14px; font-size: .88rem; }
 .filters { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; padding: 16px 24px; }
 .filters label { min-width: 140px; }
 form.inline { display: inline; }
@@ -256,6 +259,9 @@ details summary { cursor: pointer; color: var(--accent-dark); margin: 10px 0 6px
 .pay-btn:hover { border-color: var(--accent); color: var(--ink); }
 .guest.is-paid .pay-btn { background: var(--accent); border-color: var(--accent); color: #fff; }
 .pay-meta { white-space: nowrap; min-width: 0; }
+.member-name { color: var(--ink); }
+.member-contact { flex-basis: 100%; padding-left: 40px; margin-top: -6px; }
+.guest.is-present .member-name { color: var(--green); }
 
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
 .tab { padding: 7px 16px; border-radius: 999px; border: 1.5px solid var(--accent); background: #fff; color: var(--ink); font-weight: 500; font-size: .9rem; }

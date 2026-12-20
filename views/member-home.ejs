@@ -1,0 +1,59 @@
+<%- include('partials/header') %>
+<div class="page-head">
+  <div>
+    <p class="eyebrow"><%= clubName %></p>
+    <h1>Hallo <%= currentUser.display_name %></h1>
+    <p class="muted">Hier reichst du Quittungen ein, wenn du für den Verein etwas bezahlt hast, und siehst, ob du dein Geld schon zurückbekommen hast.</p>
+  </div>
+  <a class="btn btn-primary" href="/finanzen/neu">+ Quittung einreichen</a>
+</div>
+
+<% if (mySettlements.length) { %>
+<section class="card highlight-card">
+  <p class="eyebrow">Deine Rückerstattungen aus Events</p>
+  <div class="settle-grid">
+    <% mySettlements.forEach(function (s) { %>
+      <div class="settle-box is-mine <%= s.paid_out_at ? 'is-paid' : '' %>">
+        <span class="settle-amount"><%= fmtCHF(s.amount_cents) %></span>
+        <span class="settle-name"><%= s.event_name %></span>
+        <% if (s.paid_out_at) { %>
+          <span class="settle-state">Überwiesen am <%= fmtDateTime(s.paid_out_at) %></span>
+          <form method="post" action="/events/<%= s.event_id %>/abrechnung/<%= s.user_id %>/bestaetigen">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input type="hidden" name="back" value="start">
+            <label class="check confirm-check"><input type="checkbox" required> Ich habe das Geld erhalten</label>
+            <button class="btn btn-small btn-primary" type="submit">Erhalt bestätigen</button>
+          </form>
+        <% } else { %>
+          <span class="settle-state warn"><%= s.approved ? 'Freigegeben – Überweisung folgt' : 'Wird noch geprüft' %></span>
+        <% } %>
+      </div>
+    <% }) %>
+  </div>
+</section>
+<% } %>
+
+<section class="card">
+  <div class="card-head">
+    <h2>Meine Quittungen</h2>
+    <% if (openSum) { %><span class="badge badge-warn"><%= fmtCHF(openSum) %> noch nicht zurückbezahlt</span><% } %>
+  </div>
+  <% if (!receipts.length) { %>
+    <p class="muted">Du hast noch keine Quittungen eingereicht.</p>
+  <% } else { %>
+    <ul class="list">
+      <% receipts.forEach(function (t) { %>
+        <li>
+          <a href="/finanzen/<%= t.id %>"><%= t.description %></a>
+          <span class="muted small"><%= fmtDate(t.date) %> · <%= fmtCHF(t.amount_cents) %></span>
+          <span class="badge status-<%= t.status %>"><%= STATUS_LABELS[t.status] %></span>
+          <% if (t.status === 'genehmigt') { %>
+            <span class="badge <%= t.reimbursed_at ? 'badge-ok' : 'badge-warn' %>"><%= t.reimbursed_at ? settledLabel(t) : (t.refund_by === 'schule' ? 'Rückzahlung durch die Schule offen' : 'Rückzahlung offen') %></span>
+          <% } %>
+          <% if (t.status === 'abgelehnt' && t.review_comment) { %><span class="muted small">Grund: <%= t.review_comment %></span><% } %>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+<%- include('partials/footer') %>

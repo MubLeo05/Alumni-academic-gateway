@@ -33,7 +33,7 @@
     <% if (summary.feesPendingCount) { %><span class="badge badge-warn"><%= fmtCHF(summary.feesPending) %> Teilnahmebeiträge warten auf Präsidium</span><% } %>
   </div>
   <div class="stat card">
-    <span class="stat-label">Rechnungen über die Schule</span>
+    <span class="stat-label">Von der Schule getragen</span>
     <span class="stat-value"><%= fmtCHF(summary.schoolPaid) %></span>
     <span class="stat-sub"><%= summary.schoolOpenCount ? summary.schoolOpenCount + ' noch nicht bezahlt (' + fmtCHF(summary.schoolOpen) + ')' : 'alle bezahlt' %> · nicht im Kontostand</span>
   </div>
@@ -128,6 +128,7 @@
           <% if (t.receipt_file) { %><span title="Beleg vorhanden">📎</span><% } %>
           <% if (t.source) { %><span class="badge" title="Wird automatisch aus den erfassten Zahlungen berechnet">automatisch</span><% } %>
           <% if (t.paid_by === 'schule') { %><span class="badge badge-info" title="Rechnung, die Schule zahlt direkt – nicht im Kontostand">Rechnung Schule</span><% } %>
+          <% if (t.paid_by === 'privat' && t.refund_by === 'schule') { %><span class="badge badge-info" title="Die Schule zahlt zurück – nicht im Kontostand">Rückerstattung Schule</span><% } %>
           <% if (t.paid_by === 'privat' && t.status === 'genehmigt' && !t.reimbursed_at) { %><span class="badge badge-warn">Erstattung offen</span><% } %>
           <% if (t.event_name || t.budget_title) { %><br><span class="muted small"><%= [t.event_name, t.budget_title ? 'Budget: ' + t.budget_title : ''].filter(Boolean).join(' · ') %></span><% } %>
         </td>

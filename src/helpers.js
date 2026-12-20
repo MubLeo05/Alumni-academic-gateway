@@ -13,6 +13,23 @@ const PAID_BY = {
   schule: 'Rechnung – Schule zahlt direkt',
 };
 
+/** Zahlungsart einer Ausgabe in Worten, inkl. wer eine private Auslage zurückzahlt. */
+function paidByLabel(t) {
+  if (t.paid_by === 'privat') {
+    return (t.refund_by === 'schule')
+      ? 'Privat ausgelegt – Rückerstattung durch die Schule'
+      : 'Privat ausgelegt – Rückerstattung durch den Verein';
+  }
+  return PAID_BY[t.paid_by] || '';
+}
+
+/** Wie heisst «erledigt» bei dieser Ausgabe? */
+function settledLabel(t) {
+  if (t.paid_by === 'schule') return 'von der Schule bezahlt';
+  if (t.paid_by === 'privat' && t.refund_by === 'schule') return 'von der Schule zurückerstattet';
+  return 'überwiesen';
+}
+
 function fmtCHF(cents) {
   const value = (Number(cents) || 0) / 100;
   return 'CHF ' + value.toLocaleString('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -105,7 +122,8 @@ function locals(req, res, next) {
   res.locals.originalUrl = req.originalUrl;
   Object.assign(res.locals, {
     fmtCHF, fmtDate, fmtDateTime, centsToInput, today,
-    POSITIONS, STATUS_LABELS, CHOICE_LABELS, PAID_BY, positionsOf,
+    POSITIONS, STATUS_LABELS, CHOICE_LABELS, PAID_BY, paidByLabel, settledLabel, positionsOf,
+    isMemberOnly: !!req.user && req.user.account_type === 'mitglied',
     isFinance: canFinance(req.user),
     isAdmin: isAdmin(req.user),
     canManageAllEvents: canManageAllEvents(req.user),
@@ -116,7 +134,7 @@ function locals(req, res, next) {
 }
 
 module.exports = {
-  POSITIONS, STATUS_LABELS, CHOICE_LABELS, PAID_BY,
+  POSITIONS, STATUS_LABELS, CHOICE_LABELS, PAID_BY, paidByLabel, settledLabel,
   fmtCHF, fmtDate, fmtDateTime, parseAmount, centsToInput, isIsoDate, today, str,
   flash, randomPassword, removeFile, toCsv, locals,
 };

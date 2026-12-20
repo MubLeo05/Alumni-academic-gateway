@@ -1,5 +1,5 @@
 <%- include('../partials/header') %>
-<p class="crumbs"><a href="/finanzen">← Finanzen</a></p>
+<p class="crumbs"><a href="<%= isMemberOnly ? '/' : '/finanzen' %>">← <%= isMemberOnly ? 'Übersicht' : 'Finanzen' %></a></p>
 <h1><%= title %></h1>
 <form method="post" action="<%= isNew ? '/finanzen/neu' : '/finanzen/' + t.id + '/bearbeiten' %>" enctype="multipart/form-data" class="card stack narrow">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
@@ -11,7 +11,7 @@
       <label><input type="radio" name="kind" value="einnahme" <%= t.kind === 'einnahme' ? 'checked' : '' %>> Einnahme</label>
     </fieldset>
   <% } else { %>
-    <p class="muted">Reiche hier eine Quittung für eine Ausgabe ein. Der Quästor prüft sie und genehmigt sie.</p>
+    <p class="muted"><%= isMemberOnly ? 'Hast du für den Verein etwas bezahlt? Reiche hier die Quittung ein – nach der Prüfung bekommst du das Geld zurück.' : 'Reiche hier eine Quittung für eine Ausgabe ein. Der Quästor oder das Präsidium prüft sie.' %></p>
   <% } %>
 
   <div class="row">
@@ -42,6 +42,7 @@
       </select>
     </label>
   </div>
+  <% if (!isMemberOnly) { %>
   <label>Budget der Schule <span class="muted small">(optional; bei einem Event mit Budget wird es automatisch zugeordnet)</span>
     <select name="budget_id">
       <option value="">– kein Budget –</option>
@@ -50,16 +51,23 @@
       <% }) %>
     </select>
   </label>
+  <% } %>
   <label>Quittung / Rechnung <span class="muted small">(PDF oder Foto, max. 10 MB<%= isFinance ? ', optional' : '' %>)</span>
     <input type="file" name="receipt" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif">
     <% if (!isNew && t.receipt_file) { %><span class="muted small">Aktuell: <a href="/dateien/<%= t.receipt_file %>" target="_blank" rel="noopener"><%= t.receipt_name || 'Beleg' %></a> – neue Datei ersetzt den Beleg.</span><% } %>
   </label>
+  <% if (!isMemberOnly) { %>
   <fieldset class="paid-by" data-show-for="ausgabe">
     <legend>Wer bezahlt?</legend>
     <label class="choice">
       <input type="radio" name="paid_by" value="privat" <%= (t.paid_by || 'privat') === 'privat' ? 'checked' : '' %>>
-      <span><strong>Privat ausgelegt</strong><br><span class="muted small">Ich habe selbst bezahlt und bekomme das Geld zurück (bei Events über die Event-Abrechnung).</span></span>
+      <span><strong>Privat ausgelegt</strong><br><span class="muted small">Selbst bezahlt – das Geld wird zurückerstattet.</span></span>
     </label>
+    <fieldset class="segmented refund-by" data-show-for-paid="privat">
+      <legend class="small">Wer zahlt das Geld zurück?</legend>
+      <label><input type="radio" name="refund_by" value="verein" <%= (t.refund_by || 'verein') === 'verein' ? 'checked' : '' %>> der Verein</label>
+      <label><input type="radio" name="refund_by" value="schule" <%= t.refund_by === 'schule' ? 'checked' : '' %>> die Schule</label>
+    </fieldset>
     <label class="choice">
       <input type="radio" name="paid_by" value="schule" <%= t.paid_by === 'schule' ? 'checked' : '' %>>
       <span><strong>Rechnung – die Schule zahlt direkt</strong><br><span class="muted small">Auf Rechnung bestellt; die Rechnung geht an die Schule. Belastet das Budget, nicht das Vereinskonto.</span></span>
@@ -69,9 +77,15 @@
       <span><strong>Vereinskonto</strong><br><span class="muted small">Direkt vom Konto des Vereins bezahlt (Karte, Überweisung).</span></span>
     </label>
   </fieldset>
+  <% } %>
   <% if (isFinance) { %>
+    <%# Status: Der Admin darf ihn immer setzen. Der Quästor nur bei Einnahmen – Ausgaben (Quittungen) muss
+        immer jemand anderes genehmigen, darum gibt es dort keine Auswahl. %>
+    <% if (!isAdmin) { %>
+      <p class="muted small" data-show-for="ausgabe">Ausgaben werden als «offen» gespeichert. Genehmigen muss sie jemand anderes aus Präsidium oder Quästor – nie die Person, die sie erfasst oder ausgelegt hat.</p>
+    <% } %>
     <div class="row">
-      <label>Status
+      <label <%- isAdmin ? '' : 'data-show-for="einnahme"' %>>Status
         <select name="status">
           <% Object.keys(STATUS_LABELS).forEach(function (s) { %>
             <option value="<%= s %>" <%= t.status === s ? 'selected' : '' %>><%= STATUS_LABELS[s] %></option>
@@ -89,7 +103,7 @@
   <% } %>
   <div class="actions">
     <button class="btn btn-primary" type="submit"><%= isNew ? (isFinance ? 'Buchung speichern' : 'Quittung einreichen') : 'Speichern' %></button>
-    <a class="btn btn-ghost" href="<%= isNew ? '/finanzen' : '/finanzen/' + t.id %>">Abbrechen</a>
+    <a class="btn btn-ghost" href="<%= isNew ? (isMemberOnly ? '/' : '/finanzen') : '/finanzen/' + t.id %>">Abbrechen</a>
   </div>
 </form>
 <%- include('../partials/footer') %>

@@ -101,6 +101,29 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  // «Wer zahlt zurück?» nur bei privat ausgelegten Ausgaben zeigen
+  const refundBox = document.querySelector('[data-show-for-paid="privat"]');
+  if (refundBox) {
+    const updateRefund = () => {
+      const p = document.querySelector('input[name="paid_by"]:checked');
+      refundBox.hidden = !p || p.value !== 'privat';
+    };
+    document.querySelectorAll('input[name="paid_by"]').forEach((r) => r.addEventListener('change', updateRefund));
+    updateRefund();
+  }
+
+  // Benutzer-Formular: Ämter und Admin nur bei Vorstandskonten
+  const accountRadios = document.querySelectorAll('input[name="account_type"]');
+  if (accountRadios.length) {
+    const updateAccount = () => {
+      const c = document.querySelector('input[name="account_type"]:checked');
+      const type = c ? c.value : 'vorstand';
+      document.querySelectorAll('[data-account]').forEach((el) => { el.hidden = el.dataset.account !== type; });
+    };
+    accountRadios.forEach((r) => r.addEventListener('change', updateAccount));
+    updateAccount();
+  }
+
   // Budget-Formular: Event- oder Semesterfeld je nach Auswahl zeigen
   const scopeRadios = document.querySelectorAll('input[name="scope"]');
   if (scopeRadios.length) {
@@ -114,13 +137,19 @@ document.addEventListener('DOMContentLoaded', () => {
     updateScope();
   }
 
-  // Rückerstattungs-Checkbox nur bei Ausgaben zeigen
+  // Felder je nach Art (Ausgabe/Einnahme) zeigen. Versteckte Felder werden auch deaktiviert,
+  // damit sie nicht mitgeschickt werden (z.B. die Status-Auswahl bei Ausgaben des Quästors).
   const kindRadios = document.querySelectorAll('input[name="kind"]');
-  const reimburse = document.querySelector('[data-show-for="ausgabe"]');
-  if (kindRadios.length && reimburse) {
+  const kindDependent = document.querySelectorAll('[data-show-for]');
+  if (kindDependent.length) {
     const update = () => {
       const checked = document.querySelector('input[name="kind"]:checked');
-      reimburse.hidden = checked && checked.value !== 'ausgabe';
+      const kind = checked ? checked.value : 'ausgabe';
+      kindDependent.forEach((el) => {
+        const hide = el.dataset.showFor !== kind;
+        el.hidden = hide;
+        el.querySelectorAll('input, select, textarea').forEach((i) => { i.disabled = hide; });
+      });
     };
     kindRadios.forEach((r) => r.addEventListener('change', update));
     update();

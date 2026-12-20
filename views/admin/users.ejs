@@ -5,7 +5,8 @@
     <p class="muted">Jedes Vorstandsmitglied bekommt ein eigenes Login.</p>
   </div>
   <div class="actions">
-    <a class="btn btn-primary" href="/admin/benutzer/neu">+ Neuer Benutzer</a>
+    <a class="btn btn-primary" href="/admin/benutzer/neu">+ Vorstandskonto</a>
+    <a class="btn" href="/admin/benutzer/neu?typ=mitglied">+ Mitglieder-Konto</a>
     <a class="btn" href="/admin/einstellungen">Einstellungen</a>
   </div>
 </div>
@@ -30,7 +31,9 @@
       <td><strong><%= u.display_name %></strong><% if (u.email) { %><br><span class="muted small"><%= u.email %></span><% } %></td>
       <td><code><%= u.username %></code></td>
       <td>
+        <% if (u.account_type === 'mitglied') { %><span class="badge">Vereinsmitglied (eingeschränkt)</span><% } else { %>
         <% var ps = positionsOf(u); if (ps.length) { ps.forEach(function (p) { %><span class="role role-position"><%= POSITIONS[p] %></span> <% }) } else { %><span class="muted">–</span><% } %>
+        <% } %>
         <% if (u.role === 'admin') { %><span class="role role-admin">Admin</span><% } %>
       </td>
       <td>

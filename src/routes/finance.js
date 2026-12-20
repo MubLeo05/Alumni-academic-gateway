@@ -16,11 +16,12 @@ const isEventFees = (t) => /^eventfees:\d+$/.test(t.source || '');
  * Private Auslagen zu einem Event: Geld eines Events braucht Präsidium UND Quästor. Hat das Präsidium
  * (Präsidentin, Vize oder Admin) die Quittung genehmigt, ist das erfüllt und der Quästor kann direkt überweisen.
  * Sonst – oder wenn das Event schon abgeschlossen ist – läuft es über die Event-Abrechnung.
+ * Zahlt die SCHULE die private Auslage zurück, fliesst kein Vereinsgeld: der Quästor hält nur fest, dass es erledigt ist.
  */
 function directPayoutBlocker(t) {
   if (t.kind !== 'ausgabe' || t.status !== 'genehmigt') return 'Die Ausgabe ist noch nicht genehmigt.';
   if (!['privat', 'schule'].includes(t.paid_by)) return 'Bei Zahlungen vom Vereinskonto gibt es nichts zu überweisen.';
-  if (t.paid_by === 'privat' && t.event_id) {
+  if (t.paid_by === 'privat' && t.event_id && (t.refund_by || 'verein') === 'verein') {
     if (t.event_closed_at) return 'Das Event ist abgeschlossen – die Rückerstattung läuft über die Event-Abrechnung.';
     const reviewer = { role: t.reviewer_role, position: t.reviewer_position };
     if (!(isAdmin(reviewer) || hasPosition(reviewer, 'praesidentin', 'vizepraesident'))) {
@@ -34,6 +35,7 @@ const { sourceInfo } = require('../fees');
 const { pendingSettlements } = require('../settlement');
 const {
   flash, str, parseAmount, isIsoDate, today, removeFile, toCsv, centsToInput, fmtDate, fmtCHF, STATUS_LABELS, PAID_BY,
+  paidByLabel, settledLabel,
 } = require('../helpers');
 
 const router = express.Router();
@@ -117,7 +119,7 @@ router.get('/export.csv', (req, res) => {
     rows.map((t) => [
       fmtDate(t.date), t.kind === 'einnahme' ? 'Einnahme' : 'Ausgabe', centsToInput(t.amount_cents), t.description,
       t.category || '', t.event_name || '', t.budget_title || '', STATUS_LABELS[t.status], t.submitter || '',
-      t.paid_by ? PAID_BY[t.paid_by] : '', t.reimbursed_at ? t.reimbursed_at.slice(0, 10) : '',
+      paidByLabel(t), t.reimbursed_at ? t.reimbursed_at.slice(0, 10) : '',
     ])
   );
   res.set('Content-Type', 'text/csv; charset=utf-8');
@@ -161,18 +163,31 @@ function readForm(req, existing) {
     budget_id: Number(req.body.budget_id) || null,
     // Wer hat bezahlt? privat (Rückerstattung), verein (Vereinskonto), schule (Rechnung direkt an die Schule)
     paid_by: PAID_BY[req.body.paid_by] ? req.body.paid_by : existing && existing.paid_by ? existing.paid_by : 'privat',
+    // Wer zahlt eine private Auslage zurück: der Verein oder die Schule?
+    refund_by: ['verein', 'schule'].includes(req.body.refund_by) ? req.body.refund_by
+      : existing && existing.refund_by ? existing.refund_by : 'verein',
     // Nur Quästor/Admin dürfen Status und «eingereicht von» setzen
     status: fin && STATUS_LABELS[req.body.status] ? req.body.status : existing ? existing.status : 'offen',
     submitted_by: fin && Number(req.body.submitted_by) ? Number(req.body.submitted_by) : existing ? existing.submitted_by : req.user.id,
   };
   if (existing && !fin) t.kind = existing.kind;
+  // Ausgaben (Quittungen) genehmigt man nie über dieses Formular, sondern über «Prüfung» – ausser der Admin.
+  if (t.kind === 'ausgabe' && !isAdmin(req.user)) t.status = existing ? existing.status : 'offen';
+  // Vereinsmitglieder reichen nur private Auslagen ein (Rückerstattung legt der Quästor bei der Prüfung fest)
+  if (req.user.account_type === 'mitglied') {
+    t.paid_by = 'privat';
+    t.budget_id = null;
+    if (!existing) t.refund_by = 'verein';
+  }
   if (t.kind === 'einnahme') t.paid_by = null;
+  if (t.paid_by !== 'privat') t.refund_by = null;
   t.reimburse = t.paid_by === 'privat' ? 1 : 0;
   let error = req.uploadError || null;
-  // Abgeschlossenes Event: keine neuen privaten Auslagen mehr, sonst stimmt die Abrechnung nicht
-  if (!error && t.event_id && t.paid_by === 'privat' && t.status !== 'abgelehnt') {
+  // Abgeschlossenes Event: keine neuen privaten Auslagen, die der Verein zurückzahlt – sonst stimmt die Abrechnung nicht
+  if (!error && t.event_id && t.paid_by === 'privat' && t.refund_by === 'verein' && t.status !== 'abgelehnt') {
     const ev = db.prepare('SELECT name, closed_at FROM events WHERE id = ?').get(t.event_id);
-    const unchanged = existing && existing.event_id === t.event_id && existing.paid_by === 'privat' && existing.amount_cents === t.amount_cents;
+    const unchanged = existing && existing.event_id === t.event_id && existing.paid_by === 'privat'
+      && (existing.refund_by || 'verein') === 'verein' && existing.amount_cents === t.amount_cents;
     if (ev && ev.closed_at && !unchanged) {
       error = `Das Event «${ev.name}» ist bereits abgeschlossen und abgerechnet. Die Präsidentin oder der Admin muss es zuerst wieder öffnen.`;
     }
@@ -224,17 +239,18 @@ router.post('/neu', withUpload('receipt'), (req, res) => {
   const info = db
     .prepare(
       `INSERT INTO transactions (kind, amount_cents, date, description, category, event_id, budget_id, receipt_file, receipt_name,
-                                 status, reimburse, paid_by, submitted_by, created_by, reviewed_by, reviewed_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${reviewed ? "datetime('now')" : 'NULL'})`
+                                 status, reimburse, paid_by, refund_by, submitted_by, created_by, reviewed_by, reviewed_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${reviewed ? "datetime('now')" : 'NULL'})`
     )
     .run(
       t.kind, t.amount_cents, t.date, t.description, t.category || null, t.event_id, t.budget_id,
       req.file ? req.file.filename : null, req.file ? req.file.originalname.slice(0, 200) : null,
-      t.status, t.reimburse, t.paid_by, t.submitted_by, req.user.id, reviewed ? req.user.id : null
+      t.status, t.reimburse, t.paid_by, t.refund_by, t.submitted_by, req.user.id, reviewed ? req.user.id : null
     );
   flash(req, 'success',
-    t.needsOtherReviewer ? 'Quittung eingereicht. Weil es deine eigene ist, muss sie jemand anderes (Präsidentin, Vize-Präsident oder Quästor) genehmigen.'
-      : t.status === 'offen' ? 'Quittung eingereicht. Sie wird vom Quästor oder vom Präsidium geprüft.' : 'Buchung erfasst.');
+    t.status !== 'offen' ? 'Buchung erfasst.'
+      : canReviewReceipts(req.user) ? 'Quittung eingereicht. Genehmigen muss sie jemand anderes aus Präsidium oder Quästor.'
+        : 'Quittung eingereicht. Sie wird vom Quästor oder vom Präsidium geprüft.');
   res.redirect(`/finanzen/${info.lastInsertRowid}`);
 });
 
@@ -285,13 +301,13 @@ router.post('/:id/bearbeiten', withUpload('receipt'), (req, res) => {
   const statusChanged = t.status !== existing.status;
   db.prepare(
     `UPDATE transactions SET kind = ?, amount_cents = ?, date = ?, description = ?, category = ?, event_id = ?, budget_id = ?,
-       reimburse = ?, paid_by = ?, receipt_file = ?, receipt_name = ?, status = ?, submitted_by = ?
+       reimburse = ?, paid_by = ?, refund_by = ?, receipt_file = ?, receipt_name = ?, status = ?, submitted_by = ?
        ${statusChanged ? `, reviewed_by = ?, reviewed_at = ${t.status === 'offen' ? 'NULL' : "datetime('now')"}` : ''}
-       ${t.paid_by !== existing.paid_by ? ', reimbursed_at = NULL' : ''}
+       ${t.paid_by !== existing.paid_by || t.refund_by !== existing.refund_by ? ', reimbursed_at = NULL' : ''}
      WHERE id = ?`
   ).run(
     t.kind, t.amount_cents, t.date, t.description, t.category || null, t.event_id, t.budget_id,
-    t.reimburse, t.paid_by,
+    t.reimburse, t.paid_by, t.refund_by,
     req.file ? req.file.filename : existing.receipt_file,
     req.file ? req.file.originalname.slice(0, 200) : existing.receipt_name,
     t.status, t.submitted_by,
@@ -360,12 +376,12 @@ router.post('/:id/erstattet', (req, res) => {
       flash(req, 'error', blocker);
       return res.redirect(`/finanzen/${t.id}`);
     }
-  } else if (t.paid_by === 'privat' && t.event_closed_at) {
+  } else if (t.paid_by === 'privat' && t.refund_by !== 'schule' && t.event_closed_at) {
     flash(req, 'error', 'Das Event ist abgeschlossen – Überweisungen werden in der Event-Abrechnung zurückgesetzt.');
     return res.redirect(`/finanzen/${t.id}`);
   }
   db.prepare(`UPDATE transactions SET reimbursed_at = ${undo ? 'NULL' : "datetime('now')"} WHERE id = ?`).run(t.id);
-  const what = t.paid_by === 'schule' ? 'von der Schule bezahlt' : 'überwiesen';
+  const what = settledLabel(t);
   flash(req, 'success', undo ? `«${what}» zurückgesetzt.` : `Als ${what} markiert.`);
   res.redirect(`/finanzen/${t.id}`);
 });
