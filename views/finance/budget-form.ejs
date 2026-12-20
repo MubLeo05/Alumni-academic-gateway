@@ -1,0 +1,48 @@
+<%- include('../partials/header') %>
+<p class="crumbs"><a href="<%= isNew ? '/finanzen' : '/finanzen/budgets/' + b.id %>">← zurück</a></p>
+<h1><%= title %></h1>
+<form method="post" action="<%= isNew ? '/finanzen/budgets/neu' : '/finanzen/budgets/' + b.id + '/bearbeiten' %>" class="card stack narrow">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <p class="muted">Budget, das die Schule dem Verein zuspricht. Ausgaben können diesem Budget zugeordnet werden; so siehst du jederzeit, wie viel noch übrig ist.</p>
+  <fieldset class="segmented">
+    <legend>Gilt für</legend>
+    <label><input type="radio" name="scope" value="event" <%= b.scope === 'event' ? 'checked' : '' %>> ein Event</label>
+    <label><input type="radio" name="scope" value="semester" <%= b.scope !== 'event' ? 'checked' : '' %>> ein Semester</label>
+  </fieldset>
+  <label data-scope="event">Event
+    <select name="event_id">
+      <option value="">– Event wählen –</option>
+      <% events.forEach(function (e) { %>
+        <option value="<%= e.id %>" <%= b.event_id === e.id ? 'selected' : '' %>><%= e.name %> (<%= fmtDate(e.date) %>)</option>
+      <% }) %>
+    </select>
+  </label>
+  <label data-scope="semester">Semester
+    <input name="semester" value="<%= b.semester || '' %>" list="semester-list" placeholder="HS 2026" maxlength="20">
+    <datalist id="semester-list">
+      <% semesters.forEach(function (s) { %><option value="<%= s %>"><% }) %>
+    </datalist>
+    <span class="muted small">HS = Herbstsemester, FS = Frühlingssemester</span>
+  </label>
+  <div class="row">
+    <label>Betrag (CHF)
+      <input name="amount" inputmode="decimal" value="<%= b.amount || '' %>" required placeholder="1500">
+    </label>
+    <label>Bezeichnung <span class="muted small">(optional)</span>
+      <input name="title" value="<%= b.title || '' %>" maxlength="200" placeholder="wird sonst automatisch gesetzt">
+    </label>
+  </div>
+  <label>Notiz <span class="muted small">(optional, z.B. Bedingungen der Schule)</span>
+    <textarea name="note" rows="3" maxlength="2000"><%= b.note || '' %></textarea>
+  </label>
+  <% if (isNew) { %>
+    <label class="check">
+      <input type="checkbox" name="received_now" value="1" <%= b.received_now ? 'checked' : '' %>>
+      Die Schule hat den Betrag bereits überwiesen – gleich als Einnahme verbuchen
+    </label>
+  <% } %>
+  <div class="actions">
+    <button class="btn btn-primary" type="submit"><%= isNew ? 'Budget erfassen' : 'Speichern' %></button>
+  </div>
+</form>
+<%- include('../partials/footer') %>

@@ -3,7 +3,8 @@
 <div class="page-head">
   <div>
     <h1><%= e.name %></h1>
-    <p class="muted"><%= fmtDate(e.date) %><%= e.location ? ' · ' + e.location : '' %> · erstellt von <%= e.creator || '–' %></p>
+    <p class="muted"><%= fmtDate(e.date) %><%= e.location ? ' · ' + e.location : '' %> · erstellt von <%= e.creator || '–' %>
+      <% if (e.fee_cents) { %> · Teilnahmebeitrag <strong><%= fmtCHF(e.fee_cents) %></strong><% } %></p>
   </div>
   <div class="actions">
     <a class="btn" href="/events/<%= e.id %>/anwesenheit.csv">Anwesenheit als CSV</a>
@@ -20,16 +21,30 @@
     <span class="stat-value"><span id="present-count"><%= present %></span> / <%= guests.length %></span>
     <meter id="present-meter" min="0" max="<%= Math.max(guests.length, 1) %>" value="<%= present %>"></meter>
   </div>
+  <% if (e.fee_cents) { %>
+  <div class="stat card">
+    <span class="stat-label">Teilnahmebeiträge</span>
+    <span class="stat-value pos" id="paid-sum"><%= fmtCHF(paidSum) %></span>
+    <span class="stat-sub"><span id="paid-count"><%= paidCount %></span> von <%= guests.length %> Gästen haben bezahlt (je <%= fmtCHF(e.fee_cents) %>)</span>
+  </div>
+  <% } %>
+  <div class="stat card">
+    <span class="stat-label">Budget der Schule</span>
+    <% if (!budgets.length) { %>
+      <span class="stat-sub">Kein Budget erfasst.</span>
+      <% if (isFinance) { %><a class="small" href="/finanzen/budgets/neu?event=<%= e.id %>">+ Budget für dieses Event erfassen</a><% } %>
+    <% } %>
+    <% budgets.forEach(function (b) { %>
+      <a href="/finanzen/budgets/<%= b.id %>"><strong class="<%= b.remaining < 0 ? 'neg' : 'pos' %>"><%= fmtCHF(b.remaining) %></strong> von <%= fmtCHF(b.amount_cents) %> verfügbar</a>
+      <meter min="0" max="<%= Math.max(b.amount_cents, 1) %>" value="<%= b.spent + b.pending %>" high="<%= Math.max(b.amount_cents, 1) * 0.9 %>"></meter>
+    <% }) %>
+  </div>
   <div class="stat card">
     <span class="stat-label">Event-Finanzen (genehmigt)</span>
     <span class="stat-value <%= money.income - money.expenses < 0 ? 'neg' : 'pos' %>"><%= fmtCHF(money.income - money.expenses) %></span>
     <span class="stat-sub">Einnahmen <%= fmtCHF(money.income) %> · Ausgaben <%= fmtCHF(money.expenses) %></span>
-  </div>
-  <div class="stat card">
-    <span class="stat-label">Abstimmungen</span>
-    <% if (!polls.length) { %><span class="stat-sub">Noch keine</span><% } %>
     <% polls.forEach(function (p) { %>
-      <a href="/abstimmungen/<%= p.id %>"><%= p.title %></a> <span class="badge <%= p.closed_at ? '' : 'badge-info' %>"><%= p.closed_at ? 'geschlossen' : 'offen' %></span>
+      <span class="small">Abstimmung: <a href="/abstimmungen/<%= p.id %>"><%= p.title %></a> <span class="badge <%= p.closed_at ? '' : 'badge-info' %>"><%= p.closed_at ? 'geschlossen' : 'offen' %></span></span>
     <% }) %>
   </div>
 </div>
@@ -43,10 +58,11 @@
     <% if (!guests.length) { %>
       <p class="muted">Noch keine Gäste erfasst. Füge rechts Namen hinzu.</p>
     <% } else { %>
+      <p class="muted small">Auf den Namen tippen = anwesend<% if (e.fee_cents) { %> · auf «CHF» tippen = Beitrag bezahlt<% } %></p>
       <ul class="guest-list" id="guest-list">
         <% guests.forEach(function (g) { %>
-          <li id="gast-<%= g.id %>" class="guest <%= g.checked_in_at ? 'is-present' : '' %>" data-name="<%= (g.name + ' ' + (g.email || '')).toLowerCase() %>">
-            <form method="post" action="/events/<%= e.id %>/gaeste/<%= g.id %>/checkin" class="checkin-form">
+          <li id="gast-<%= g.id %>" class="guest <%= g.checked_in_at ? 'is-present' : '' %> <%= g.paid_at ? 'is-paid' : '' %>" data-name="<%= (g.name + ' ' + (g.email || '')).toLowerCase() %>">
+            <form method="post" action="/events/<%= e.id %>/gaeste/<%= g.id %>/checkin" class="checkin-form toggle-form" data-on-class="is-present" data-meta=".guest-meta">
               <input type="hidden" name="_csrf" value="<%= csrf %>">
               <input type="hidden" name="present" value="<%= g.checked_in_at ? '0' : '1' %>">
               <button type="submit" class="checkin-btn" aria-pressed="<%= g.checked_in_at ? 'true' : 'false' %>" title="Anwesenheit umschalten">
@@ -56,6 +72,14 @@
               </button>
             </form>
             <span class="guest-meta muted small"><% if (g.checked_in_at) { %><%= fmtDateTime(g.checked_in_at) %><%= g.checker ? ' · ' + g.checker : '' %><% } %></span>
+            <% if (e.fee_cents || g.paid_at) { %>
+              <form method="post" action="/events/<%= e.id %>/gaeste/<%= g.id %>/bezahlt" class="inline toggle-form" data-on-class="is-paid" data-meta=".pay-meta">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <input type="hidden" name="present" value="<%= g.paid_at ? '0' : '1' %>">
+                <button type="submit" class="pay-btn" aria-pressed="<%= g.paid_at ? 'true' : 'false' %>" title="Teilnahmebeitrag bezahlt umschalten">CHF</button>
+              </form>
+              <span class="pay-meta muted small"><%= g.paid_at ? 'bezahlt ' + fmtCHF(g.paid_cents) : '' %></span>
+            <% } %>
             <form method="post" action="/events/<%= e.id %>/gaeste/<%= g.id %>/loeschen" class="inline" data-confirm="<%= g.name %> von der Liste entfernen?">
               <input type="hidden" name="_csrf" value="<%= csrf %>">
               <button class="btn-icon" type="submit" title="Entfernen" aria-label="<%= g.name %> entfernen">×</button>
@@ -81,7 +105,7 @@
     </form>
     <% if (canManageAllEvents) { %>
       <hr>
-      <form method="post" action="/events/<%= e.id %>/loeschen" data-confirm="Event «<%= e.name %>» inkl. Gästeliste endgültig löschen?">
+      <form method="post" action="/events/<%= e.id %>/loeschen" data-confirm="Event «<%= e.name %>» inkl. Gästeliste und Teilnahmebeiträgen endgültig löschen?">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <button class="btn btn-danger" type="submit">Event löschen</button>
       </form>

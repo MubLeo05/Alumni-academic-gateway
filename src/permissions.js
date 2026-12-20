@@ -1,5 +1,6 @@
 'use strict';
 // Vorstandsämter und was sie dürfen. Admin ist unabhängig vom Amt und darf immer alles.
+// Ein Konto kann mehrere Ämter haben; sie stehen kommagetrennt in users.position (z.B. "vizepraesident,event").
 
 const POSITIONS = {
   praesidentin: 'Präsidentin',
@@ -9,15 +10,34 @@ const POSITIONS = {
   mitglieder: 'Mitgliederverantwortlicher',
 };
 
+/** Ämter eines Kontos als Liste von Schlüsseln, in der festen Reihenfolge von POSITIONS. */
+function positionsOf(u) {
+  const keys = String((u && u.position) || '').split(',');
+  return Object.keys(POSITIONS).filter((k) => keys.includes(k));
+}
+
+/** Liste von Schlüsseln -> Wert für die Datenbank (oder null) */
+function positionsValue(keys) {
+  const valid = Object.keys(POSITIONS).filter((k) => keys.includes(k));
+  return valid.length ? valid.join(',') : null;
+}
+
+const hasPosition = (u, ...keys) => positionsOf(u).some((k) => keys.includes(k));
 const isAdmin = (u) => !!u && u.role === 'admin';
 
-/** Quästor: Quittungen prüfen, Buchungen erfassen, Rückerstattungen markieren */
-const canFinance = (u) => isAdmin(u) || (!!u && u.position === 'quaestor');
+/** Quästor: Quittungen prüfen, Buchungen und Budgets erfassen, Rückerstattungen markieren */
+const canFinance = (u) => isAdmin(u) || hasPosition(u, 'quaestor');
 
 /** Eventverantwortlicher: alle Events bearbeiten und löschen */
-const canManageAllEvents = (u) => isAdmin(u) || (!!u && u.position === 'event');
+const canManageAllEvents = (u) => isAdmin(u) || hasPosition(u, 'event');
 
 /** Präsidium: alle Abstimmungen schliessen und wieder öffnen */
-const canManageAllPolls = (u) => isAdmin(u) || (!!u && ['praesidentin', 'vizepraesident'].includes(u.position));
+const canManageAllPolls = (u) => isAdmin(u) || hasPosition(u, 'praesidentin', 'vizepraesident');
 
-module.exports = { POSITIONS, isAdmin, canFinance, canManageAllEvents, canManageAllPolls };
+/** Mitgliederverantwortlicher (und Quästor): Mitgliederliste und Mitgliederbeiträge führen */
+const canManageMembers = (u) => isAdmin(u) || hasPosition(u, 'mitglieder', 'quaestor');
+
+module.exports = {
+  POSITIONS, positionsOf, positionsValue, hasPosition,
+  isAdmin, canFinance, canManageAllEvents, canManageAllPolls, canManageMembers,
+};

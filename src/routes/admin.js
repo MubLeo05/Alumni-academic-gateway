@@ -3,7 +3,8 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const { db, getSetting, setSetting } = require('../db');
 const { requireRole } = require('../middleware');
-const { flash, str, randomPassword, parseAmount, centsToInput, isIsoDate, POSITIONS } = require('../helpers');
+const { flash, str, randomPassword, parseAmount, centsToInput, isIsoDate } = require('../helpers');
+const { POSITIONS, positionsOf, positionsValue } = require('../permissions');
 
 const router = express.Router();
 router.use(requireRole('admin'));
@@ -17,17 +18,22 @@ function otherActiveAdmins(userId) {
 // ---------- Benutzer ----------
 const checked = (v) => [].concat(v).includes('1'); // Checkbox + Hidden-Feld liefern evtl. ['0', '1']
 
-/** Liest Amt und Admin-Recht aus dem Formular; ein Amt darf nur ein aktives Konto haben. */
+/**
+ * Liest Ämter (Checkboxen, mehrere möglich) und Admin-Recht aus dem Formular.
+ * Jedes Amt darf nur ein aktives Konto haben.
+ */
 function readPositionFields(req, selfId) {
-  const position = POSITIONS[req.body.position] ? req.body.position : null;
+  const keys = [].concat(req.body.positions || []).filter((k) => POSITIONS[k]);
+  const position = positionsValue(keys);
   const role = checked(req.body.is_admin) ? 'admin' : 'vorstand';
   let error = null;
-  if (req.body.position && !position) error = 'Ungültiges Amt.';
-  else if (position) {
-    const holder = db
-      .prepare('SELECT display_name FROM users WHERE position = ? AND active = 1 AND id != ?')
-      .get(position, selfId || 0);
-    if (holder) error = `Das Amt «${POSITIONS[position]}» hat bereits ${holder.display_name}. Entferne es dort zuerst.`;
+  const others = db.prepare('SELECT display_name, position FROM users WHERE active = 1 AND id != ?').all(selfId || 0);
+  for (const k of keys) {
+    const holder = others.find((o) => positionsOf(o).includes(k));
+    if (holder) {
+      error = `Das Amt «${POSITIONS[k]}» hat bereits ${holder.display_name}. Entferne es dort zuerst.`;
+      break;
+    }
   }
   return { position, role, error };
 }

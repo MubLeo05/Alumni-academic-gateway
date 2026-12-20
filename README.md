@@ -7,21 +7,26 @@ Interne Website für den Vorstand des Alumni-Vereins. Jedes Vorstandsmitglied ha
 | Bereich | Was man machen kann |
 |---|---|
 | **Abstimmungen** | Abstimmung eröffnen (z.B. Abschlussbericht eines Events genehmigen), Dokument (PDF/Bild) anhängen, mit Ja / Nein / Enthaltung abstimmen, Stimme ändern solange offen, offene oder geheime Abstimmung, Resultat und fehlende Stimmen sehen |
-| **Quittungen & Finanzen** | Quittung mit Foto/PDF einreichen, Rückerstattung beantragen, Kassier/in genehmigt oder lehnt ab, aktueller Kontostand, Einnahmen/Ausgaben, Auswertung nach Kategorie und Jahr, CSV-Export für Excel |
-| **Events & Anwesenheit** | Events anlegen, Gästeliste erfassen (eine Person pro Zeile, optional mit E-Mail), Gäste am Eingang per Klick einchecken (auch auf dem Handy, mit Suche), Anwesenheitsliste als CSV |
-| **Admin** | Benutzer anlegen, Rollen vergeben, Konten deaktivieren, Passwörter zurücksetzen, Vereinsname, Anfangsbestand und Kategorien einstellen, alles bearbeiten und löschen |
+| **Quittungen & Finanzen** | Quittung mit Foto/PDF einreichen, Rückerstattung beantragen, Quästor genehmigt oder lehnt ab, aktueller Kontostand, Einnahmen/Ausgaben, Auswertung nach Kategorie und Jahr, CSV-Export für Excel. Admin und Quästor können jede Buchung vollständig bearbeiten (Betrag, Status, wer sie eingereicht hat …) |
+| **Budgets der Schule** | Budget pro Event oder pro Semester (HS/FS) erfassen, Überweisung der Schule verbuchen, Ausgaben dem Budget zuordnen (Ausgaben zu einem Event mit Budget automatisch), jederzeit sehen, wie viel noch verfügbar ist |
+| **Mitglieder & Beiträge** | Mitgliederliste führen, Beitragsperioden (z.B. «2026/27») mit Betrag anlegen, bezahlte Mitgliederbeiträge abhaken |
+| **Events & Anwesenheit** | Events mit Teilnahmebeitrag anlegen, Gästeliste erfassen, Gäste am Eingang per Klick einchecken und Beitrag als bezahlt markieren (auch auf dem Handy, mit Suche), Anwesenheitsliste als CSV |
+| **Admin** | Benutzer anlegen, Ämter und Admin-Recht vergeben, Konten deaktivieren, Passwörter zurücksetzen, Vereinsname, Anfangsbestand und Kategorien einstellen, alles bearbeiten und löschen |
+
+Bezahlte Mitglieder- und Teilnahmebeiträge erscheinen automatisch als **eine Sammelbuchung** pro Beitragsperiode bzw. pro Event
+in den Finanzen. Deren Betrag wird aus den abgehakten Zahlungen berechnet und ändert sich mit.
 
 ### Ämter und Rechte
 
-Alle Vorstandsmitglieder stimmen ab, reichen Quittungen ein, erstellen Events und führen die Anwesenheit.
-Jedes Amt kann nur von einem aktiven Konto besetzt sein. Zusätzliche Rechte:
+Alle Vorstandsmitglieder stimmen ab, reichen Quittungen ein, erstellen Events, führen die Anwesenheit und erfassen Teilnahmebeiträge.
+Ein Konto kann mehrere Ämter haben; jedes Amt kann aber nur von einem aktiven Konto besetzt sein. Zusätzliche Rechte:
 
 | Amt | darf zusätzlich |
 |---|---|
 | **Präsidentin**, **Vize-Präsident** | alle Abstimmungen schliessen und wieder öffnen |
 | **Eventverantwortlicher** | alle Events bearbeiten und löschen |
-| **Quästor** | Quittungen genehmigen/ablehnen, Buchungen erfassen, Rückerstattungen markieren |
-| **Mitgliederverantwortlicher** | – |
+| **Quästor** | Quittungen genehmigen/ablehnen, Buchungen bearbeiten, Budgets erfassen, Rückerstattungen markieren, Mitgliederbeiträge erfassen |
+| **Mitgliederverantwortlicher** | Mitgliederliste und Mitgliederbeiträge führen |
 
 **Admin** ist unabhängig vom Amt ein Häkchen beim Benutzer und darf alles (Benutzer, Einstellungen, alles bearbeiten und löschen).
 Abstimmungen und Events kann zusätzlich die Person verwalten, die sie erstellt hat.
@@ -46,6 +51,7 @@ Vorstandsmitglieder anlegen; das Startpasswort jedes neuen Kontos wird einmalig 
 ```bash
 npm run user -- list
 npm run user -- reset-password l.muttersbach
+npm run user -- set-positions l.muttersbach vizepraesident,event
 ```
 
 ## Daten & Sicherung

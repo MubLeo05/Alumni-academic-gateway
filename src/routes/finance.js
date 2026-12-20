@@ -4,16 +4,17 @@ const path = require('node:path');
 const { db, getSetting, UPLOAD_DIR } = require('../db');
 const { withUpload, forbidden } = require('../middleware');
 const { financeSummary } = require('../finance-summary');
+const { canFinance: isFinance, isAdmin } = require('../permissions');
+const { budgetStats } = require('../budgets');
+const { sourceInfo } = require('../fees');
 const {
   flash, str, parseAmount, isIsoDate, today, removeFile, toCsv, centsToInput, fmtDate, STATUS_LABELS,
 } = require('../helpers');
 
 const router = express.Router();
 
-const { canFinance: isFinance } = require('../permissions');
-
 function categories() {
-  return getSetting('categories', 'Event, Material, Verpflegung, Raummiete, Werbung, Mitgliederbeiträge, Sponsoring, Spesen, Diverses')
+  return getSetting('categories', 'Event, Material, Verpflegung, Raummiete, Werbung, Mitgliederbeiträge, Teilnahmebeiträge, Budget Schule, Sponsoring, Spesen, Diverses')
     .split(',').map((c) => c.trim()).filter(Boolean);
 }
 
@@ -21,17 +22,25 @@ function formData() {
   return {
     categories: categories(),
     events: db.prepare('SELECT id, name, date FROM events ORDER BY date DESC').all(),
+    budgets: db
+      .prepare(
+        `SELECT b.id, b.title, b.scope, b.semester, e.name AS event_name
+         FROM budgets b LEFT JOIN events e ON e.id = b.event_id ORDER BY b.created_at DESC`
+      )
+      .all(),
+    users: db.prepare('SELECT id, display_name FROM users WHERE active = 1 ORDER BY display_name').all(),
   };
 }
 
 function loadTx(req, res) {
   const t = db
     .prepare(
-      `SELECT t.*, s.display_name AS submitter, r.display_name AS reviewer, e.name AS event_name
+      `SELECT t.*, s.display_name AS submitter, r.display_name AS reviewer, e.name AS event_name, b.title AS budget_title
        FROM transactions t
        LEFT JOIN users s ON s.id = t.submitted_by
        LEFT JOIN users r ON r.id = t.reviewed_by
        LEFT JOIN events e ON e.id = t.event_id
+       LEFT JOIN budgets b ON b.id = t.budget_id
        WHERE t.id = ?`
     )
     .get(Number(req.params.id));
@@ -51,8 +60,9 @@ function listFilters(q) {
   return { sql: where.length ? 'WHERE ' + where.join(' AND ') : '', params, filters: { jahr: year, status, art: kind } };
 }
 
-const LIST_SQL = `SELECT t.*, s.display_name AS submitter, e.name AS event_name
-  FROM transactions t LEFT JOIN users s ON s.id = t.submitted_by LEFT JOIN events e ON e.id = t.event_id`;
+const LIST_SQL = `SELECT t.*, s.display_name AS submitter, e.name AS event_name, b.title AS budget_title
+  FROM transactions t LEFT JOIN users s ON s.id = t.submitted_by LEFT JOIN events e ON e.id = t.event_id
+  LEFT JOIN budgets b ON b.id = t.budget_id`;
 
 router.get('/', (req, res) => {
   const { sql, params, filters } = listFilters(req.query);
@@ -68,7 +78,7 @@ router.get('/', (req, res) => {
     )
     .all(...(filters.jahr ? [filters.jahr] : []));
   res.render('finance/index', {
-    title: 'Finanzen', summary: financeSummary(), transactions, years, filters, byCategory,
+    title: 'Finanzen', summary: financeSummary(), transactions, years, filters, byCategory, budgets: budgetStats(),
   });
 });
 
@@ -76,10 +86,10 @@ router.get('/export.csv', (req, res) => {
   const { sql, params } = listFilters(req.query);
   const rows = db.prepare(`${LIST_SQL} ${sql} ORDER BY t.date, t.id`).all(...params);
   const csv = toCsv(
-    ['Datum', 'Art', 'Betrag CHF', 'Beschreibung', 'Kategorie', 'Event', 'Status', 'Eingereicht von', 'Rückerstattung', 'Erstattet am'],
+    ['Datum', 'Art', 'Betrag CHF', 'Beschreibung', 'Kategorie', 'Event', 'Budget', 'Status', 'Eingereicht von', 'Rückerstattung', 'Erstattet am'],
     rows.map((t) => [
       fmtDate(t.date), t.kind === 'einnahme' ? 'Einnahme' : 'Ausgabe', centsToInput(t.amount_cents), t.description,
-      t.category || '', t.event_name || '', STATUS_LABELS[t.status], t.submitter || '',
+      t.category || '', t.event_name || '', t.budget_title || '', STATUS_LABELS[t.status], t.submitter || '',
       t.reimburse ? 'ja' : 'nein', t.reimbursed_at ? t.reimbursed_at.slice(0, 10) : '',
     ])
   );
@@ -90,9 +100,22 @@ router.get('/export.csv', (req, res) => {
 
 // ---------- Neue Quittung / Buchung ----------
 router.get('/neu', (req, res) => {
+  const fin = isFinance(req.user);
+  const budgetId = Number(req.query.budget) || null;
+  const budget = budgetId ? db.prepare('SELECT id, title, event_id FROM budgets WHERE id = ?').get(budgetId) : null;
   res.render('finance/form', {
-    title: isFinance(req.user) ? 'Neue Buchung' : 'Quittung einreichen',
-    t: { kind: 'ausgabe', date: today(), event_id: Number(req.query.event) || null, reimburse: 0 },
+    title: fin ? 'Neue Buchung' : 'Quittung einreichen',
+    t: {
+      kind: fin && req.query.art === 'einnahme' ? 'einnahme' : 'ausgabe',
+      date: today(),
+      event_id: Number(req.query.event) || (budget && budget.event_id) || null,
+      budget_id: budget ? budget.id : null,
+      category: fin && req.query.art === 'einnahme' && budget ? 'Budget Schule' : '',
+      description: fin && req.query.art === 'einnahme' && budget ? `Zahlung Schule: ${budget.title}` : '',
+      reimburse: 0,
+      status: 'genehmigt',
+      submitted_by: req.user.id,
+    },
     isNew: true,
     ...formData(),
   });
@@ -108,19 +131,37 @@ function readForm(req, existing) {
     description: str(req.body.description, 500),
     category: str(req.body.category, 100),
     event_id: Number(req.body.event_id) || null,
+    budget_id: Number(req.body.budget_id) || null,
     reimburse: req.body.reimburse === '1' ? 1 : 0,
-    approve: fin && req.body.approve === '1',
+    // Nur Quästor/Admin dürfen Status und «eingereicht von» setzen
+    status: fin && STATUS_LABELS[req.body.status] ? req.body.status : existing ? existing.status : 'offen',
+    submitted_by: fin && Number(req.body.submitted_by) ? Number(req.body.submitted_by) : existing ? existing.submitted_by : req.user.id,
   };
   if (existing && !fin) t.kind = existing.kind;
   let error = req.uploadError || null;
   if (!error && !t.amount_cents) error = 'Bitte gib einen gültigen Betrag ein (z.B. 42.50).';
   if (!error && !isIsoDate(t.date)) error = 'Bitte gib ein gültiges Datum ein.';
   if (!error && !t.description) error = 'Bitte beschreibe, wofür das Geld war.';
-  if (!error && t.category && !categories().includes(t.category)) t.category = '';
+  if (!error && t.category && !categories().includes(t.category) && !(existing && existing.category === t.category)) t.category = '';
   if (!error && t.event_id && !db.prepare('SELECT 1 FROM events WHERE id = ?').get(t.event_id)) t.event_id = null;
-  // Mitglieder müssen für Ausgaben immer einen Beleg hochladen.
+  if (!error && t.budget_id && !db.prepare('SELECT 1 FROM budgets WHERE id = ?').get(t.budget_id)) t.budget_id = null;
+  if (!error && !db.prepare('SELECT 1 FROM users WHERE id = ?').get(t.submitted_by)) t.submitted_by = req.user.id;
+  if (!error && t.status === 'abgelehnt' && !fin) t.status = 'offen';
+  // Ausgabe zu einem Event ohne Budget-Angabe: automatisch dem Event-Budget zuordnen
+  if (!error && !t.budget_id && t.kind === 'ausgabe' && t.event_id) {
+    const b = db.prepare("SELECT id FROM budgets WHERE scope = 'event' AND event_id = ? ORDER BY id LIMIT 1").get(t.event_id);
+    if (b) t.budget_id = b.id;
+  }
+  // Vorstandsmitglieder müssen für Ausgaben immer einen Beleg hochladen.
   if (!error && !fin && !req.file && !(existing && existing.receipt_file)) error = 'Bitte lade die Quittung (Foto oder PDF) hoch.';
   return { t, error };
+}
+
+function renderForm(res, req, t, isNew, status = 200) {
+  res.status(status).render('finance/form', {
+    title: isNew ? (isFinance(req.user) ? 'Neue Buchung' : 'Quittung einreichen') : 'Buchung bearbeiten',
+    t, isNew, ...formData(),
+  });
 }
 
 router.post('/neu', withUpload('receipt'), (req, res) => {
@@ -128,48 +169,48 @@ router.post('/neu', withUpload('receipt'), (req, res) => {
   if (error) {
     if (req.file) removeFile(req.file.path);
     res.locals.flash = [{ type: 'error', message: error }];
-    return res.status(400).render('finance/form', {
-      title: isFinance(req.user) ? 'Neue Buchung' : 'Quittung einreichen', t, isNew: true, ...formData(),
-    });
+    return renderForm(res, req, t, true, 400);
   }
+  const reviewed = t.status !== 'offen';
   const info = db
     .prepare(
-      `INSERT INTO transactions (kind, amount_cents, date, description, category, event_id, receipt_file, receipt_name,
+      `INSERT INTO transactions (kind, amount_cents, date, description, category, event_id, budget_id, receipt_file, receipt_name,
                                  status, reimburse, submitted_by, reviewed_by, reviewed_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${t.approve ? "datetime('now')" : 'NULL'})`
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${reviewed ? "datetime('now')" : 'NULL'})`
     )
     .run(
-      t.kind, t.amount_cents, t.date, t.description, t.category || null, t.event_id,
+      t.kind, t.amount_cents, t.date, t.description, t.category || null, t.event_id, t.budget_id,
       req.file ? req.file.filename : null, req.file ? req.file.originalname.slice(0, 200) : null,
-      t.approve ? 'genehmigt' : 'offen', t.kind === 'ausgabe' ? t.reimburse : 0, req.user.id,
-      t.approve ? req.user.id : null
+      t.status, t.kind === 'ausgabe' ? t.reimburse : 0, t.submitted_by, reviewed ? req.user.id : null
     );
-  flash(req, 'success', t.approve ? 'Buchung erfasst.' : 'Quittung eingereicht. Sie wird vom Quästor geprüft.');
+  flash(req, 'success', t.status === 'offen' ? 'Quittung eingereicht. Sie wird vom Quästor geprüft.' : 'Buchung erfasst.');
   res.redirect(`/finanzen/${info.lastInsertRowid}`);
 });
 
 // ---------- Detail / Bearbeiten ----------
+function canEdit(user, t) {
+  if (t.source) return false; // automatische Sammelbuchung, wird aus den Zahlungen berechnet
+  return isFinance(user) || (t.submitted_by === user.id && t.status === 'offen');
+}
+function canDelete(user, t) {
+  if (t.source) return false;
+  return isAdmin(user) || (t.submitted_by === user.id && t.status === 'offen');
+}
+
 router.get('/:id', (req, res) => {
   const t = loadTx(req, res);
   if (!t) return;
   res.render('finance/show', {
-    title: t.description, t,
-    canEdit: isFinance(req.user) || (t.submitted_by === req.user.id && t.status === 'offen'),
-    canDelete: req.user.role === 'admin' || (t.submitted_by === req.user.id && t.status === 'offen'),
+    title: t.description, t, source: sourceInfo(t.source),
+    canEdit: canEdit(req.user, t), canDelete: canDelete(req.user, t),
   });
 });
-
-function canEdit(user, t) {
-  return isFinance(user) || (t.submitted_by === user.id && t.status === 'offen');
-}
 
 router.get('/:id/bearbeiten', (req, res) => {
   const t = loadTx(req, res);
   if (!t) return;
   if (!canEdit(req.user, t)) return forbidden(res);
-  res.render('finance/form', {
-    title: 'Buchung bearbeiten', t: { ...t, amount: centsToInput(t.amount_cents) }, isNew: false, ...formData(),
-  });
+  renderForm(res, req, { ...t, amount: centsToInput(t.amount_cents) }, false);
 });
 
 router.post('/:id/bearbeiten', withUpload('receipt'), (req, res) => {
@@ -180,18 +221,21 @@ router.post('/:id/bearbeiten', withUpload('receipt'), (req, res) => {
   if (error) {
     if (req.file) removeFile(req.file.path);
     res.locals.flash = [{ type: 'error', message: error }];
-    return res.status(400).render('finance/form', {
-      title: 'Buchung bearbeiten', t: { ...existing, ...t }, isNew: false, ...formData(),
-    });
+    return renderForm(res, req, { ...existing, ...t }, false, 400);
   }
+  const statusChanged = t.status !== existing.status;
   db.prepare(
-    `UPDATE transactions SET kind = ?, amount_cents = ?, date = ?, description = ?, category = ?, event_id = ?,
-       reimburse = ?, receipt_file = ?, receipt_name = ? WHERE id = ?`
+    `UPDATE transactions SET kind = ?, amount_cents = ?, date = ?, description = ?, category = ?, event_id = ?, budget_id = ?,
+       reimburse = ?, receipt_file = ?, receipt_name = ?, status = ?, submitted_by = ?
+       ${statusChanged ? `, reviewed_by = ?, reviewed_at = ${t.status === 'offen' ? 'NULL' : "datetime('now')"}` : ''}
+     WHERE id = ?`
   ).run(
-    t.kind, t.amount_cents, t.date, t.description, t.category || null, t.event_id,
+    t.kind, t.amount_cents, t.date, t.description, t.category || null, t.event_id, t.budget_id,
     t.kind === 'ausgabe' ? t.reimburse : 0,
     req.file ? req.file.filename : existing.receipt_file,
     req.file ? req.file.originalname.slice(0, 200) : existing.receipt_name,
+    t.status, t.submitted_by,
+    ...(statusChanged ? [t.status === 'offen' ? null : req.user.id] : []),
     existing.id
   );
   if (req.file && existing.receipt_file) removeFile(path.join(UPLOAD_DIR, existing.receipt_file));
@@ -204,6 +248,7 @@ router.post('/:id/pruefen', (req, res) => {
   if (!isFinance(req.user)) return forbidden(res);
   const t = loadTx(req, res);
   if (!t) return;
+  if (t.source) return forbidden(res);
   const status = { genehmigen: 'genehmigt', ablehnen: 'abgelehnt', zuruecksetzen: 'offen' }[req.body.action];
   if (!status) {
     flash(req, 'error', 'Ungültige Aktion.');
@@ -236,7 +281,7 @@ router.post('/:id/erstattet', (req, res) => {
 router.post('/:id/loeschen', (req, res) => {
   const t = loadTx(req, res);
   if (!t) return;
-  if (!(req.user.role === 'admin' || (t.submitted_by === req.user.id && t.status === 'offen'))) return forbidden(res);
+  if (!canDelete(req.user, t)) return forbidden(res);
   db.prepare('DELETE FROM transactions WHERE id = ?').run(t.id);
   if (t.receipt_file) removeFile(path.join(UPLOAD_DIR, t.receipt_file));
   flash(req, 'success', 'Buchung gelöscht.');

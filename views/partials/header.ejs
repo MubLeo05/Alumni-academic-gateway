@@ -4,15 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= title %> · Alumni Academic Gateway</title>
-  <link rel="stylesheet" href="/static/style.css">
-  <script src="/static/app.js" defer></script>
+  <link rel="stylesheet" href="/static/style.css?v=<%= assetVersion %>">
+  <link rel="icon" type="image/png" href="/static/logo-128.png">
+  <link rel="apple-touch-icon" href="/static/logo-512.png">
+  <script src="/static/app.js?v=<%= assetVersion %>" defer></script>
 </head>
 <body>
 <% if (currentUser) { %>
 <header class="topbar">
   <div class="wrap topbar-inner">
     <a class="brand" href="/">
-      <span class="brand-mark">AAG</span>
+      <img class="brand-logo" src="/static/logo-128.png" alt="" width="42" height="42">
       <span class="brand-text">Alumni Academic Gateway</span>
     </a>
     <nav class="nav" aria-label="Hauptnavigation">
@@ -20,6 +22,7 @@
       <a href="/abstimmungen" class="<%= originalUrl.startsWith('/abstimmungen') ? 'active' : '' %>">Abstimmungen</a>
       <a href="/finanzen" class="<%= originalUrl.startsWith('/finanzen') ? 'active' : '' %>">Finanzen</a>
       <a href="/events" class="<%= originalUrl.startsWith('/events') ? 'active' : '' %>">Events</a>
+      <a href="/mitglieder" class="<%= originalUrl.startsWith('/mitglieder') ? 'active' : '' %>">Mitglieder</a>
       <% if (isAdmin) { %>
         <a href="/admin/benutzer" class="<%= originalUrl.startsWith('/admin') ? 'active' : '' %>">Admin</a>
       <% } %>
@@ -27,7 +30,7 @@
     <div class="userbox">
       <a href="/konto" class="user-link" title="Mein Konto">
         <%= currentUser.display_name %>
-        <% if (currentUser.position) { %><span class="role role-position"><%= POSITIONS[currentUser.position] %></span><% } %>
+        <% positionsOf(currentUser).forEach(function (p) { %><span class="role role-position"><%= POSITIONS[p] %></span><% }) %>
         <% if (isAdmin) { %><span class="role role-admin">Admin</span><% } %>
       </a>
       <form method="post" action="/logout" class="inline">

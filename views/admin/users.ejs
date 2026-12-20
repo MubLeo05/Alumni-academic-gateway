@@ -30,7 +30,7 @@
       <td><strong><%= u.display_name %></strong><% if (u.email) { %><br><span class="muted small"><%= u.email %></span><% } %></td>
       <td><code><%= u.username %></code></td>
       <td>
-        <% if (u.position) { %><span class="role role-position"><%= POSITIONS[u.position] %></span><% } else { %><span class="muted">–</span><% } %>
+        <% var ps = positionsOf(u); if (ps.length) { ps.forEach(function (p) { %><span class="role role-position"><%= POSITIONS[p] %></span> <% }) } else { %><span class="muted">–</span><% } %>
         <% if (u.role === 'admin') { %><span class="role role-admin">Admin</span><% } %>
       </td>
       <td>

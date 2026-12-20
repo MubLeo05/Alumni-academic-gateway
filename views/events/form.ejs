@@ -13,6 +13,9 @@
     <label>Ort
       <input name="location" value="<%= e.location || '' %>" maxlength="200">
     </label>
+    <label>Teilnahmebeitrag pro Person (CHF)
+      <input name="fee" value="<%= e.fee || '' %>" inputmode="decimal" placeholder="leer = gratis">
+    </label>
   </div>
   <label>Beschreibung
     <textarea name="description" rows="4" maxlength="5000"><%= e.description || '' %></textarea>

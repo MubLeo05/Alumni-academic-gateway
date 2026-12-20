@@ -1,0 +1,66 @@
+<%- include('../partials/header') %>
+<p class="crumbs"><a href="/finanzen">← Finanzen</a></p>
+<div class="page-head">
+  <div>
+    <h1><%= b.title %></h1>
+    <p class="muted">
+      <% if (b.scope === 'event') { %>Event-Budget: <a href="/events/<%= b.event_id %>"><%= b.event_name || 'Event gelöscht' %></a><% if (b.event_date) { %> (<%= fmtDate(b.event_date) %>)<% } %>
+      <% } else { %>Semesterbudget <%= b.semester %><% } %>
+    </p>
+  </div>
+  <% if (isFinance) { %>
+  <div class="actions">
+    <a class="btn btn-primary" href="/finanzen/neu?budget=<%= b.id %>&art=einnahme">Zahlung der Schule erfassen</a>
+    <a class="btn" href="/finanzen/neu?budget=<%= b.id %>">Ausgabe erfassen</a>
+    <a class="btn" href="/finanzen/budgets/<%= b.id %>/bearbeiten">Bearbeiten</a>
+  </div>
+  <% } %>
+</div>
+<% if (b.note) { %><div class="card prose"><%= b.note %></div><% } %>
+
+<div class="stats">
+  <div class="stat card">
+    <span class="stat-label">Budget</span>
+    <span class="stat-value"><%= fmtCHF(b.amount_cents) %></span>
+    <span class="stat-sub">von der Schule eingegangen: <%= fmtCHF(b.received) %><%= b.received < b.amount_cents ? ' (ausstehend ' + fmtCHF(b.amount_cents - b.received) + ')' : '' %></span>
+  </div>
+  <div class="stat card">
+    <span class="stat-label">Ausgegeben</span>
+    <span class="stat-value neg"><%= fmtCHF(b.spent) %></span>
+    <span class="stat-sub">+ <%= fmtCHF(b.pending) %> in Prüfung</span>
+  </div>
+  <div class="stat card">
+    <span class="stat-label">Noch verfügbar</span>
+    <span class="stat-value <%= b.remaining < 0 ? 'neg' : 'pos' %>"><%= fmtCHF(b.remaining) %></span>
+    <meter min="0" max="<%= Math.max(b.amount_cents, 1) %>" value="<%= b.spent + b.pending %>" high="<%= Math.max(b.amount_cents, 1) * 0.9 %>"></meter>
+  </div>
+</div>
+
+<div class="table-wrap card">
+<% if (!transactions.length) { %>
+  <p class="muted empty">Diesem Budget sind noch keine Buchungen zugeordnet.</p>
+<% } else { %>
+  <table class="table">
+    <thead><tr><th>Datum</th><th>Beschreibung</th><th>Von</th><th>Status</th><th class="num">Betrag</th></tr></thead>
+    <tbody>
+    <% transactions.forEach(function (t) { %>
+      <tr class="<%= t.status === 'abgelehnt' ? 'dim' : '' %>">
+        <td class="nowrap"><%= fmtDate(t.date) %></td>
+        <td><a href="/finanzen/<%= t.id %>"><%= t.description %></a></td>
+        <td><%= t.submitter || '–' %></td>
+        <td><span class="badge status-<%= t.status %>"><%= STATUS_LABELS[t.status] %></span></td>
+        <td class="num nowrap <%= t.kind === 'einnahme' ? 'pos' : 'neg' %>"><%= t.kind === 'einnahme' ? '+' : '−' %> <%= fmtCHF(t.amount_cents) %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+<% } %>
+</div>
+
+<% if (isFinance) { %>
+  <form method="post" action="/finanzen/budgets/<%= b.id %>/loeschen" data-confirm="Budget löschen? Die zugeordneten Buchungen bleiben erhalten.">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button class="btn btn-danger" type="submit">Budget löschen</button>
+  </form>
+<% } %>
+<%- include('../partials/footer') %>

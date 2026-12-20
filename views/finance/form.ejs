@@ -30,6 +30,7 @@
       <select name="category">
         <option value="">– wählen –</option>
         <% categories.forEach(function (c) { %><option <%= t.category === c ? 'selected' : '' %>><%= c %></option><% }) %>
+        <% if (t.category && categories.indexOf(t.category) === -1) { %><option selected><%= t.category %></option><% } %>
       </select>
     </label>
     <label>Event <span class="muted small">(optional)</span>
@@ -41,19 +42,39 @@
       </select>
     </label>
   </div>
+  <label>Budget der Schule <span class="muted small">(optional; bei einem Event mit Budget wird es automatisch zugeordnet)</span>
+    <select name="budget_id">
+      <option value="">– kein Budget –</option>
+      <% budgets.forEach(function (b) { %>
+        <option value="<%= b.id %>" <%= t.budget_id === b.id ? 'selected' : '' %>><%= b.title %> (<%= b.scope === 'event' ? (b.event_name || 'Event') : b.semester %>)</option>
+      <% }) %>
+    </select>
+  </label>
   <label>Quittung / Beleg <span class="muted small">(PDF oder Foto, max. 10 MB<%= isFinance ? ', optional' : '' %>)</span>
     <input type="file" name="receipt" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif">
     <% if (!isNew && t.receipt_file) { %><span class="muted small">Aktuell: <a href="/dateien/<%= t.receipt_file %>" target="_blank" rel="noopener"><%= t.receipt_name || 'Beleg' %></a> – neue Datei ersetzt den Beleg.</span><% } %>
   </label>
   <label class="check" data-show-for="ausgabe">
     <input type="checkbox" name="reimburse" value="1" <%= t.reimburse ? 'checked' : '' %>>
-    Ich habe den Betrag selbst bezahlt und möchte ihn zurückerstattet bekommen
+    Betrag wurde privat ausgelegt und muss zurückerstattet werden
   </label>
-  <% if (isFinance && isNew) { %>
-    <label class="check">
-      <input type="checkbox" name="approve" value="1" checked>
-      Direkt als genehmigt verbuchen
-    </label>
+  <% if (isFinance) { %>
+    <div class="row">
+      <label>Status
+        <select name="status">
+          <% Object.keys(STATUS_LABELS).forEach(function (s) { %>
+            <option value="<%= s %>" <%= t.status === s ? 'selected' : '' %>><%= STATUS_LABELS[s] %></option>
+          <% }) %>
+        </select>
+      </label>
+      <label>Eingereicht / ausgelegt von
+        <select name="submitted_by">
+          <% users.forEach(function (u) { %>
+            <option value="<%= u.id %>" <%= t.submitted_by === u.id ? 'selected' : '' %>><%= u.display_name %></option>
+          <% }) %>
+        </select>
+      </label>
+    </div>
   <% } %>
   <div class="actions">
     <button class="btn btn-primary" type="submit"><%= isNew ? (isFinance ? 'Buchung speichern' : 'Quittung einreichen') : 'Speichern' %></button>

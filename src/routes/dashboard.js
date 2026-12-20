@@ -3,7 +3,7 @@ const express = require('express');
 const { db, getSetting } = require('../db');
 const { financeSummary } = require('../finance-summary');
 const { today } = require('../helpers');
-const { POSITIONS } = require('../permissions');
+const { POSITIONS, positionsOf } = require('../permissions');
 
 const router = express.Router();
 
@@ -37,7 +37,7 @@ router.get('/', (req, res) => {
   // Vorstand nach Ämtern (in der festgelegten Reihenfolge), unbesetzte Ämter sichtbar
   const holders = db.prepare('SELECT display_name, email, position FROM users WHERE active = 1 AND position IS NOT NULL').all();
   const board = Object.keys(POSITIONS).map((key) => ({
-    key, label: POSITIONS[key], holder: holders.find((h) => h.position === key) || null,
+    key, label: POSITIONS[key], holder: holders.find((h) => positionsOf(h).includes(key)) || null,
   }));
 
   res.render('dashboard', {

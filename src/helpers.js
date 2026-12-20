@@ -2,7 +2,9 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 
-const { POSITIONS, isAdmin, canFinance, canManageAllEvents, canManageAllPolls } = require('./permissions');
+const {
+  POSITIONS, positionsOf, isAdmin, canFinance, canManageAllEvents, canManageAllPolls, canManageMembers,
+} = require('./permissions');
 const STATUS_LABELS = { offen: 'Offen', genehmigt: 'Genehmigt', abgelehnt: 'Abgelehnt' };
 const CHOICE_LABELS = { ja: 'Ja', nein: 'Nein', enthaltung: 'Enthaltung' };
 
@@ -81,7 +83,11 @@ function toCsv(header, rows) {
   return '\uFEFF' + [header, ...rows].map((r) => r.map(csvEscape).join(';')).join('\r\n') + '\r\n';
 }
 
+// Ändert sich bei jedem Serverstart, damit Browser nach einem Update das neue CSS/JS laden.
+const ASSET_VERSION = Date.now().toString(36);
+
 function locals(req, res, next) {
+  res.locals.assetVersion = ASSET_VERSION;
   res.locals.currentUser = req.user;
   res.locals.flash = req.session.flash || [];
   delete req.session.flash;
@@ -89,11 +95,12 @@ function locals(req, res, next) {
   res.locals.originalUrl = req.originalUrl;
   Object.assign(res.locals, {
     fmtCHF, fmtDate, fmtDateTime, centsToInput, today,
-    POSITIONS, STATUS_LABELS, CHOICE_LABELS,
+    POSITIONS, STATUS_LABELS, CHOICE_LABELS, positionsOf,
     isFinance: canFinance(req.user),
     isAdmin: isAdmin(req.user),
     canManageAllEvents: canManageAllEvents(req.user),
     canManageAllPolls: canManageAllPolls(req.user),
+    canManageMembers: canManageMembers(req.user),
   });
   next();
 }

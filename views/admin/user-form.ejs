@@ -16,14 +16,12 @@
   <label>E-Mail <span class="muted small">(optional)</span>
     <input type="email" name="email" value="<%= u.email || '' %>" maxlength="200">
   </label>
-  <label>Amt im Vorstand
-    <select name="position">
-      <option value="">– kein Amt –</option>
-      <% Object.keys(POSITIONS).forEach(function (p) { %>
-        <option value="<%= p %>" <%= u.position === p ? 'selected' : '' %>><%= POSITIONS[p] %></option>
-      <% }) %>
-    </select>
-  </label>
+  <fieldset class="checks">
+    <legend>Ämter im Vorstand <span class="muted small">(mehrere möglich)</span></legend>
+    <% var mine = positionsOf(u); Object.keys(POSITIONS).forEach(function (p) { %>
+      <label class="check"><input type="checkbox" name="positions" value="<%= p %>" <%= mine.indexOf(p) !== -1 ? 'checked' : '' %>> <%= POSITIONS[p] %></label>
+    <% }) %>
+  </fieldset>
   <label class="check">
     <input type="hidden" name="is_admin" value="0">
     <input type="checkbox" name="is_admin" value="1" <%= u.role === 'admin' ? 'checked' : '' %>>

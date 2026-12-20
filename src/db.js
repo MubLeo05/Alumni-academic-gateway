@@ -105,11 +105,62 @@ CREATE INDEX IF NOT EXISTS idx_tx_date ON transactions(date);
 `);
 
 // ---------- Migrationen für bestehende Datenbanken ----------
-// v2: Vorstandsämter. Die frühere Rolle «kassier» wird zum Amt «Quästor».
-if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'position')) {
-  db.exec('ALTER TABLE users ADD COLUMN position TEXT');
+function addColumn(table, column, definition) {
+  if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
 }
+
+// v2: Vorstandsämter. Die frühere Rolle «kassier» wird zum Amt «Quästor».
+addColumn('users', 'position', 'TEXT');
 db.exec("UPDATE users SET position = COALESCE(position, 'quaestor'), role = 'vorstand' WHERE role = 'kassier'");
+
+// v3: Budgets der Schule, Mitglieder mit Beiträgen, Teilnahmebeiträge an Events
+db.exec(`
+CREATE TABLE IF NOT EXISTS budgets (
+  id           INTEGER PRIMARY KEY,
+  title        TEXT NOT NULL,
+  scope        TEXT NOT NULL CHECK (scope IN ('event', 'semester')),
+  event_id     INTEGER REFERENCES events(id) ON DELETE SET NULL,
+  semester     TEXT,
+  amount_cents INTEGER NOT NULL CHECK (amount_cents >= 0),
+  note         TEXT,
+  created_by   INTEGER REFERENCES users(id),
+  created_at   TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS members (
+  id         INTEGER PRIMARY KEY,
+  name       TEXT NOT NULL,
+  email      TEXT,
+  note       TEXT,
+  active     INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS fee_periods (
+  id           INTEGER PRIMARY KEY,
+  label        TEXT NOT NULL UNIQUE,
+  amount_cents INTEGER NOT NULL CHECK (amount_cents >= 0),
+  created_at   TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS member_payments (
+  member_id    INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+  period_id    INTEGER NOT NULL REFERENCES fee_periods(id) ON DELETE CASCADE,
+  amount_cents INTEGER NOT NULL,
+  paid_at      TEXT NOT NULL DEFAULT (datetime('now')),
+  recorded_by  INTEGER REFERENCES users(id),
+  PRIMARY KEY (member_id, period_id)
+);
+`);
+addColumn('transactions', 'budget_id', 'INTEGER REFERENCES budgets(id) ON DELETE SET NULL');
+// Automatisch berechnete Sammelbuchungen, z.B. 'eventfees:3' oder 'memberfees:2'
+addColumn('transactions', 'source', 'TEXT');
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_tx_source ON transactions(source) WHERE source IS NOT NULL');
+addColumn('events', 'fee_cents', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('guests', 'paid_cents', 'INTEGER');
+addColumn('guests', 'paid_at', 'TEXT');
 
 function getSetting(key, fallback = null) {
   const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);

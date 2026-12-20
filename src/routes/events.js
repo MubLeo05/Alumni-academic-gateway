@@ -2,7 +2,9 @@
 const express = require('express');
 const { db, tx } = require('../db');
 const { forbidden } = require('../middleware');
-const { flash, str, isIsoDate, today, toCsv, fmtDate, fmtDateTime } = require('../helpers');
+const { flash, str, isIsoDate, today, toCsv, fmtDate, fmtDateTime, fmtCHF, parseAmount, centsToInput } = require('../helpers');
+const { syncEventFees } = require('../fees');
+const { budgetStats } = require('../budgets');
 
 const router = express.Router();
 
@@ -47,8 +49,12 @@ function readEvent(req) {
     date: str(req.body.date, 10),
     location: str(req.body.location, 200),
     description: str(req.body.description, 5000),
+    fee: str(req.body.fee, 30),
   };
-  const error = !e.name ? 'Bitte gib einen Namen an.' : !isIsoDate(e.date) ? 'Bitte gib ein gültiges Datum ein.' : null;
+  // Teilnahmebeitrag pro Person (leer oder 0 = gratis)
+  e.fee_cents = e.fee === '' || /^0+([.,]0+)?$/.test(e.fee) ? 0 : parseAmount(e.fee);
+  const error = !e.name ? 'Bitte gib einen Namen an.' : !isIsoDate(e.date) ? 'Bitte gib ein gültiges Datum ein.'
+    : e.fee_cents === null ? 'Ungültiger Teilnahmebeitrag (Beispiel: 15 oder 12.50).' : null;
   return { e, error };
 }
 
@@ -59,8 +65,8 @@ router.post('/neu', (req, res) => {
     return res.status(400).render('events/form', { title: 'Neues Event', e, isNew: true });
   }
   const info = db
-    .prepare('INSERT INTO events (name, date, location, description, created_by) VALUES (?, ?, ?, ?, ?)')
-    .run(e.name, e.date, e.location || null, e.description || null, req.user.id);
+    .prepare('INSERT INTO events (name, date, location, description, fee_cents, created_by) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(e.name, e.date, e.location || null, e.description || null, e.fee_cents, req.user.id);
   flash(req, 'success', 'Event erstellt. Jetzt kannst du die Gästeliste erfassen.');
   res.redirect(`/events/${info.lastInsertRowid}`);
 });
@@ -84,7 +90,10 @@ router.get('/:id', (req, res) => {
     .get(e.id);
   res.render('events/show', {
     title: e.name, e, guests, polls, money,
+    budgets: budgetStats('WHERE b.event_id = ?', [e.id]),
     present: guests.filter((g) => g.checked_in_at).length,
+    paidCount: guests.filter((g) => g.paid_at).length,
+    paidSum: guests.reduce((s, g) => s + (g.paid_at ? g.paid_cents : 0), 0),
     canManage: canManage(req.user, e),
   });
 });
@@ -93,7 +102,7 @@ router.get('/:id/bearbeiten', (req, res) => {
   const e = loadEvent(req, res);
   if (!e) return;
   if (!canManage(req.user, e)) return forbidden(res);
-  res.render('events/form', { title: 'Event bearbeiten', e, isNew: false });
+  res.render('events/form', { title: 'Event bearbeiten', e: { ...e, fee: e.fee_cents ? centsToInput(e.fee_cents) : '' }, isNew: false });
 });
 
 router.post('/:id/bearbeiten', (req, res) => {
@@ -105,9 +114,10 @@ router.post('/:id/bearbeiten', (req, res) => {
     res.locals.flash = [{ type: 'error', message: error }];
     return res.status(400).render('events/form', { title: 'Event bearbeiten', e: { ...existing, ...e }, isNew: false });
   }
-  db.prepare('UPDATE events SET name = ?, date = ?, location = ?, description = ? WHERE id = ?').run(
-    e.name, e.date, e.location || null, e.description || null, existing.id
+  db.prepare('UPDATE events SET name = ?, date = ?, location = ?, description = ?, fee_cents = ? WHERE id = ?').run(
+    e.name, e.date, e.location || null, e.description || null, e.fee_cents, existing.id
   );
+  syncEventFees(existing.id); // Name/Datum der Sammelbuchung nachführen
   flash(req, 'success', 'Event gespeichert.');
   res.redirect(`/events/${existing.id}`);
 });
@@ -116,7 +126,10 @@ router.post('/:id/loeschen', (req, res) => {
   const e = loadEvent(req, res);
   if (!e) return;
   if (!canManageAllEvents(req.user)) return forbidden(res);
-  db.prepare('DELETE FROM events WHERE id = ?').run(e.id);
+  tx(() => {
+    db.prepare('DELETE FROM transactions WHERE source = ?').run(`eventfees:${e.id}`);
+    db.prepare('DELETE FROM events WHERE id = ?').run(e.id);
+  });
   flash(req, 'success', `Event «${e.name}» gelöscht.`);
   res.redirect('/events');
 });
@@ -175,9 +188,40 @@ router.post('/:id/gaeste/:gid/checkin', (req, res) => {
   ).run(present ? req.user.id : null, g.id);
 
   if (req.get('Accept') === 'application/json') {
-    const present_count = db.prepare('SELECT COUNT(*) AS n FROM guests WHERE event_id = ? AND checked_in_at IS NOT NULL').get(e.id).n;
+    const n = db.prepare('SELECT COUNT(*) AS n FROM guests WHERE event_id = ? AND checked_in_at IS NOT NULL').get(e.id).n;
     const row = db.prepare('SELECT checked_in_at FROM guests WHERE id = ?').get(g.id);
-    return res.json({ ok: true, present, checked_in_at: row.checked_in_at ? fmtDateTime(row.checked_in_at) : null, checker: present ? req.user.display_name : null, present_count });
+    return res.json({
+      ok: true, on: present,
+      meta: present ? `${fmtDateTime(row.checked_in_at)} · ${req.user.display_name}` : '',
+      counters: { 'present-count': n, 'present-meter': n },
+    });
+  }
+  res.redirect(`/events/${e.id}#gast-${g.id}`);
+});
+
+// Teilnahmebeitrag bezahlt (z.B. bar am Eingang). Darf jedes Vorstandsmitglied erfassen.
+router.post('/:id/gaeste/:gid/bezahlt', (req, res) => {
+  const e = loadEvent(req, res);
+  if (!e) return;
+  const g = loadGuest(req, res, e);
+  if (!g) return;
+  const paid = req.body.present === '1';
+  if (paid && !e.fee_cents) {
+    flash(req, 'error', 'Für dieses Event ist kein Teilnahmebeitrag festgelegt. Trage ihn unter «Bearbeiten» ein.');
+    return res.redirect(`/events/${e.id}`);
+  }
+  tx(() => {
+    db.prepare(
+      `UPDATE guests SET paid_at = ${paid ? "datetime('now')" : 'NULL'}, paid_cents = ? WHERE id = ?`
+    ).run(paid ? e.fee_cents : null, g.id);
+    syncEventFees(e.id);
+  });
+  if (req.get('Accept') === 'application/json') {
+    const s = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(paid_cents), 0) AS sum FROM guests WHERE event_id = ? AND paid_at IS NOT NULL').get(e.id);
+    return res.json({
+      ok: true, on: paid, meta: paid ? `bezahlt ${fmtCHF(e.fee_cents)}` : '',
+      counters: { 'paid-count': s.n, 'paid-sum': fmtCHF(s.sum) },
+    });
   }
   res.redirect(`/events/${e.id}#gast-${g.id}`);
 });
@@ -187,7 +231,10 @@ router.post('/:id/gaeste/:gid/loeschen', (req, res) => {
   if (!e) return;
   const g = loadGuest(req, res, e);
   if (!g) return;
-  db.prepare('DELETE FROM guests WHERE id = ?').run(g.id);
+  tx(() => {
+    db.prepare('DELETE FROM guests WHERE id = ?').run(g.id);
+    if (g.paid_at) syncEventFees(e.id);
+  });
   flash(req, 'success', `${g.name} von der Gästeliste entfernt.`);
   res.redirect(`/events/${e.id}`);
 });
@@ -202,8 +249,9 @@ router.get('/:id/anwesenheit.csv', (req, res) => {
     )
     .all(e.id);
   const csv = toCsv(
-    ['Name', 'E-Mail', 'Anwesend', 'Eingecheckt um', 'Eingecheckt von'],
-    guests.map((g) => [g.name, g.email || '', g.checked_in_at ? 'ja' : 'nein', fmtDateTime(g.checked_in_at), g.checker || ''])
+    ['Name', 'E-Mail', 'Anwesend', 'Eingecheckt um', 'Eingecheckt von', 'Bezahlt CHF'],
+    guests.map((g) => [g.name, g.email || '', g.checked_in_at ? 'ja' : 'nein', fmtDateTime(g.checked_in_at), g.checker || '',
+      g.paid_at ? centsToInput(g.paid_cents) : ''])
   );
   const slug = e.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'event';
   res.set('Content-Type', 'text/csv; charset=utf-8');

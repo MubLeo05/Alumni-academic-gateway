@@ -1,0 +1,133 @@
+<%- include('../partials/header') %>
+<div class="page-head">
+  <div>
+    <h1>Mitglieder &amp; Beiträge</h1>
+    <p class="muted">Vereinsmitglieder und wer den Mitgliederbeitrag bezahlt hat. Bezahlte Beiträge erscheinen automatisch als Einnahme in den Finanzen.</p>
+  </div>
+  <a class="btn" href="/mitglieder/export.csv<%= period ? '?periode=' + period.id : '' %>">CSV-Export</a>
+</div>
+
+<% if (periods.length) { %>
+<div class="tabs">
+  <% periods.forEach(function (p) { %>
+    <a class="tab <%= period && period.id === p.id ? 'active' : '' %>" href="/mitglieder?periode=<%= p.id %>"><%= p.label %></a>
+  <% }) %>
+</div>
+<% } %>
+
+<% if (period) { %>
+<div class="stats">
+  <div class="stat card">
+    <span class="stat-label">Bezahlt <%= period.label %></span>
+    <span class="stat-value"><span id="paid-count"><%= stats.paid %></span> / <%= stats.total %></span>
+    <meter id="paid-meter" min="0" max="<%= Math.max(stats.total, 1) %>" value="<%= stats.paid %>"></meter>
+  </div>
+  <div class="stat card">
+    <span class="stat-label">Eingenommen</span>
+    <span class="stat-value pos" id="paid-sum"><%= fmtCHF(stats.paidSum) %></span>
+    <span class="stat-sub">Beitrag: <%= fmtCHF(period.amount_cents) %> pro Mitglied</span>
+  </div>
+  <div class="stat card">
+    <span class="stat-label">Noch offen</span>
+    <span class="stat-value"><%= fmtCHF(stats.openSum) %></span>
+    <span class="stat-sub"><%= stats.total - stats.paid %> Mitglieder haben noch nicht bezahlt</span>
+  </div>
+</div>
+<% } %>
+
+<div class="grid-2 wide-left">
+  <section class="card">
+    <div class="card-head">
+      <h2>Mitgliederliste</h2>
+      <input type="search" id="guest-search" placeholder="Mitglied suchen …" aria-label="Mitglied suchen" autocomplete="off">
+    </div>
+    <% if (!period) { %>
+      <p class="flash flash-info">Lege rechts zuerst eine Beitragsperiode an (z.B. «2026/27» mit dem Jahresbeitrag), dann kannst du Zahlungen abhaken.</p>
+    <% } %>
+    <% if (!members.length) { %>
+      <p class="muted">Noch keine Mitglieder erfasst.</p>
+    <% } else { %>
+      <ul class="guest-list" id="guest-list">
+        <% members.forEach(function (m) { %>
+          <li id="mitglied-<%= m.id %>" class="guest <%= m.paid_at ? 'is-present' : '' %> <%= m.active ? '' : 'dim' %>" data-name="<%= (m.name + ' ' + (m.email || '')).toLowerCase() %>">
+            <% if (period && canManageMembers && m.active) { %>
+              <form method="post" action="/mitglieder/<%= m.id %>/zahlung" class="checkin-form toggle-form" data-on-class="is-present" data-meta=".guest-meta">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <input type="hidden" name="period_id" value="<%= period.id %>">
+                <input type="hidden" name="present" value="<%= m.paid_at ? '0' : '1' %>">
+                <button type="submit" class="checkin-btn" aria-pressed="<%= m.paid_at ? 'true' : 'false' %>" title="Bezahlt umschalten">
+                  <span class="tick" aria-hidden="true">✓</span>
+                  <span class="guest-name"><%= m.name %></span>
+                  <% if (m.email) { %><span class="muted small"><%= m.email %></span><% } %>
+                </button>
+              </form>
+            <% } else { %>
+              <div class="checkin-btn static">
+                <span class="tick" aria-hidden="true">✓</span>
+                <span class="guest-name"><%= m.name %></span>
+                <% if (!m.active) { %><span class="badge">ausgetreten</span><% } %>
+              </div>
+            <% } %>
+            <span class="guest-meta muted small"><% if (m.paid_at) { %><%= fmtCHF(m.paid_cents) %> · <%= fmtDateTime(m.paid_at) %><% } %></span>
+            <% if (canManageMembers) { %><a class="btn-icon" href="/mitglieder/<%= m.id %>" title="Bearbeiten" aria-label="<%= m.name %> bearbeiten">✎</a><% } %>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+    <p class="small top-gap">
+      <% if (showInactive) { %><a href="/mitglieder<%= period ? '?periode=' + period.id : '' %>">Ausgetretene ausblenden</a>
+      <% } else { %><a href="/mitglieder?alle=1<%= period ? '&periode=' + period.id : '' %>">Ausgetretene Mitglieder anzeigen</a><% } %>
+    </p>
+  </section>
+
+  <div>
+    <% if (canManageMembers) { %>
+    <section class="card">
+      <h2>Mitglieder hinzufügen</h2>
+      <form method="post" action="/mitglieder/neu" class="stack">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <% if (period) { %><input type="hidden" name="periode" value="<%= period.id %>"><% } %>
+        <label>Ein Mitglied pro Zeile <span class="muted small">(optional «Name; E-Mail»)</span>
+          <textarea name="members" rows="6" placeholder="Anna Muster&#10;Beat Beispiel; beat@example.ch" required></textarea>
+        </label>
+        <button class="btn btn-primary" type="submit">Hinzufügen</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Beitragsperiode</h2>
+      <% if (period) { %>
+        <form method="post" action="/mitglieder/perioden/<%= period.id %>" class="stack">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <div class="row">
+            <label>Bezeichnung<input name="label" value="<%= period.label %>" required maxlength="40"></label>
+            <label>Beitrag (CHF)<input name="amount" value="<%= centsToInput(period.amount_cents) %>" inputmode="decimal" required></label>
+          </div>
+          <div class="actions">
+            <button class="btn" type="submit">Speichern</button>
+          </div>
+        </form>
+        <form method="post" action="/mitglieder/perioden/<%= period.id %>/loeschen" class="top-gap" data-confirm="Periode «<%= period.label %>» inkl. aller erfassten Zahlungen löschen?">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn btn-danger btn-small" type="submit">Periode löschen</button>
+        </form>
+        <hr>
+      <% } %>
+      <h3>Neue Periode</h3>
+      <form method="post" action="/mitglieder/perioden" class="stack">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="row">
+          <label>Bezeichnung<input name="label" required maxlength="40" placeholder="z.B. 2026/27 oder HS 2026"></label>
+          <label>Beitrag (CHF)<input name="amount" inputmode="decimal" required placeholder="30"></label>
+        </div>
+        <button class="btn btn-primary" type="submit">Periode anlegen</button>
+      </form>
+    </section>
+    <% } else { %>
+    <section class="card">
+      <p class="muted">Mitglieder und Beiträge führen der Mitgliederverantwortliche, der Quästor und der Admin.</p>
+    </section>
+    <% } %>
+  </div>
+</div>
+<%- include('../partials/footer') %>

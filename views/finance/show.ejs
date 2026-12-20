@@ -8,6 +8,10 @@
   <span class="badge big status-<%= t.status %>"><%= STATUS_LABELS[t.status] %></span>
 </div>
 
+<% if (source) { %>
+  <div class="flash flash-info">Diese Buchung wird automatisch aus den erfassten Zahlungen berechnet.
+    Um sie zu ändern, passe die Zahlungen an: <a href="<%= source.href %>"><%= source.label %></a>.</div>
+<% } %>
 <div class="grid-2">
   <section class="card">
     <dl class="details">
@@ -15,6 +19,7 @@
       <dt>Datum</dt><dd><%= fmtDate(t.date) %></dd>
       <dt>Kategorie</dt><dd><%= t.category || '–' %></dd>
       <dt>Event</dt><dd><% if (t.event_id) { %><a href="/events/<%= t.event_id %>"><%= t.event_name %></a><% } else { %>–<% } %></dd>
+      <dt>Budget</dt><dd><% if (t.budget_id) { %><a href="/finanzen/budgets/<%= t.budget_id %>"><%= t.budget_title %></a><% } else { %>–<% } %></dd>
       <% if (t.kind === 'ausgabe') { %>
         <dt>Rückerstattung</dt>
         <dd><% if (!t.reimburse) { %>nicht nötig<% } else if (t.reimbursed_at) { %>erstattet am <%= fmtDateTime(t.reimbursed_at) %><% } else { %><span class="badge badge-warn">offen</span><% } %></dd>
@@ -49,7 +54,7 @@
     <% } %>
   </section>
 
-  <% if (isFinance) { %>
+  <% if (isFinance && !source) { %>
   <section class="card">
     <h2>Prüfung</h2>
     <form method="post" action="/finanzen/<%= t.id %>/pruefen" class="stack">

@@ -1,0 +1,33 @@
+<%- include('../partials/header') %>
+<p class="crumbs"><a href="/mitglieder">← Mitglieder</a></p>
+<h1><%= m.name %></h1>
+<div class="grid-2">
+  <form method="post" action="/mitglieder/<%= m.id %>" class="card stack">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label>Name<input name="name" value="<%= m.name %>" required maxlength="200"></label>
+    <label>E-Mail <span class="muted small">(optional)</span><input type="email" name="email" value="<%= m.email || '' %>" maxlength="200"></label>
+    <label>Notiz <span class="muted small">(optional, z.B. Studiengang, reduzierter Beitrag)</span>
+      <textarea name="note" rows="3" maxlength="2000"><%= m.note || '' %></textarea>
+    </label>
+    <label class="check">
+      <input type="hidden" name="active" value="0">
+      <input type="checkbox" name="active" value="1" <%= m.active ? 'checked' : '' %>>
+      Aktives Mitglied (ausgetretene Mitglieder bleiben mit ihren Zahlungen gespeichert)
+    </label>
+    <div class="actions"><button class="btn btn-primary" type="submit">Speichern</button></div>
+  </form>
+  <section class="card">
+    <h2>Bezahlte Beiträge</h2>
+    <% if (!payments.length) { %><p class="muted">Noch keine Zahlungen erfasst.</p><% } else { %>
+      <ul class="list compact">
+        <% payments.forEach(function (p) { %><li><strong><%= p.label %></strong> <%= fmtCHF(p.amount_cents) %> <span class="muted small"><%= fmtDateTime(p.paid_at) %></span></li><% }) %>
+      </ul>
+    <% } %>
+    <hr>
+    <form method="post" action="/mitglieder/<%= m.id %>/loeschen" data-confirm="<%= m.name %> endgültig löschen? Bezahlte Beiträge werden aus den Einnahmen entfernt. Tipp: Bei einem Austritt lieber auf «nicht aktiv» setzen.">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn btn-danger btn-small" type="submit">Mitglied löschen</button>
+    </form>
+  </section>
+</div>
+<%- include('../partials/footer') %>

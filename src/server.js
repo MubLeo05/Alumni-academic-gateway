@@ -90,7 +90,9 @@ app.use(csrf);
 app.use('/', require('./routes/auth'));
 app.use('/', requireLogin, require('./routes/dashboard'));
 app.use('/abstimmungen', requireLogin, require('./routes/polls'));
+app.use('/finanzen/budgets', requireLogin, require('./routes/budgets'));
 app.use('/finanzen', requireLogin, require('./routes/finance'));
+app.use('/mitglieder', requireLogin, require('./routes/members'));
 app.use('/events', requireLogin, require('./routes/events'));
 app.use('/admin', requireLogin, require('./routes/admin'));
 

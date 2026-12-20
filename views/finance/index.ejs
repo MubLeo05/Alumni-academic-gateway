@@ -33,6 +33,33 @@
   </div>
 </div>
 
+<section class="card">
+  <div class="card-head">
+    <h2>Budgets der Schule</h2>
+    <% if (isFinance) { %><a class="btn btn-small" href="/finanzen/budgets/neu">+ Budget erfassen</a><% } %>
+  </div>
+  <% if (!budgets.length) { %>
+    <p class="muted">Noch keine Budgets erfasst.<% if (isFinance) { %> Erfasse hier das Budget, das die Schule für ein Event oder ein Semester zuspricht.<% } %></p>
+  <% } else { %>
+    <table class="table compact">
+      <thead><tr><th>Budget</th><th>Für</th><th class="num">Betrag</th><th class="num">Eingegangen</th><th class="num">Ausgegeben</th><th class="num">Verfügbar</th><th></th></tr></thead>
+      <tbody>
+      <% budgets.forEach(function (b) { %>
+        <tr>
+          <td><a href="/finanzen/budgets/<%= b.id %>"><%= b.title %></a></td>
+          <td class="nowrap"><%= b.scope === 'event' ? (b.event_name || 'Event') : b.semester %></td>
+          <td class="num nowrap"><%= fmtCHF(b.amount_cents) %></td>
+          <td class="num nowrap <%= b.received < b.amount_cents ? 'muted' : 'pos' %>"><%= fmtCHF(b.received) %></td>
+          <td class="num nowrap"><%= fmtCHF(b.spent) %><% if (b.pending) { %><br><span class="muted small">+ <%= fmtCHF(b.pending) %> offen</span><% } %></td>
+          <td class="num nowrap <%= b.remaining < 0 ? 'neg' : 'pos' %>"><strong><%= fmtCHF(b.remaining) %></strong></td>
+          <td><meter min="0" max="<%= Math.max(b.amount_cents, 1) %>" value="<%= b.spent + b.pending %>" high="<%= Math.max(b.amount_cents, 1) * 0.9 %>"></meter></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</section>
+
 <form method="get" action="/finanzen" class="filters card">
   <label>Jahr
     <select name="jahr">
@@ -71,7 +98,8 @@
         <td>
           <a href="/finanzen/<%= t.id %>"><%= t.description %></a>
           <% if (t.receipt_file) { %><span title="Beleg vorhanden">📎</span><% } %>
-          <% if (t.event_name) { %><br><span class="muted small"><%= t.event_name %></span><% } %>
+          <% if (t.source) { %><span class="badge" title="Wird automatisch aus den erfassten Zahlungen berechnet">automatisch</span><% } %>
+          <% if (t.event_name || t.budget_title) { %><br><span class="muted small"><%= [t.event_name, t.budget_title ? 'Budget: ' + t.budget_title : ''].filter(Boolean).join(' · ') %></span><% } %>
         </td>
         <td><%= t.category || '–' %></td>
         <td><%= t.submitter || '–' %></td>

@@ -21,13 +21,14 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Einchecken ohne Neuladen der Seite (wichtig am Eingang mit dem Handy)
-  document.querySelectorAll('.checkin-form').forEach((form) => {
+  // Umschalter ohne Neuladen der Seite: anwesend, Beitrag bezahlt (wichtig am Eingang mit dem Handy).
+  // Antwort des Servers: { on, meta, counters: { elementId: wert } }
+  document.querySelectorAll('.toggle-form').forEach((form) => {
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const li = form.closest('.guest');
       const btn = form.querySelector('button');
-      const presentInput = form.querySelector('input[name="present"]');
+      const stateInput = form.querySelector('input[name="present"]');
       btn.disabled = true;
       try {
         const res = await fetch(form.action, {
@@ -36,27 +37,41 @@ document.addEventListener('DOMContentLoaded', () => {
           body: new URLSearchParams(new FormData(form)),
           credentials: 'same-origin',
         });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+        if (!res.ok || !(res.headers.get('Content-Type') || '').includes('json')) throw new Error('HTTP ' + res.status);
         const data = await res.json();
-        li.classList.toggle('is-present', data.present);
-        btn.setAttribute('aria-pressed', data.present ? 'true' : 'false');
-        presentInput.value = data.present ? '0' : '1';
-        li.querySelector('.guest-meta').textContent = data.present
-          ? data.checked_in_at + (data.checker ? ' · ' + data.checker : '')
-          : '';
-        const count = document.getElementById('present-count');
-        const meter = document.getElementById('present-meter');
-        if (count) count.textContent = data.present_count;
-        if (meter) meter.value = data.present_count;
+        li.classList.toggle(form.dataset.onClass, data.on);
+        btn.setAttribute('aria-pressed', data.on ? 'true' : 'false');
+        stateInput.value = data.on ? '0' : '1';
+        const meta = li.querySelector(form.dataset.meta);
+        if (meta) meta.textContent = data.meta || '';
+        Object.entries(data.counters || {}).forEach(([id, value]) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          if (el.tagName === 'METER') el.value = value;
+          else el.textContent = value;
+        });
         if (search && search.value) { search.value = ''; search.dispatchEvent(new Event('input')); search.focus(); }
       } catch (err) {
-        // Fallback: normales Absenden
+        // Fallback: normales Absenden (zeigt auch Fehlermeldungen an)
         form.submit();
       } finally {
         btn.disabled = false;
       }
     });
   });
+
+  // Budget-Formular: Event- oder Semesterfeld je nach Auswahl zeigen
+  const scopeRadios = document.querySelectorAll('input[name="scope"]');
+  if (scopeRadios.length) {
+    const updateScope = () => {
+      const checked = document.querySelector('input[name="scope"]:checked');
+      document.querySelectorAll('[data-scope]').forEach((el) => {
+        el.hidden = !checked || el.dataset.scope !== checked.value;
+      });
+    };
+    scopeRadios.forEach((r) => r.addEventListener('change', updateScope));
+    updateScope();
+  }
 
   // Rückerstattungs-Checkbox nur bei Ausgaben zeigen
   const kindRadios = document.querySelectorAll('input[name="kind"]');
