@@ -9,7 +9,7 @@ function loadUser(req, res, next) {
   req.user = null;
   if (req.session.userId) {
     const u = db
-      .prepare('SELECT id, username, display_name, email, role, active, must_change_password FROM users WHERE id = ?')
+      .prepare('SELECT id, username, display_name, email, role, position, active, must_change_password FROM users WHERE id = ?')
       .get(req.session.userId);
     if (u && u.active) req.user = u;
     else delete req.session.userId;

@@ -27,7 +27,8 @@
     <div class="userbox">
       <a href="/konto" class="user-link" title="Mein Konto">
         <%= currentUser.display_name %>
-        <span class="role role-<%= currentUser.role %>"><%= ROLE_LABELS[currentUser.role] %></span>
+        <% if (currentUser.position) { %><span class="role role-position"><%= POSITIONS[currentUser.position] %></span><% } %>
+        <% if (isAdmin) { %><span class="role role-admin">Admin</span><% } %>
       </a>
       <form method="post" action="/logout" class="inline">
         <input type="hidden" name="_csrf" value="<%= csrf %>">

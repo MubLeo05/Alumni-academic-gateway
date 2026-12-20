@@ -14,8 +14,10 @@ function loadEvent(req, res) {
   return e;
 }
 
+const { canManageAllEvents } = require('../permissions');
+
 function canManage(user, e) {
-  return user.role === 'admin' || e.created_by === user.id;
+  return canManageAllEvents(user) || e.created_by === user.id;
 }
 
 router.get('/', (req, res) => {
@@ -113,7 +115,7 @@ router.post('/:id/bearbeiten', (req, res) => {
 router.post('/:id/loeschen', (req, res) => {
   const e = loadEvent(req, res);
   if (!e) return;
-  if (req.user.role !== 'admin') return forbidden(res);
+  if (!canManageAllEvents(req.user)) return forbidden(res);
   db.prepare('DELETE FROM events WHERE id = ?').run(e.id);
   flash(req, 'success', `Event «${e.name}» gelöscht.`);
   res.redirect('/events');

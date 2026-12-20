@@ -6,6 +6,7 @@
 const bcrypt = require('bcryptjs');
 const { db } = require('../src/db');
 const { randomPassword } = require('../src/helpers');
+const { POSITIONS } = require('../src/permissions');
 
 const [cmd, username, displayName] = process.argv.slice(2);
 
@@ -18,8 +19,8 @@ function usage() {
 }
 
 if (cmd === 'list') {
-  for (const u of db.prepare('SELECT username, display_name, role, active FROM users ORDER BY username').all()) {
-    console.log(`${u.username.padEnd(24)} ${u.role.padEnd(9)} ${u.active ? 'aktiv     ' : 'deaktiviert'} ${u.display_name}`);
+  for (const u of db.prepare('SELECT username, display_name, role, position, active FROM users ORDER BY username').all()) {
+    console.log(`${u.username.padEnd(24)} ${(u.role === 'admin' ? 'Admin' : '').padEnd(6)} ${(POSITIONS[u.position] || '–').padEnd(27)} ${u.active ? 'aktiv     ' : 'deaktiviert'} ${u.display_name}`);
   }
 } else if (cmd === 'reset-password' && username) {
   const u = db.prepare('SELECT id FROM users WHERE username = ?').get(username);

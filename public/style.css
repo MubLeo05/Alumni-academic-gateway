@@ -105,8 +105,10 @@ a.stat:hover { text-decoration: none; border-color: var(--navy-2); }
 .badge-info { background: var(--blue-bg); color: var(--blue); border-color: transparent; }
 .role { font-size: .7rem; font-weight: 700; padding: 2px 7px; border-radius: 4px; text-transform: uppercase; letter-spacing: .03em; }
 .role-admin { background: var(--gold); color: var(--navy); }
-.role-kassier { background: #d9e6ff; color: #1d3f8f; }
-.role-vorstand { background: #e7e9ef; color: #3a4459; }
+.role-position { background: #d9e6ff; color: #1d3f8f; text-transform: none; letter-spacing: 0; font-size: .75rem; }
+.user-link .role-position { background: var(--navy-2); color: #e6ebf5; }
+.rights { margin: 8px 0 0; padding-left: 0; list-style: none; display: grid; gap: 6px; }
+.board .board-pos { min-width: 210px; color: var(--muted); font-weight: 600; font-size: .9rem; }
 
 /* ---------- Formulare ---------- */
 .stack { display: flex; flex-direction: column; gap: 14px; }

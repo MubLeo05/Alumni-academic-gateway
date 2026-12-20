@@ -3,7 +3,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const { db, getSetting, setSetting } = require('../db');
 const { requireRole } = require('../middleware');
-const { flash, str, randomPassword, parseAmount, centsToInput, isIsoDate, ROLE_LABELS } = require('../helpers');
+const { flash, str, randomPassword, parseAmount, centsToInput, isIsoDate, POSITIONS } = require('../helpers');
 
 const router = express.Router();
 router.use(requireRole('admin'));
@@ -15,30 +15,50 @@ function otherActiveAdmins(userId) {
 }
 
 // ---------- Benutzer ----------
+const checked = (v) => [].concat(v).includes('1'); // Checkbox + Hidden-Feld liefern evtl. ['0', '1']
+
+/** Liest Amt und Admin-Recht aus dem Formular; ein Amt darf nur ein aktives Konto haben. */
+function readPositionFields(req, selfId) {
+  const position = POSITIONS[req.body.position] ? req.body.position : null;
+  const role = checked(req.body.is_admin) ? 'admin' : 'vorstand';
+  let error = null;
+  if (req.body.position && !position) error = 'Ungültiges Amt.';
+  else if (position) {
+    const holder = db
+      .prepare('SELECT display_name FROM users WHERE position = ? AND active = 1 AND id != ?')
+      .get(position, selfId || 0);
+    if (holder) error = `Das Amt «${POSITIONS[position]}» hat bereits ${holder.display_name}. Entferne es dort zuerst.`;
+  }
+  return { position, role, error };
+}
+
 router.get('/', (req, res) => res.redirect('/admin/benutzer'));
 
 router.get('/benutzer', (req, res) => {
   const users = db
-    .prepare('SELECT id, username, display_name, email, role, active, must_change_password, last_login_at FROM users ORDER BY active DESC, display_name')
+    .prepare(
+      `SELECT id, username, display_name, email, role, position, active, must_change_password, last_login_at
+       FROM users ORDER BY active DESC, display_name`
+    )
     .all();
   res.render('admin/users', { title: 'Benutzer', users });
 });
 
 router.get('/benutzer/neu', (req, res) => {
-  res.render('admin/user-form', { title: 'Neuer Benutzer', u: { role: 'vorstand', active: 1 }, isNew: true });
+  res.render('admin/user-form', { title: 'Neuer Benutzer', u: { role: 'vorstand', position: null, active: 1 }, isNew: true });
 });
 
 router.post('/benutzer/neu', (req, res) => {
   const username = str(req.body.username, 40);
   const displayName = str(req.body.display_name, 100);
   const email = str(req.body.email, 200);
-  const role = req.body.role;
-  const form = { username, display_name: displayName, email, role, active: 1 };
+  const { position, role, error: posError } = readPositionFields(req, null);
+  const form = { username, display_name: displayName, email, role, position, active: 1 };
 
   const error =
     !USERNAME_RE.test(username) ? 'Benutzername: 3–40 Zeichen, nur Buchstaben, Zahlen, Punkt, Binde- oder Unterstrich.'
     : !displayName ? 'Bitte gib einen Namen an.'
-    : !ROLE_LABELS[role] ? 'Ungültige Rolle.'
+    : posError ? posError
     : db.prepare('SELECT 1 FROM users WHERE username = ?').get(username) ? 'Dieser Benutzername ist schon vergeben.'
     : null;
   if (error) {
@@ -48,9 +68,9 @@ router.post('/benutzer/neu', (req, res) => {
 
   const password = randomPassword();
   db.prepare(
-    `INSERT INTO users (username, display_name, email, password_hash, role, must_change_password)
-     VALUES (?, ?, ?, ?, ?, 1)`
-  ).run(username, displayName, email || null, bcrypt.hashSync(password, 12), role);
+    `INSERT INTO users (username, display_name, email, password_hash, role, position, must_change_password)
+     VALUES (?, ?, ?, ?, ?, ?, 1)`
+  ).run(username, displayName, email || null, bcrypt.hashSync(password, 12), role, position);
   flash(
     req,
     'success',
@@ -76,13 +96,12 @@ router.post('/benutzer/:id', (req, res) => {
   if (!u) return;
   const displayName = str(req.body.display_name, 100);
   const email = str(req.body.email, 200);
-  const role = req.body.role;
-  // Checkbox + Hidden-Feld: bei Haken kommen beide Werte ('0' und '1') an.
-  const active = [].concat(req.body.active).includes('1') ? 1 : 0;
+  const active = checked(req.body.active) ? 1 : 0;
+  const { position, role, error: posError } = readPositionFields(req, u.id);
 
   let error = null;
   if (!displayName) error = 'Bitte gib einen Namen an.';
-  else if (!ROLE_LABELS[role]) error = 'Ungültige Rolle.';
+  else if (posError && active) error = posError;
   else if (u.role === 'admin' && (role !== 'admin' || !active) && otherActiveAdmins(u.id) === 0)
     error = 'Es muss immer mindestens ein aktiver Admin bestehen bleiben.';
   if (error) {
@@ -90,8 +109,9 @@ router.post('/benutzer/:id', (req, res) => {
     return res.redirect(`/admin/benutzer/${u.id}`);
   }
 
-  db.prepare('UPDATE users SET display_name = ?, email = ?, role = ?, active = ? WHERE id = ?').run(
-    displayName, email || null, role, active, u.id
+  // Deaktivierte Konten geben ihr Amt ab, damit es neu besetzt werden kann.
+  db.prepare('UPDATE users SET display_name = ?, email = ?, role = ?, position = ?, active = ? WHERE id = ?').run(
+    displayName, email || null, role, active ? position : null, active, u.id
   );
   if (!active) db.prepare("DELETE FROM sessions WHERE json_extract(sess, '$.userId') = ?").run(u.id);
   flash(req, 'success', 'Benutzer gespeichert.');

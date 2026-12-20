@@ -2,7 +2,7 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 
-const ROLE_LABELS = { admin: 'Admin', kassier: 'Kassier/in', vorstand: 'Vorstand' };
+const { POSITIONS, isAdmin, canFinance, canManageAllEvents, canManageAllPolls } = require('./permissions');
 const STATUS_LABELS = { offen: 'Offen', genehmigt: 'Genehmigt', abgelehnt: 'Abgelehnt' };
 const CHOICE_LABELS = { ja: 'Ja', nein: 'Nein', enthaltung: 'Enthaltung' };
 
@@ -89,15 +89,17 @@ function locals(req, res, next) {
   res.locals.originalUrl = req.originalUrl;
   Object.assign(res.locals, {
     fmtCHF, fmtDate, fmtDateTime, centsToInput, today,
-    ROLE_LABELS, STATUS_LABELS, CHOICE_LABELS,
-    isFinance: !!req.user && ['admin', 'kassier'].includes(req.user.role),
-    isAdmin: !!req.user && req.user.role === 'admin',
+    POSITIONS, STATUS_LABELS, CHOICE_LABELS,
+    isFinance: canFinance(req.user),
+    isAdmin: isAdmin(req.user),
+    canManageAllEvents: canManageAllEvents(req.user),
+    canManageAllPolls: canManageAllPolls(req.user),
   });
   next();
 }
 
 module.exports = {
-  ROLE_LABELS, STATUS_LABELS, CHOICE_LABELS,
+  POSITIONS, STATUS_LABELS, CHOICE_LABELS,
   fmtCHF, fmtDate, fmtDateTime, parseAmount, centsToInput, isIsoDate, today, str,
   flash, randomPassword, removeFile, toCsv, locals,
 };

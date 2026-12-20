@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS users (
   email                TEXT,
   password_hash        TEXT NOT NULL,
   role                 TEXT NOT NULL DEFAULT 'vorstand' CHECK (role IN ('admin', 'kassier', 'vorstand')),
+  position             TEXT,
   active               INTEGER NOT NULL DEFAULT 1,
   must_change_password INTEGER NOT NULL DEFAULT 1,
   created_at           TEXT NOT NULL DEFAULT (datetime('now')),
@@ -102,6 +103,13 @@ CREATE TABLE IF NOT EXISTS transactions (
 );
 CREATE INDEX IF NOT EXISTS idx_tx_date ON transactions(date);
 `);
+
+// ---------- Migrationen für bestehende Datenbanken ----------
+// v2: Vorstandsämter. Die frühere Rolle «kassier» wird zum Amt «Quästor».
+if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'position')) {
+  db.exec('ALTER TABLE users ADD COLUMN position TEXT');
+}
+db.exec("UPDATE users SET position = COALESCE(position, 'quaestor'), role = 'vorstand' WHERE role = 'kassier'");
 
 function getSetting(key, fallback = null) {
   const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);

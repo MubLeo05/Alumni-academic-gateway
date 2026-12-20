@@ -7,8 +7,10 @@ const { flash, str, removeFile, CHOICE_LABELS } = require('../helpers');
 
 const router = express.Router();
 
+const { canManageAllPolls } = require('../permissions');
+
 function canManage(user, poll) {
-  return user.role === 'admin' || poll.created_by === user.id;
+  return canManageAllPolls(user) || poll.created_by === user.id;
 }
 
 function loadPoll(req, res) {

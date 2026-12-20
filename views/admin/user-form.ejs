@@ -5,7 +5,7 @@
   <input type="hidden" name="_csrf" value="<%= csrf %>">
   <label>Benutzername
     <% if (isNew) { %>
-      <input name="username" value="<%= u.username || '' %>" required pattern="[a-zA-Z0-9._\-]{3,40}" placeholder="z.B. anna.muster" autocomplete="off">
+      <input name="username" value="<%= u.username || '' %>" required pattern="[a-zA-Z0-9._\-]{3,40}" placeholder="z.B. a.muster" autocomplete="off">
     <% } else { %>
       <input value="<%= u.username %>" disabled>
     <% } %>
@@ -16,18 +16,24 @@
   <label>E-Mail <span class="muted small">(optional)</span>
     <input type="email" name="email" value="<%= u.email || '' %>" maxlength="200">
   </label>
-  <label>Rolle
-    <select name="role">
-      <% Object.keys(ROLE_LABELS).forEach(function (r) { %>
-        <option value="<%= r %>" <%= u.role === r ? 'selected' : '' %>><%= ROLE_LABELS[r] %></option>
+  <label>Amt im Vorstand
+    <select name="position">
+      <option value="">– kein Amt –</option>
+      <% Object.keys(POSITIONS).forEach(function (p) { %>
+        <option value="<%= p %>" <%= u.position === p ? 'selected' : '' %>><%= POSITIONS[p] %></option>
       <% }) %>
     </select>
+  </label>
+  <label class="check">
+    <input type="hidden" name="is_admin" value="0">
+    <input type="checkbox" name="is_admin" value="1" <%= u.role === 'admin' ? 'checked' : '' %>>
+    Admin (darf Benutzer verwalten, Einstellungen ändern und alles bearbeiten und löschen)
   </label>
   <% if (!isNew) { %>
     <label class="check">
       <input type="hidden" name="active" value="0">
       <input type="checkbox" name="active" value="1" <%= u.active ? 'checked' : '' %>>
-      Konto aktiv (deaktivierte Konten können sich nicht mehr anmelden)
+      Konto aktiv (deaktivierte Konten können sich nicht mehr anmelden und geben ihr Amt ab)
     </label>
   <% } else { %>
     <p class="muted small">Ein zufälliges Startpasswort wird erzeugt und nach dem Speichern einmalig angezeigt.</p>

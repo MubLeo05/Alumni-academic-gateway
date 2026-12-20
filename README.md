@@ -11,12 +11,19 @@ Interne Website für den Vorstand des Alumni-Vereins. Jedes Vorstandsmitglied ha
 | **Events & Anwesenheit** | Events anlegen, Gästeliste erfassen (eine Person pro Zeile, optional mit E-Mail), Gäste am Eingang per Klick einchecken (auch auf dem Handy, mit Suche), Anwesenheitsliste als CSV |
 | **Admin** | Benutzer anlegen, Rollen vergeben, Konten deaktivieren, Passwörter zurücksetzen, Vereinsname, Anfangsbestand und Kategorien einstellen, alles bearbeiten und löschen |
 
-### Rollen
+### Ämter und Rechte
 
-- **Admin** – darf alles.
-- **Kassier/in** – prüft Quittungen, erfasst Einnahmen/Ausgaben direkt, markiert Rückerstattungen.
-- **Vorstand** – stimmt ab, reicht Quittungen ein, erstellt Events und führt die Anwesenheit.
+Alle Vorstandsmitglieder stimmen ab, reichen Quittungen ein, erstellen Events und führen die Anwesenheit.
+Jedes Amt kann nur von einem aktiven Konto besetzt sein. Zusätzliche Rechte:
 
+| Amt | darf zusätzlich |
+|---|---|
+| **Präsidentin**, **Vize-Präsident** | alle Abstimmungen schliessen und wieder öffnen |
+| **Eventverantwortlicher** | alle Events bearbeiten und löschen |
+| **Quästor** | Quittungen genehmigen/ablehnen, Buchungen erfassen, Rückerstattungen markieren |
+| **Mitgliederverantwortlicher** | – |
+
+**Admin** ist unabhängig vom Amt ein Häkchen beim Benutzer und darf alles (Benutzer, Einstellungen, alles bearbeiten und löschen).
 Abstimmungen und Events kann zusätzlich die Person verwalten, die sie erstellt hat.
 
 ## Starten

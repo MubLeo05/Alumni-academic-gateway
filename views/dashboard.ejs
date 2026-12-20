@@ -88,6 +88,22 @@
     <% } %>
   </section>
 
+  <section class="card">
+    <div class="card-head"><h2>Vorstand</h2><% if (isAdmin) { %><a href="/admin/benutzer">Verwalten</a><% } %></div>
+    <ul class="list board">
+      <% board.forEach(function (b) { %>
+        <li>
+          <span class="board-pos"><%= b.label %></span>
+          <% if (b.holder) { %>
+            <span><strong><%= b.holder.display_name %></strong><% if (b.holder.email) { %> · <a href="mailto:<%= b.holder.email %>"><%= b.holder.email %></a><% } %></span>
+          <% } else { %>
+            <span class="muted">unbesetzt</span>
+          <% } %>
+        </li>
+      <% }) %>
+    </ul>
+  </section>
+
   <% if (isFinance && finance.toReimburseCount) { %>
   <section class="card">
     <div class="card-head"><h2>Rückerstattungen offen</h2></div>

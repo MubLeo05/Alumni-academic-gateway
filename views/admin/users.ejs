@@ -11,21 +11,28 @@
 </div>
 
 <div class="card info-box">
-  <strong>Rollen:</strong>
-  <span class="role role-admin">Admin</span> darf alles (Benutzer, Einstellungen, alles löschen) ·
-  <span class="role role-kassier">Kassier/in</span> prüft Quittungen und erfasst Buchungen ·
-  <span class="role role-vorstand">Vorstand</span> stimmt ab, reicht Quittungen ein, führt Events und Anwesenheit.
+  <strong>Wer darf was?</strong> Alle Vorstandsmitglieder stimmen ab, reichen Quittungen ein, erstellen Events und führen die Anwesenheit.
+  Zusätzlich darf:
+  <ul class="rights">
+    <li><span class="role role-position">Quästor</span> Quittungen genehmigen/ablehnen, Buchungen erfassen, Rückerstattungen markieren</li>
+    <li><span class="role role-position">Eventverantwortlicher</span> alle Events bearbeiten und löschen</li>
+    <li><span class="role role-position">Präsidentin</span> <span class="role role-position">Vize-Präsident</span> alle Abstimmungen schliessen und wieder öffnen</li>
+    <li><span class="role role-admin">Admin</span> alles: Benutzer, Einstellungen, alles bearbeiten und löschen</li>
+  </ul>
 </div>
 
 <div class="table-wrap card">
 <table class="table">
-  <thead><tr><th>Name</th><th>Benutzername</th><th>Rolle</th><th>Status</th><th>Letzter Login</th><th></th></tr></thead>
+  <thead><tr><th>Name</th><th>Benutzername</th><th>Amt</th><th>Status</th><th>Letzter Login</th><th></th></tr></thead>
   <tbody>
   <% users.forEach(function (u) { %>
     <tr class="<%= u.active ? '' : 'dim' %>">
       <td><strong><%= u.display_name %></strong><% if (u.email) { %><br><span class="muted small"><%= u.email %></span><% } %></td>
       <td><code><%= u.username %></code></td>
-      <td><span class="role role-<%= u.role %>"><%= ROLE_LABELS[u.role] %></span></td>
+      <td>
+        <% if (u.position) { %><span class="role role-position"><%= POSITIONS[u.position] %></span><% } else { %><span class="muted">–</span><% } %>
+        <% if (u.role === 'admin') { %><span class="role role-admin">Admin</span><% } %>
+      </td>
       <td>
         <%= u.active ? 'aktiv' : 'deaktiviert' %>
         <% if (u.must_change_password) { %><br><span class="muted small">Startpasswort</span><% } %>

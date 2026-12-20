@@ -10,7 +10,7 @@ const {
 
 const router = express.Router();
 
-const isFinance = (user) => ['admin', 'kassier'].includes(user.role);
+const { canFinance: isFinance } = require('../permissions');
 
 function categories() {
   return getSetting('categories', 'Event, Material, Verpflegung, Raummiete, Werbung, Mitgliederbeiträge, Sponsoring, Spesen, Diverses')
@@ -144,7 +144,7 @@ router.post('/neu', withUpload('receipt'), (req, res) => {
       t.approve ? 'genehmigt' : 'offen', t.kind === 'ausgabe' ? t.reimburse : 0, req.user.id,
       t.approve ? req.user.id : null
     );
-  flash(req, 'success', t.approve ? 'Buchung erfasst.' : 'Quittung eingereicht. Sie wird von der Kassierin/dem Kassier geprüft.');
+  flash(req, 'success', t.approve ? 'Buchung erfasst.' : 'Quittung eingereicht. Sie wird vom Quästor geprüft.');
   res.redirect(`/finanzen/${info.lastInsertRowid}`);
 });
 
@@ -199,7 +199,7 @@ router.post('/:id/bearbeiten', withUpload('receipt'), (req, res) => {
   res.redirect(`/finanzen/${existing.id}`);
 });
 
-// ---------- Prüfen (Kassier/Admin) ----------
+// ---------- Prüfen (Quästor/Admin) ----------
 router.post('/:id/pruefen', (req, res) => {
   if (!isFinance(req.user)) return forbidden(res);
   const t = loadTx(req, res);
