@@ -24,7 +24,7 @@ in den Finanzen. Deren Betrag wird aus den abgehakten Zahlungen berechnet und ä
 
 | Zahlungsart | Wirkung |
 |---|---|
-| **Privat ausgelegt** | Die Person bekommt das Geld zurück – bei Events gesammelt über die Event-Abrechnung |
+| **Privat ausgelegt** | Die Person bekommt das Geld zurück. Der Quästor markiert «überwiesen». Bei Event-Quittungen geht das direkt nur, wenn das Präsidium (Präsidentin, Vize oder Admin) sie genehmigt hat – sonst läuft es über die Event-Abrechnung |
 | **Rechnung – Schule zahlt direkt** | Belastet das Budget der Schule, aber **nicht** das Vereinskonto. Quästor markiert, sobald die Schule bezahlt hat |
 | **Vereinskonto** | Direkt vom Vereinskonto bezahlt |
 

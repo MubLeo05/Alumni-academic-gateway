@@ -5,10 +5,30 @@ const { db, getSetting, UPLOAD_DIR } = require('../db');
 const { withUpload, forbidden } = require('../middleware');
 const { financeSummary } = require('../finance-summary');
 const {
-  canFinance: isFinance, isAdmin, canApproveReceipt, canReviewReceipts, canApproveEventFees,
+  canFinance: isFinance, isAdmin, hasPosition, canApproveReceipt, canReviewReceipts, canApproveEventFees,
 } = require('../permissions');
 
 const isEventFees = (t) => /^eventfees:\d+$/.test(t.source || '');
+
+/**
+ * Darf eine genehmigte Ausgabe direkt als «überwiesen» (bzw. «von der Schule bezahlt») markiert werden?
+ * Liefert null wenn ja, sonst den Grund.
+ * Private Auslagen zu einem Event: Geld eines Events braucht Präsidium UND Quästor. Hat das Präsidium
+ * (Präsidentin, Vize oder Admin) die Quittung genehmigt, ist das erfüllt und der Quästor kann direkt überweisen.
+ * Sonst – oder wenn das Event schon abgeschlossen ist – läuft es über die Event-Abrechnung.
+ */
+function directPayoutBlocker(t) {
+  if (t.kind !== 'ausgabe' || t.status !== 'genehmigt') return 'Die Ausgabe ist noch nicht genehmigt.';
+  if (!['privat', 'schule'].includes(t.paid_by)) return 'Bei Zahlungen vom Vereinskonto gibt es nichts zu überweisen.';
+  if (t.paid_by === 'privat' && t.event_id) {
+    if (t.event_closed_at) return 'Das Event ist abgeschlossen – die Rückerstattung läuft über die Event-Abrechnung.';
+    const reviewer = { role: t.reviewer_role, position: t.reviewer_position };
+    if (!(isAdmin(reviewer) || hasPosition(reviewer, 'praesidentin', 'vizepraesident'))) {
+      return 'Diese Quittung hat nicht das Präsidium genehmigt. Die Rückerstattung läuft deshalb über die Event-Abrechnung (Freigabe durch Präsidium und Quästor).';
+    }
+  }
+  return null;
+}
 const { budgetStats } = require('../budgets');
 const { sourceInfo } = require('../fees');
 const { pendingSettlements } = require('../settlement');
@@ -40,7 +60,8 @@ function formData() {
 function loadTx(req, res) {
   const t = db
     .prepare(
-      `SELECT t.*, s.display_name AS submitter, r.display_name AS reviewer, e.name AS event_name, b.title AS budget_title
+      `SELECT t.*, s.display_name AS submitter, r.display_name AS reviewer, r.role AS reviewer_role, r.position AS reviewer_position,
+              e.name AS event_name, e.closed_at AS event_closed_at, b.title AS budget_title
        FROM transactions t
        LEFT JOIN users s ON s.id = t.submitted_by
        LEFT JOIN users r ON r.id = t.reviewed_by
@@ -239,6 +260,7 @@ router.get('/:id', (req, res) => {
     canEdit: canEdit(req.user, t), canDelete: canDelete(req.user, t),
     canReview: !t.source && canApproveReceipt(req.user, t),
     canApproveFees: isEventFees(t) && canApproveEventFees(req.user),
+    payoutBlocker: directPayoutBlocker(t),
     isOwnReceipt: !isAdmin(req.user) && canReviewReceipts(req.user) && !canApproveReceipt(req.user, t),
   });
 });
@@ -332,8 +354,18 @@ router.post('/:id/erstattet', (req, res) => {
   const t = loadTx(req, res);
   if (!t) return;
   const undo = req.body.undo === '1';
+  if (!undo) {
+    const blocker = directPayoutBlocker(t);
+    if (blocker) {
+      flash(req, 'error', blocker);
+      return res.redirect(`/finanzen/${t.id}`);
+    }
+  } else if (t.paid_by === 'privat' && t.event_closed_at) {
+    flash(req, 'error', 'Das Event ist abgeschlossen – Überweisungen werden in der Event-Abrechnung zurückgesetzt.');
+    return res.redirect(`/finanzen/${t.id}`);
+  }
   db.prepare(`UPDATE transactions SET reimbursed_at = ${undo ? 'NULL' : "datetime('now')"} WHERE id = ?`).run(t.id);
-  const what = t.paid_by === 'schule' ? 'von der Schule bezahlt' : 'zurückerstattet';
+  const what = t.paid_by === 'schule' ? 'von der Schule bezahlt' : 'überwiesen';
   flash(req, 'success', undo ? `«${what}» zurückgesetzt.` : `Als ${what} markiert.`);
   res.redirect(`/finanzen/${t.id}`);
 });
