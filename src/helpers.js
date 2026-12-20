@@ -7,6 +7,11 @@ const {
 } = require('./permissions');
 const STATUS_LABELS = { offen: 'Offen', genehmigt: 'Genehmigt', abgelehnt: 'Abgelehnt' };
 const CHOICE_LABELS = { ja: 'Ja', nein: 'Nein', enthaltung: 'Enthaltung' };
+const PAID_BY = {
+  privat: 'Privat ausgelegt (Rückerstattung)',
+  verein: 'Vereinskonto',
+  schule: 'Rechnung – Schule zahlt direkt',
+};
 
 function fmtCHF(cents) {
   const value = (Number(cents) || 0) / 100;
@@ -95,7 +100,7 @@ function locals(req, res, next) {
   res.locals.originalUrl = req.originalUrl;
   Object.assign(res.locals, {
     fmtCHF, fmtDate, fmtDateTime, centsToInput, today,
-    POSITIONS, STATUS_LABELS, CHOICE_LABELS, positionsOf,
+    POSITIONS, STATUS_LABELS, CHOICE_LABELS, PAID_BY, positionsOf,
     isFinance: canFinance(req.user),
     isAdmin: isAdmin(req.user),
     canManageAllEvents: canManageAllEvents(req.user),
@@ -106,7 +111,7 @@ function locals(req, res, next) {
 }
 
 module.exports = {
-  POSITIONS, STATUS_LABELS, CHOICE_LABELS,
+  POSITIONS, STATUS_LABELS, CHOICE_LABELS, PAID_BY,
   fmtCHF, fmtDate, fmtDateTime, parseAmount, centsToInput, isIsoDate, today, str,
   flash, randomPassword, removeFile, toCsv, locals,
 };

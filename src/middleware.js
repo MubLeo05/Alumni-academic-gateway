@@ -61,6 +61,7 @@ function verifyCsrf(req, res, next) {
     return next();
   }
   if (req.file) removeFile(req.file.path);
+  (req.files || []).forEach((f) => removeFile(f.path));
   res.status(403).render('error', {
     title: 'Ungültige Anfrage',
     message: 'Das Formular ist abgelaufen. Bitte lade die Seite neu und versuche es nochmals.',
@@ -68,6 +69,12 @@ function verifyCsrf(req, res, next) {
 }
 
 // ---------- Datei-Uploads (Quittungen, Berichte) ----------
+/** Der Upload-Parser liefert Dateinamen als Latin-1; Umlaute (z.B. «Präsentation») korrekt als UTF-8 lesen. */
+function fixName(file) {
+  const fixed = Buffer.from(file.originalname, 'latin1').toString('utf8');
+  if (!fixed.includes('\uFFFD')) file.originalname = fixed;
+}
+
 const ALLOWED_EXT = new Set(['.pdf', '.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif']);
 const MAX_MB = 10;
 
@@ -81,6 +88,7 @@ const upload = multer({
   }),
   limits: { fileSize: MAX_MB * 1024 * 1024, files: 1 },
   fileFilter: (req, file, cb) => {
+    fixName(file);
     const ext = path.extname(file.originalname).toLowerCase();
     if (ALLOWED_EXT.has(ext)) return cb(null, true);
     const err = new Error('Nur PDF- oder Bilddateien (JPG, PNG, WEBP, HEIC) sind erlaubt.');
@@ -107,4 +115,49 @@ function withUpload(field) {
   ];
 }
 
-module.exports = { loadUser, requireLogin, requireRole, forbidden, csrf, verifyCsrf, withUpload };
+// ---------- Mehrere Dateien (Ordner pro Event) ----------
+// Keine HTML-, SVG- oder Programmdateien: die könnten im Browser Code ausführen.
+const DOC_EXT = new Set([
+  ...ALLOWED_EXT, '.gif', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.odt', '.ods', '.odp',
+  '.txt', '.csv', '.zip', '.mp4', '.mov', '.mp3', '.key', '.pages', '.numbers', '.ai', '.psd', '.indd',
+]);
+const DOCS_MAX_MB = 50;
+const DOCS_MAX_FILES = 20;
+
+const docsUpload = multer({
+  storage: multer.diskStorage({
+    destination: UPLOAD_DIR,
+    filename: (req, file, cb) => {
+      const ext = path.extname(file.originalname).toLowerCase();
+      cb(null, `${Date.now()}-${crypto.randomBytes(8).toString('hex')}${ext}`);
+    },
+  }),
+  limits: { fileSize: DOCS_MAX_MB * 1024 * 1024, files: DOCS_MAX_FILES },
+  fileFilter: (req, file, cb) => {
+    fixName(file);
+    if (DOC_EXT.has(path.extname(file.originalname).toLowerCase())) return cb(null, true);
+    const err = new Error(`Dateityp von «${file.originalname}» ist nicht erlaubt.`);
+    err.code = 'BAD_TYPE';
+    cb(err);
+  },
+});
+
+/** Wie withUpload, aber für mehrere Dateien in req.files. */
+function withUploads(field) {
+  return [
+    (req, res, next) =>
+      docsUpload.array(field, DOCS_MAX_FILES)(req, res, (err) => {
+        if (err) {
+          req.uploadError = err.code === 'LIMIT_FILE_SIZE' ? `Eine Datei ist zu gross (max. ${DOCS_MAX_MB} MB).`
+            : err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE' ? `Maximal ${DOCS_MAX_FILES} Dateien auf einmal.`
+            : err.code === 'BAD_TYPE' ? err.message : 'Upload fehlgeschlagen.';
+          (req.files || []).forEach((f) => removeFile(f.path));
+          req.files = [];
+        }
+        next();
+      }),
+    verifyCsrf,
+  ];
+}
+
+module.exports = { loadUser, requireLogin, requireRole, forbidden, csrf, verifyCsrf, withUpload, withUploads, DOC_EXT };

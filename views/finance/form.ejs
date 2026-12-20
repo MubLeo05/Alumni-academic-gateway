@@ -50,14 +50,25 @@
       <% }) %>
     </select>
   </label>
-  <label>Quittung / Beleg <span class="muted small">(PDF oder Foto, max. 10 MB<%= isFinance ? ', optional' : '' %>)</span>
+  <label>Quittung / Rechnung <span class="muted small">(PDF oder Foto, max. 10 MB<%= isFinance ? ', optional' : '' %>)</span>
     <input type="file" name="receipt" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif">
     <% if (!isNew && t.receipt_file) { %><span class="muted small">Aktuell: <a href="/dateien/<%= t.receipt_file %>" target="_blank" rel="noopener"><%= t.receipt_name || 'Beleg' %></a> – neue Datei ersetzt den Beleg.</span><% } %>
   </label>
-  <label class="check" data-show-for="ausgabe">
-    <input type="checkbox" name="reimburse" value="1" <%= t.reimburse ? 'checked' : '' %>>
-    Betrag wurde privat ausgelegt und muss zurückerstattet werden
-  </label>
+  <fieldset class="paid-by" data-show-for="ausgabe">
+    <legend>Wer bezahlt?</legend>
+    <label class="choice">
+      <input type="radio" name="paid_by" value="privat" <%= (t.paid_by || 'privat') === 'privat' ? 'checked' : '' %>>
+      <span><strong>Privat ausgelegt</strong><br><span class="muted small">Ich habe selbst bezahlt und bekomme das Geld zurück (bei Events über die Event-Abrechnung).</span></span>
+    </label>
+    <label class="choice">
+      <input type="radio" name="paid_by" value="schule" <%= t.paid_by === 'schule' ? 'checked' : '' %>>
+      <span><strong>Rechnung – die Schule zahlt direkt</strong><br><span class="muted small">Auf Rechnung bestellt; die Rechnung geht an die Schule. Belastet das Budget, nicht das Vereinskonto.</span></span>
+    </label>
+    <label class="choice">
+      <input type="radio" name="paid_by" value="verein" <%= t.paid_by === 'verein' ? 'checked' : '' %>>
+      <span><strong>Vereinskonto</strong><br><span class="muted small">Direkt vom Konto des Vereins bezahlt (Karte, Überweisung).</span></span>
+    </label>
+  </fieldset>
   <% if (isFinance) { %>
     <div class="row">
       <label>Status

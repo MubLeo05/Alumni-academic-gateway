@@ -60,6 +60,42 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  // Passwort-Speicher: anzeigen / kopieren (wird serverseitig protokolliert)
+  const copyText = async (text) => {
+    try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+  };
+  document.querySelectorAll('.reveal-form').forEach((form) => {
+    form.addEventListener('submit', async (ev) => {
+      const mode = (ev.submitter && ev.submitter.dataset.mode) || 'show';
+      ev.preventDefault();
+      const res = await fetch(form.action, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams(new FormData(form)),
+        credentials: 'same-origin',
+      });
+      if (res.status === 401) { window.location.reload(); return; } // Speicher wieder gesperrt
+      if (!res.ok) return;
+      const data = await res.json();
+      const code = form.querySelector('.secret');
+      if (mode === 'copy') {
+        const ok = await copyText(data.secret);
+        ev.submitter.textContent = ok ? 'Kopiert ✓' : 'Fehler';
+        setTimeout(() => { ev.submitter.textContent = 'Kopieren'; }, 2000);
+      } else {
+        code.textContent = data.secret;
+        setTimeout(() => { code.textContent = '••••••••••'; }, 30000); // nach 30 s wieder verbergen
+      }
+    });
+  });
+  document.querySelectorAll('.copy-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const ok = await copyText(btn.dataset.copy);
+      btn.textContent = ok ? '✓' : '⧉';
+      setTimeout(() => { btn.textContent = '⧉'; }, 1500);
+    });
+  });
+
   // Budget-Formular: Event- oder Semesterfeld je nach Auswahl zeigen
   const scopeRadios = document.querySelectorAll('input[name="scope"]');
   if (scopeRadios.length) {

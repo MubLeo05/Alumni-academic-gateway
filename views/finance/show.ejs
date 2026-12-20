@@ -21,8 +21,14 @@
       <dt>Event</dt><dd><% if (t.event_id) { %><a href="/events/<%= t.event_id %>"><%= t.event_name %></a><% } else { %>–<% } %></dd>
       <dt>Budget</dt><dd><% if (t.budget_id) { %><a href="/finanzen/budgets/<%= t.budget_id %>"><%= t.budget_title %></a><% } else { %>–<% } %></dd>
       <% if (t.kind === 'ausgabe') { %>
-        <dt>Rückerstattung</dt>
-        <dd><% if (!t.reimburse) { %>nicht nötig<% } else if (t.reimbursed_at) { %>erstattet am <%= fmtDateTime(t.reimbursed_at) %><% } else { %><span class="badge badge-warn">offen</span><% } %></dd>
+        <dt>Bezahlt durch</dt><dd><%= PAID_BY[t.paid_by] || '–' %></dd>
+        <% if (t.paid_by === 'privat') { %>
+          <dt>Rückerstattung</dt>
+          <dd><% if (t.reimbursed_at) { %>erstattet am <%= fmtDateTime(t.reimbursed_at) %><% } else if (t.event_id) { %><span class="badge badge-warn">offen</span> <span class="muted small">über die <a href="/events/<%= t.event_id %>#abrechnung">Event-Abrechnung</a></span><% } else { %><span class="badge badge-warn">offen</span><% } %></dd>
+        <% } else if (t.paid_by === 'schule') { %>
+          <dt>Rechnung</dt>
+          <dd><% if (t.reimbursed_at) { %>von der Schule bezahlt am <%= fmtDateTime(t.reimbursed_at) %><% } else { %><span class="badge badge-warn">noch nicht bezahlt</span><% } %></dd>
+        <% } %>
       <% } %>
       <% if (t.reviewed_at) { %>
         <dt>Geprüft</dt><dd><%= t.reviewer || '–' %>, <%= fmtDateTime(t.reviewed_at) %></dd>
@@ -68,16 +74,20 @@
         <% if (t.status !== 'offen') { %><button class="btn" name="action" value="zuruecksetzen" type="submit">Auf «offen» zurücksetzen</button><% } %>
       </div>
     </form>
-    <% if (t.status === 'genehmigt' && t.reimburse) { %>
+    <% var settledViaEvent = t.paid_by === 'privat' && t.event_id; %>
+    <% if (t.status === 'genehmigt' && (t.paid_by === 'schule' || (t.paid_by === 'privat' && !settledViaEvent))) { %>
       <form method="post" action="/finanzen/<%= t.id %>/erstattet" class="top-gap">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <% var label = t.paid_by === 'schule' ? 'von der Schule bezahlt' : 'zurückerstattet'; %>
         <% if (t.reimbursed_at) { %>
           <input type="hidden" name="undo" value="1">
-          <button class="btn" type="submit">Rückerstattung zurücksetzen</button>
+          <button class="btn btn-outline" type="submit">«<%= label %>» zurücksetzen</button>
         <% } else { %>
-          <button class="btn btn-primary" type="submit">Als zurückerstattet markieren</button>
+          <button class="btn btn-primary" type="submit">Als <%= label %> markieren</button>
         <% } %>
       </form>
+    <% } else if (settledViaEvent && t.status === 'genehmigt') { %>
+      <p class="muted small top-gap">Die Rückerstattung läuft über die <a href="/events/<%= t.event_id %>#abrechnung">Event-Abrechnung</a>.</p>
     <% } %>
   </section>
   <% } %>

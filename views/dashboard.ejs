@@ -29,6 +29,46 @@
   </a>
 </div>
 
+<% if (mySettlements.length) { %>
+<section class="card highlight-card">
+  <p class="eyebrow">Deine Rückerstattungen</p>
+  <div class="settle-grid">
+    <% mySettlements.forEach(function (s) { %>
+      <div class="settle-box is-mine <%= s.paid_out_at ? 'is-paid' : '' %>">
+        <span class="settle-amount"><%= fmtCHF(s.amount_cents) %></span>
+        <span class="settle-name"><a href="/events/<%= s.event_id %>#abrechnung"><%= s.event_name %></a></span>
+        <% if (s.paid_out_at) { %>
+          <span class="settle-state">Überwiesen am <%= fmtDateTime(s.paid_out_at) %></span>
+          <form method="post" action="/events/<%= s.event_id %>/abrechnung/<%= s.user_id %>/bestaetigen">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input type="hidden" name="back" value="start">
+            <label class="check confirm-check"><input type="checkbox" required> Ich habe das Geld erhalten</label>
+            <button class="btn btn-small btn-primary" type="submit">Erhalt bestätigen</button>
+          </form>
+        <% } else { %>
+          <span class="settle-state warn"><%= s.approved ? 'Freigegeben – Überweisung folgt' : 'Wartet auf Freigabe durch Präsidium und Quästor' %></span>
+        <% } %>
+      </div>
+    <% }) %>
+  </div>
+</section>
+<% } %>
+
+<% if (todoSettlements.length) { %>
+<section class="card highlight-card">
+  <p class="eyebrow">Für dich zu erledigen</p>
+  <ul class="list">
+    <% todoSettlements.forEach(function (s) { %>
+      <li>
+        <a href="/events/<%= s.id %>#abrechnung">Abrechnung «<%= s.name %>»</a>
+        <span class="muted small"><%= s.persons %> Person(en) · <%= fmtCHF(s.total) %></span>
+        <span class="badge badge-warn"><%= (s.approved_praes_at && s.approved_quaestor_at) ? s.open_payouts + ' Überweisung(en) offen' : 'Freigabe nötig' %></span>
+      </li>
+    <% }) %>
+  </ul>
+</section>
+<% } %>
+
 <div class="grid-2">
   <section class="card">
     <div class="card-head"><h2>Offene Abstimmungen</h2><a href="/abstimmungen">Alle</a></div>

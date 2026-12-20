@@ -2,7 +2,7 @@
 <p class="crumbs"><a href="/events">← Events</a></p>
 <div class="page-head">
   <div>
-    <h1><%= e.name %></h1>
+    <h1><%= e.name %> <% if (e.closed_at) { %><span class="badge badge-ok">abgeschlossen</span><% } %></h1>
     <p class="muted"><%= fmtDate(e.date) %><%= e.location ? ' · ' + e.location : '' %> · erstellt von <%= e.creator || '–' %>
       <% if (e.fee_cents) { %> · Teilnahmebeitrag <strong><%= fmtCHF(e.fee_cents) %></strong><% } %></p>
   </div>
@@ -112,4 +112,161 @@
     <% } %>
   </section>
 </div>
+
+<!-- ======================= Dateiablage ======================= -->
+<section class="card" id="dateien">
+  <div class="card-head">
+    <div>
+      <p class="eyebrow">Dateiablage</p>
+      <h2>Dateien zum Event</h2>
+    </div>
+  </div>
+  <% if (!files.length) { %>
+    <p class="muted">Noch keine Dateien. Lade hier Flyer, Präsentationen, Fotos, Verträge usw. hoch.</p>
+  <% } else { %>
+    <ul class="file-list">
+      <% files.forEach(function (f) { var ext = (f.original_name.split('.').pop() || '').toLowerCase(); %>
+        <li>
+          <span class="file-ext"><%= ext.slice(0, 4) %></span>
+          <a href="/events/<%= e.id %>/dateien/<%= f.id %>" target="_blank" rel="noopener" class="file-name"><%= f.original_name %></a>
+          <span class="muted small"><%= (f.size_bytes / 1024 / 1024 >= 1 ? (f.size_bytes / 1024 / 1024).toFixed(1) + ' MB' : Math.max(1, Math.round(f.size_bytes / 1024)) + ' KB') %> · <%= f.uploader || '–' %> · <%= fmtDateTime(f.created_at) %></span>
+          <% if (canManage || f.uploaded_by === currentUser.id) { %>
+            <form method="post" action="/events/<%= e.id %>/dateien/<%= f.id %>/loeschen" class="inline" data-confirm="«<%= f.original_name %>» löschen?">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <button class="btn-icon" type="submit" title="Löschen" aria-label="<%= f.original_name %> löschen">×</button>
+            </form>
+          <% } %>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+  <form method="post" action="/events/<%= e.id %>/dateien" enctype="multipart/form-data" class="upload-row">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="file" name="files" multiple required>
+    <button class="btn btn-primary" type="submit">Hochladen</button>
+    <span class="muted small">Mehrere Dateien möglich (je max. 50 MB): PDF, Bilder, Word, Excel, PowerPoint, ZIP, Videos …</span>
+  </form>
+</section>
+
+<!-- ======================= Abrechnung ======================= -->
+<section class="card" id="abrechnung">
+  <p class="eyebrow">Nach dem Event</p>
+  <h2>Abrechnung &amp; Rückerstattungen</h2>
+
+  <% if (!e.closed_at) { %>
+    <p class="muted">Wer für dieses Event privat etwas ausgelegt hat, bekommt das Geld nach dem Abschluss zurück.
+      Ablauf: <strong>1.</strong> Präsidentin oder Admin schliesst das Event ab → <strong>2.</strong> Freigabe durch Präsidium <em>und</em> Quästor → <strong>3.</strong> Quästor überweist → <strong>4.</strong> jede Person bestätigt den Erhalt.</p>
+    <% if (openReceipts) { %>
+      <div class="flash flash-info"><%= openReceipts %> Quittung(en) zu diesem Event sind noch nicht geprüft. Sie müssen zuerst genehmigt oder abgelehnt werden.</div>
+    <% } %>
+    <h3>Voraussichtliche Rückerstattungen</h3>
+    <% if (!preview.length) { %>
+      <p class="muted">Bisher hat niemand etwas privat für dieses Event ausgelegt (genehmigte Quittungen).</p>
+    <% } else { %>
+      <div class="settle-grid">
+        <% preview.forEach(function (p) { %>
+          <div class="settle-box">
+            <span class="settle-amount"><%= fmtCHF(p.amount_cents) %></span>
+            <span class="settle-name"><%= p.display_name || 'Unbekannt' %></span>
+            <span class="muted small"><%= p.receipts %> Quittung(en)</span>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+    <% if (canClose) { %>
+      <form method="post" action="/events/<%= e.id %>/abschliessen" class="top-gap" data-confirm="Event «<%= e.name %>» jetzt abschliessen? Danach werden keine neuen privaten Auslagen mehr angenommen.">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn btn-primary" type="submit" <%= openReceipts ? 'disabled' : '' %>>Event abschliessen</button>
+      </form>
+    <% } else { %>
+      <p class="muted small top-gap">Abschliessen können die Präsidentin und der Admin.</p>
+    <% } %>
+
+  <% } else { %>
+    <p class="muted">Abgeschlossen am <%= fmtDateTime(e.closed_at) %><%= e.closed_by_name ? ' von ' + e.closed_by_name : '' %>.</p>
+
+    <div class="approvals">
+      <div class="approval <%= approval.praesidium ? 'is-done' : '' %>">
+        <span class="tick" aria-hidden="true">✓</span>
+        <div>
+          <strong>Freigabe Präsidium</strong><br>
+          <span class="muted small"><%= approval.praesidium ? approval.praesidium.by + ', ' + fmtDateTime(approval.praesidium.at) : 'Präsidentin oder Vize-Präsident' %></span>
+        </div>
+        <% if (canApprovePraes && (!approval.praesidium || e.approved_praes_by === currentUser.id || isAdmin)) { %>
+          <form method="post" action="/events/<%= e.id %>/freigeben" class="inline">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input type="hidden" name="rolle" value="praes">
+            <% if (approval.praesidium) { %><input type="hidden" name="undo" value="1"><button class="btn btn-small btn-outline" type="submit">zurückziehen</button>
+            <% } else { %><button class="btn btn-small btn-primary" type="submit">Freigeben</button><% } %>
+          </form>
+        <% } %>
+      </div>
+      <div class="approval <%= approval.quaestor ? 'is-done' : '' %>">
+        <span class="tick" aria-hidden="true">✓</span>
+        <div>
+          <strong>Freigabe Quästor</strong><br>
+          <span class="muted small"><%= approval.quaestor ? approval.quaestor.by + ', ' + fmtDateTime(approval.quaestor.at) : 'Quästor' %></span>
+        </div>
+        <% if (canApproveQuaestor && (!approval.quaestor || e.approved_quaestor_by === currentUser.id || isAdmin)) { %>
+          <form method="post" action="/events/<%= e.id %>/freigeben" class="inline">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input type="hidden" name="rolle" value="quaestor">
+            <% if (approval.quaestor) { %><input type="hidden" name="undo" value="1"><button class="btn btn-small btn-outline" type="submit">zurückziehen</button>
+            <% } else { %><button class="btn btn-small btn-primary" type="submit">Freigeben</button><% } %>
+          </form>
+        <% } %>
+      </div>
+    </div>
+    <% if (!approval.complete) { %>
+      <p class="muted small">Erst wenn beide Freigaben erteilt sind, kann der Quästor die Beträge überweisen. Dieselbe Person kann nicht beide Freigaben geben.</p>
+    <% } %>
+
+    <% if (!settlements.length) { %>
+      <p class="muted">Niemand hat für dieses Event privat etwas ausgelegt – es gibt nichts zurückzuerstatten.</p>
+    <% } else { %>
+      <div class="settle-grid">
+        <% settlements.forEach(function (s) { var mine = s.user_id === currentUser.id; %>
+          <div class="settle-box <%= s.confirmed_at ? 'is-confirmed' : s.paid_out_at ? 'is-paid' : '' %> <%= mine ? 'is-mine' : '' %>">
+            <span class="settle-amount"><%= fmtCHF(s.amount_cents) %></span>
+            <span class="settle-name"><%= s.display_name %><%= mine ? ' (du)' : '' %></span>
+            <% if (s.confirmed_at) { %>
+              <span class="settle-state ok">✓ Erhalt bestätigt <span class="muted small"><%= fmtDateTime(s.confirmed_at) %></span></span>
+            <% } else if (s.paid_out_at) { %>
+              <span class="settle-state">Überwiesen <span class="muted small"><%= fmtDateTime(s.paid_out_at) %><%= s.paid_out_by_name ? ' · ' + s.paid_out_by_name : '' %></span></span>
+              <% if (mine) { %>
+                <form method="post" action="/events/<%= e.id %>/abrechnung/<%= s.user_id %>/bestaetigen">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <label class="check confirm-check"><input type="checkbox" required> Ich habe <%= fmtCHF(s.amount_cents) %> erhalten</label>
+                  <button class="btn btn-small btn-primary" type="submit">Erhalt bestätigen</button>
+                </form>
+              <% } else { %>
+                <span class="muted small">Wartet auf Bestätigung durch <%= s.display_name %></span>
+              <% } %>
+            <% } else { %>
+              <span class="settle-state warn">Überweisung offen</span>
+            <% } %>
+            <% if (isFinance && !s.confirmed_at) { %>
+              <form method="post" action="/events/<%= e.id %>/abrechnung/<%= s.user_id %>/ueberwiesen">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <% if (s.paid_out_at) { %>
+                  <input type="hidden" name="undo" value="1">
+                  <button class="btn btn-small btn-ghost" type="submit">Überweisung zurücksetzen</button>
+                <% } else { %>
+                  <button class="btn btn-small btn-outline" type="submit" <%= approval.complete ? '' : 'disabled title="Zuerst beide Freigaben einholen"' %>>Als überwiesen markieren</button>
+                <% } %>
+              </form>
+            <% } %>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+
+    <% if (canClose) { %>
+      <form method="post" action="/events/<%= e.id %>/oeffnen" class="top-gap" data-confirm="Event wieder öffnen? Abrechnung und Freigaben werden zurückgesetzt.">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn btn-small btn-ghost" type="submit">Event wieder öffnen</button>
+      </form>
+    <% } %>
+  <% } %>
+</section>
 <%- include('../partials/footer') %>

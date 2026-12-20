@@ -1,0 +1,15 @@
+<%- include('../partials/header') %>
+<div class="card narrow center-card">
+  <p class="eyebrow">Geschützter Bereich</p>
+  <h1>Passwort-Speicher</h1>
+  <p class="muted">Hier liegen die Zugangsdaten für die gemeinsamen Konten des Vereins (z.B. Instagram). Bitte bestätige zuerst dein eigenes Login-Passwort. Der Speicher bleibt danach <%= 10 %> Minuten offen.</p>
+  <form method="post" action="/passwoerter/entsperren" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="text" name="username" value="<%= currentUser.username %>" autocomplete="username" hidden>
+    <label>Dein Passwort
+      <input type="password" name="password" autocomplete="current-password" required autofocus>
+    </label>
+    <button class="btn btn-primary" type="submit">Entsperren</button>
+  </form>
+</div>
+<%- include('../partials/footer') %>

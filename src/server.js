@@ -93,6 +93,7 @@ app.use('/abstimmungen', requireLogin, require('./routes/polls'));
 app.use('/finanzen/budgets', requireLogin, require('./routes/budgets'));
 app.use('/finanzen', requireLogin, require('./routes/finance'));
 app.use('/mitglieder', requireLogin, require('./routes/members'));
+app.use('/passwoerter', requireLogin, require('./routes/vault'));
 app.use('/events', requireLogin, require('./routes/events'));
 app.use('/admin', requireLogin, require('./routes/admin'));
 
@@ -100,7 +101,9 @@ app.use('/admin', requireLogin, require('./routes/admin'));
 app.get('/dateien/:name', requireLogin, (req, res) => {
   const name = req.params.name;
   if (!/^[\w.-]+$/.test(name)) return res.status(404).end();
-  res.sendFile(path.join(UPLOAD_DIR, name), { headers: { 'Content-Disposition': 'inline' } }, (err) => {
+  // Nur PDFs und Bilder direkt im Browser anzeigen, alles andere herunterladen
+  const inline = /\.(pdf|jpe?g|png|webp|gif)$/i.test(name);
+  res.sendFile(path.join(UPLOAD_DIR, name), { headers: { 'Content-Disposition': inline ? 'inline' : 'attachment' } }, (err) => {
     if (err && !res.headersSent) res.status(404).render('error', { title: 'Nicht gefunden', message: 'Datei nicht gefunden.' });
   });
 });

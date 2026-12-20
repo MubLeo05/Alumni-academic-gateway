@@ -1,0 +1,134 @@
+'use strict';
+/*
+ * Event-Abrechnung
+ *  1. Präsidentin oder Admin schliesst das Event ab. Dabei wird pro Person zusammengezählt,
+ *     was sie für das Event privat ausgelegt hat (genehmigte Ausgaben, Zahlungsart «privat»).
+ *  2. Freigabe durch das Präsidium (Präsidentin oder Vize-Präsident) UND durch den Quästor.
+ *     Dieselbe Person kann nicht beide Freigaben geben (Vier-Augen-Prinzip).
+ *  3. Erst danach markiert der Quästor die Überweisungen als «überwiesen».
+ *  4. Jede Person bestätigt selbst, dass sie das Geld erhalten hat.
+ */
+const { db, tx } = require('./db');
+const { isAdmin, hasPosition, canFinance } = require('./permissions');
+
+const canCloseEvent = (u) => isAdmin(u) || hasPosition(u, 'praesidentin');
+const canApprovePraesidium = (u) => isAdmin(u) || hasPosition(u, 'praesidentin', 'vizepraesident');
+const canApproveQuaestor = (u) => isAdmin(u) || hasPosition(u, 'quaestor');
+
+/** Was jede Person aktuell zugute hat (Vorschau vor dem Abschluss). */
+function previewSettlement(eventId) {
+  return db
+    .prepare(
+      `SELECT t.submitted_by AS user_id, u.display_name, SUM(t.amount_cents) AS amount_cents, COUNT(*) AS receipts
+       FROM transactions t LEFT JOIN users u ON u.id = t.submitted_by
+       WHERE t.event_id = ? AND t.kind = 'ausgabe' AND t.status = 'genehmigt' AND t.paid_by = 'privat' AND t.reimbursed_at IS NULL
+       GROUP BY t.submitted_by ORDER BY u.display_name`
+    )
+    .all(eventId);
+}
+
+function openReceiptsCount(eventId) {
+  return db.prepare("SELECT COUNT(*) AS n FROM transactions WHERE event_id = ? AND kind = 'ausgabe' AND status = 'offen'").get(eventId).n;
+}
+
+function settlementRows(eventId) {
+  return db
+    .prepare(
+      `SELECT s.*, u.display_name, p.display_name AS paid_out_by_name
+       FROM event_settlements s JOIN users u ON u.id = s.user_id LEFT JOIN users p ON p.id = s.paid_out_by
+       WHERE s.event_id = ? ORDER BY u.display_name`
+    )
+    .all(eventId);
+}
+
+function approvalState(e) {
+  return {
+    praesidium: e.approved_praes_at ? { at: e.approved_praes_at, by: e.approved_praes_name } : null,
+    quaestor: e.approved_quaestor_at ? { at: e.approved_quaestor_at, by: e.approved_quaestor_name } : null,
+    complete: !!(e.approved_praes_at && e.approved_quaestor_at),
+  };
+}
+
+function closeEvent(eventId, userId) {
+  tx(() => {
+    db.prepare('DELETE FROM event_settlements WHERE event_id = ?').run(eventId);
+    const insert = db.prepare('INSERT INTO event_settlements (event_id, user_id, amount_cents) VALUES (?, ?, ?)');
+    for (const p of previewSettlement(eventId)) if (p.user_id) insert.run(eventId, p.user_id, p.amount_cents);
+    db.prepare(
+      `UPDATE events SET closed_at = datetime('now'), closed_by = ?,
+         approved_praes_by = NULL, approved_praes_at = NULL, approved_quaestor_by = NULL, approved_quaestor_at = NULL
+       WHERE id = ?`
+    ).run(userId, eventId);
+  });
+}
+
+function reopenEvent(eventId) {
+  tx(() => {
+    db.prepare('DELETE FROM event_settlements WHERE event_id = ?').run(eventId);
+    db.prepare(
+      `UPDATE events SET closed_at = NULL, closed_by = NULL,
+         approved_praes_by = NULL, approved_praes_at = NULL, approved_quaestor_by = NULL, approved_quaestor_at = NULL
+       WHERE id = ?`
+    ).run(eventId);
+  });
+}
+
+/** Überweisung an eine Person: Abrechnung + zugehörige Belege als erledigt markieren. */
+function markPaidOut(eventId, userId, byUserId) {
+  tx(() => {
+    db.prepare("UPDATE event_settlements SET paid_out_at = datetime('now'), paid_out_by = ? WHERE event_id = ? AND user_id = ?")
+      .run(byUserId, eventId, userId);
+    const at = db.prepare('SELECT paid_out_at FROM event_settlements WHERE event_id = ? AND user_id = ?').get(eventId, userId).paid_out_at;
+    db.prepare(
+      `UPDATE transactions SET reimbursed_at = ?
+       WHERE event_id = ? AND submitted_by = ? AND kind = 'ausgabe' AND status = 'genehmigt'
+         AND paid_by = 'privat' AND reimbursed_at IS NULL`
+    ).run(at, eventId, userId);
+  });
+}
+
+function undoPaidOut(eventId, userId) {
+  tx(() => {
+    const s = db.prepare('SELECT paid_out_at FROM event_settlements WHERE event_id = ? AND user_id = ?').get(eventId, userId);
+    if (!s || !s.paid_out_at) return;
+    db.prepare(
+      `UPDATE transactions SET reimbursed_at = NULL
+       WHERE event_id = ? AND submitted_by = ? AND paid_by = 'privat' AND reimbursed_at = ?`
+    ).run(eventId, userId, s.paid_out_at);
+    db.prepare('UPDATE event_settlements SET paid_out_at = NULL, paid_out_by = NULL WHERE event_id = ? AND user_id = ?').run(eventId, userId);
+  });
+}
+
+/** Rückerstattungen einer Person über alle Events (für die Übersicht). */
+function settlementsForUser(userId) {
+  return db
+    .prepare(
+      `SELECT s.*, e.name AS event_name, e.date AS event_date,
+              (e.approved_praes_at IS NOT NULL AND e.approved_quaestor_at IS NOT NULL) AS approved
+       FROM event_settlements s JOIN events e ON e.id = s.event_id
+       WHERE s.user_id = ? AND s.confirmed_at IS NULL ORDER BY e.date DESC`
+    )
+    .all(userId);
+}
+
+/** Offene Abrechnungen für Quästor/Präsidium. */
+function pendingSettlements() {
+  return db
+    .prepare(
+      `SELECT e.id, e.name, e.date, e.approved_praes_at, e.approved_quaestor_at, e.approved_praes_by, e.approved_quaestor_by,
+              COUNT(s.user_id) AS persons, COALESCE(SUM(s.amount_cents), 0) AS total,
+              COUNT(CASE WHEN s.paid_out_at IS NULL THEN 1 END) AS open_payouts
+       FROM events e LEFT JOIN event_settlements s ON s.event_id = e.id
+       WHERE e.closed_at IS NOT NULL
+       GROUP BY e.id
+       HAVING e.approved_praes_at IS NULL OR e.approved_quaestor_at IS NULL OR open_payouts > 0
+       ORDER BY e.date DESC`
+    )
+    .all();
+}
+
+module.exports = {
+  canCloseEvent, canApprovePraesidium, canApproveQuaestor, canFinance,
+  previewSettlement, openReceiptsCount, settlementRows, approvalState,
+  closeEvent, reopenEvent, markPaidOut, undoPaidOut, settlementsForUser, pendingSettlements,
+};

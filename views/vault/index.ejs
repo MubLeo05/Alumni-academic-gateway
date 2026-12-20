@@ -1,0 +1,60 @@
+<%- include('../partials/header') %>
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Gemeinsame Konten</p>
+    <h1>Passwort-Speicher</h1>
+    <p class="muted">Verschlüsselt gespeichert. Jedes Anzeigen eines Passworts wird protokolliert. Entsperrt für noch ca. <%= minutesLeft %> Min.</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-primary" href="/passwoerter/neu">+ Neuer Eintrag</a>
+    <form method="post" action="/passwoerter/sperren" class="inline">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn btn-outline" type="submit">Jetzt sperren</button>
+    </form>
+  </div>
+</div>
+
+<% if (!entries.length) { %>
+  <div class="card empty">Noch keine Einträge. <a href="/passwoerter/neu">Ersten Zugang speichern</a></div>
+<% } else { %>
+  <div class="vault-grid">
+    <% entries.forEach(function (v) { %>
+      <section class="card vault-card">
+        <div class="card-head">
+          <h2><%= v.service %></h2>
+          <a class="btn btn-small btn-outline" href="/passwoerter/<%= v.id %>/bearbeiten">Bearbeiten</a>
+        </div>
+        <% if (v.url) { %><p class="small"><a href="<%= /^https?:\/\//i.test(v.url) ? v.url : 'https://' + v.url %>" target="_blank" rel="noopener noreferrer"><%= v.url %></a></p><% } %>
+        <dl class="details">
+          <dt>Benutzer</dt>
+          <dd><% if (v.username) { %><code class="copyable"><%= v.username %></code> <button type="button" class="btn-icon copy-btn" data-copy="<%= v.username %>" title="Benutzername kopieren">⧉</button><% } else { %>–<% } %></dd>
+          <dt>Passwort</dt>
+          <dd>
+            <form method="post" action="/passwoerter/<%= v.id %>/anzeigen" class="reveal-form inline">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <code class="secret">••••••••••</code>
+              <button type="submit" class="btn btn-small" data-mode="show">Anzeigen</button>
+              <button type="submit" class="btn btn-small btn-outline" data-mode="copy">Kopieren</button>
+            </form>
+          </dd>
+        </dl>
+        <p class="muted small">Geändert <%= fmtDateTime(v.updated_at) %><%= v.updater ? ' von ' + v.updater : '' %><%= v.has_note ? ' · mit Notiz' : '' %></p>
+      </section>
+    <% }) %>
+  </div>
+<% } %>
+
+<% if (isAdmin && logRows.length) { %>
+<section class="card">
+  <h2>Protokoll</h2>
+  <table class="table compact">
+    <thead><tr><th>Zeit</th><th>Person</th><th>Aktion</th><th>Eintrag</th></tr></thead>
+    <tbody>
+      <% logRows.forEach(function (l) { %>
+        <tr><td class="nowrap"><%= fmtDateTime(l.at) %></td><td><%= l.display_name || '–' %></td><td><%= l.action %></td><td><%= l.service || '' %></td></tr>
+      <% }) %>
+    </tbody>
+  </table>
+</section>
+<% } %>
+<%- include('../partials/footer') %>

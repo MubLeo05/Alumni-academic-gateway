@@ -4,6 +4,7 @@ const { db, getSetting } = require('../db');
 const { financeSummary } = require('../finance-summary');
 const { today } = require('../helpers');
 const { POSITIONS, positionsOf } = require('../permissions');
+const S = require('../settlement');
 
 const router = express.Router();
 
@@ -49,6 +50,13 @@ router.get('/', (req, res) => {
     myReceipts,
     activeUsers,
     board,
+    mySettlements: S.settlementsForUser(req.user.id),
+    // Abrechnungen, die auf meine Freigabe oder Überweisung warten
+    todoSettlements: S.pendingSettlements().filter((s) =>
+      // (wer die eine Freigabe schon gegeben hat, darf die andere nicht geben)
+      (!s.approved_praes_at && S.canApprovePraesidium(req.user) && s.approved_quaestor_by !== req.user.id) ||
+      (!s.approved_quaestor_at && S.canApproveQuaestor(req.user) && s.approved_praes_by !== req.user.id) ||
+      (s.approved_praes_at && s.approved_quaestor_at && s.open_payouts > 0 && S.canFinance(req.user))),
   });
 });
 

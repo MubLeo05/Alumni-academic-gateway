@@ -31,7 +31,34 @@
     <span class="stat-value"><%= summary.pendingCount %></span>
     <span class="stat-sub"><%= fmtCHF(summary.pending) %> · Rückerstattung offen: <%= fmtCHF(summary.toReimburse) %></span>
   </div>
+  <div class="stat card">
+    <span class="stat-label">Rechnungen über die Schule</span>
+    <span class="stat-value"><%= fmtCHF(summary.schoolPaid) %></span>
+    <span class="stat-sub"><%= summary.schoolOpenCount ? summary.schoolOpenCount + ' noch nicht bezahlt (' + fmtCHF(summary.schoolOpen) + ')' : 'alle bezahlt' %> · nicht im Kontostand</span>
+  </div>
 </div>
+
+<% if (settlementsPending.length) { %>
+<section class="card">
+  <p class="eyebrow">Event-Abrechnungen</p>
+  <h2>Offene Abrechnungen</h2>
+  <table class="table compact">
+    <thead><tr><th>Event</th><th>Präsidium</th><th>Quästor</th><th class="num">Personen</th><th class="num">Total</th><th class="num">Noch zu überweisen</th></tr></thead>
+    <tbody>
+    <% settlementsPending.forEach(function (s) { %>
+      <tr>
+        <td><a href="/events/<%= s.id %>#abrechnung"><%= s.name %></a> <span class="muted small"><%= fmtDate(s.date) %></span></td>
+        <td><%- s.approved_praes_at ? '<span class="badge badge-ok">freigegeben</span>' : '<span class="badge badge-warn">offen</span>' %></td>
+        <td><%- s.approved_quaestor_at ? '<span class="badge badge-ok">freigegeben</span>' : '<span class="badge badge-warn">offen</span>' %></td>
+        <td class="num"><%= s.persons %></td>
+        <td class="num nowrap"><%= fmtCHF(s.total) %></td>
+        <td class="num"><%= s.open_payouts %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+</section>
+<% } %>
 
 <section class="card">
   <div class="card-head">
@@ -99,13 +126,14 @@
           <a href="/finanzen/<%= t.id %>"><%= t.description %></a>
           <% if (t.receipt_file) { %><span title="Beleg vorhanden">📎</span><% } %>
           <% if (t.source) { %><span class="badge" title="Wird automatisch aus den erfassten Zahlungen berechnet">automatisch</span><% } %>
+          <% if (t.paid_by === 'schule') { %><span class="badge badge-info" title="Rechnung, die Schule zahlt direkt – nicht im Kontostand">Rechnung Schule</span><% } %>
+          <% if (t.paid_by === 'privat' && t.status === 'genehmigt' && !t.reimbursed_at) { %><span class="badge badge-warn">Erstattung offen</span><% } %>
           <% if (t.event_name || t.budget_title) { %><br><span class="muted small"><%= [t.event_name, t.budget_title ? 'Budget: ' + t.budget_title : ''].filter(Boolean).join(' · ') %></span><% } %>
         </td>
         <td><%= t.category || '–' %></td>
         <td><%= t.submitter || '–' %></td>
         <td>
           <span class="badge status-<%= t.status %>"><%= STATUS_LABELS[t.status] %></span>
-          <% if (t.status === 'genehmigt' && t.reimburse && !t.reimbursed_at) { %><span class="badge badge-warn">Erstattung offen</span><% } %>
         </td>
         <td class="num nowrap <%= t.kind === 'einnahme' ? 'pos' : 'neg' %>"><%= t.kind === 'einnahme' ? '+' : '−' %> <%= fmtCHF(t.amount_cents) %></td>
       </tr>

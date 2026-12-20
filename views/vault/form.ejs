@@ -1,0 +1,32 @@
+<%- include('../partials/header') %>
+<p class="crumbs"><a href="/passwoerter">← Passwort-Speicher</a></p>
+<h1><%= title %></h1>
+<form method="post" action="<%= isNew ? '/passwoerter/neu' : '/passwoerter/' + v.id + '/bearbeiten' %>" class="card stack narrow" autocomplete="off">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label>Dienst
+    <input name="service" value="<%= v.service || '' %>" required maxlength="120" placeholder="z.B. Instagram">
+  </label>
+  <label>Webseite <span class="muted small">(optional)</span>
+    <input name="url" value="<%= v.url || '' %>" maxlength="300" placeholder="instagram.com">
+  </label>
+  <label>Benutzername / E-Mail
+    <input name="username" value="<%= v.username || '' %>" maxlength="200" autocomplete="off">
+  </label>
+  <label>Passwort <% if (!isNew) { %><span class="muted small">(leer lassen = unverändert)</span><% } %>
+    <input type="password" name="secret" maxlength="500" autocomplete="new-password" <%= isNew ? 'required' : '' %>>
+  </label>
+  <label>Notiz <span class="muted small">(optional, wird ebenfalls verschlüsselt – z.B. 2FA-Hinweise)</span>
+    <textarea name="note" rows="3" maxlength="4000"><%= v.note || '' %></textarea>
+  </label>
+  <div class="actions">
+    <button class="btn btn-primary" type="submit">Speichern</button>
+    <a class="btn btn-ghost" href="/passwoerter">Abbrechen</a>
+  </div>
+</form>
+<% if (!isNew && isAdmin) { %>
+  <form method="post" action="/passwoerter/<%= v.id %>/loeschen" data-confirm="Eintrag «<%= v.service %>» endgültig löschen?">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button class="btn btn-danger" type="submit">Eintrag löschen</button>
+  </form>
+<% } %>
+<%- include('../partials/footer') %>

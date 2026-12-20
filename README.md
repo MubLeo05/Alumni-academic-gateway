@@ -10,11 +10,28 @@ Interne Website für den Vorstand des Alumni-Vereins. Jedes Vorstandsmitglied ha
 | **Quittungen & Finanzen** | Quittung mit Foto/PDF einreichen, Rückerstattung beantragen, Quästor genehmigt oder lehnt ab, aktueller Kontostand, Einnahmen/Ausgaben, Auswertung nach Kategorie und Jahr, CSV-Export für Excel. Admin und Quästor können jede Buchung vollständig bearbeiten (Betrag, Status, wer sie eingereicht hat …) |
 | **Budgets der Schule** | Budget pro Event oder pro Semester (HS/FS) erfassen, Überweisung der Schule verbuchen, Ausgaben dem Budget zuordnen (Ausgaben zu einem Event mit Budget automatisch), jederzeit sehen, wie viel noch verfügbar ist |
 | **Mitglieder & Beiträge** | Mitgliederliste führen, Beitragsperioden (z.B. «2026/27») mit Betrag anlegen, bezahlte Mitgliederbeiträge abhaken |
-| **Events & Anwesenheit** | Events mit Teilnahmebeitrag anlegen, Gästeliste erfassen, Gäste am Eingang per Klick einchecken und Beitrag als bezahlt markieren (auch auf dem Handy, mit Suche), Anwesenheitsliste als CSV |
+| **Events & Anwesenheit** | Events mit Teilnahmebeitrag anlegen, Gästeliste erfassen, Gäste am Eingang per Klick einchecken und Beitrag als bezahlt markieren (auch auf dem Handy, mit Suche), Anwesenheitsliste als CSV, **Dateiablage** pro Event (Flyer, Präsentationen, Fotos … mehrere Dateien auf einmal) |
+| **Event-Abrechnung** | Nach dem Event: abschliessen → Freigabe durch Präsidium **und** Quästor → Quästor überweist → jede Person bestätigt den Erhalt mit einem Häkchen |
+| **Passwort-Speicher** | Zugangsdaten für gemeinsame Konten (Instagram usw.), verschlüsselt gespeichert, nur nach erneuter Passworteingabe sichtbar, jedes Anzeigen wird protokolliert |
 | **Admin** | Benutzer anlegen, Ämter und Admin-Recht vergeben, Konten deaktivieren, Passwörter zurücksetzen, Vereinsname, Anfangsbestand und Kategorien einstellen, alles bearbeiten und löschen |
 
 Bezahlte Mitglieder- und Teilnahmebeiträge erscheinen automatisch als **eine Sammelbuchung** pro Beitragsperiode bzw. pro Event
 in den Finanzen. Deren Betrag wird aus den abgehakten Zahlungen berechnet und ändert sich mit.
+
+### Wer bezahlt eine Ausgabe?
+
+| Zahlungsart | Wirkung |
+|---|---|
+| **Privat ausgelegt** | Die Person bekommt das Geld zurück – bei Events gesammelt über die Event-Abrechnung |
+| **Rechnung – Schule zahlt direkt** | Belastet das Budget der Schule, aber **nicht** das Vereinskonto. Quästor markiert, sobald die Schule bezahlt hat |
+| **Vereinskonto** | Direkt vom Vereinskonto bezahlt |
+
+### Event-Abrechnung
+
+1. **Abschliessen** (Präsidentin oder Admin) – geht erst, wenn alle Quittungen des Events geprüft sind. Pro Person wird zusammengezählt, was sie privat ausgelegt hat.
+2. **Freigabe** durch das Präsidium (Präsidentin oder Vize-Präsident) **und** durch den Quästor. Dieselbe Person kann nicht beide Freigaben geben.
+3. **Überweisen**: Der Quästor markiert pro Person «überwiesen».
+4. **Erhalt bestätigen**: Jede Person hakt selbst ab, dass sie das Geld bekommen hat (auch direkt auf der Startseite).
 
 ### Ämter und Rechte
 
@@ -23,7 +40,8 @@ Ein Konto kann mehrere Ämter haben; jedes Amt kann aber nur von einem aktiven K
 
 | Amt | darf zusätzlich |
 |---|---|
-| **Präsidentin**, **Vize-Präsident** | alle Abstimmungen schliessen und wieder öffnen |
+| **Präsidentin** | Events abschliessen (Abrechnung starten) |
+| **Präsidentin**, **Vize-Präsident** | alle Abstimmungen schliessen und wieder öffnen, Event-Abrechnungen freigeben (Präsidium) |
 | **Eventverantwortlicher** | alle Events bearbeiten und löschen |
 | **Quästor** | Quittungen genehmigen/ablehnen, Buchungen bearbeiten, Budgets erfassen, Rückerstattungen markieren, Mitgliederbeiträge erfassen |
 | **Mitgliederverantwortlicher** | Mitgliederliste und Mitgliederbeiträge führen |
@@ -56,7 +74,8 @@ npm run user -- set-positions l.muttersbach vizepraesident,event
 
 ## Daten & Sicherung
 
-Alles liegt im Ordner `data/` (Datenbank `gateway.db` und hochgeladene Belege in `data/uploads/`).
+Alles liegt im Ordner `data/`: Datenbank `gateway.db`, hochgeladene Belege und Event-Dateien in `data/uploads/`
+und der Schlüssel des Passwort-Speichers `vault.key`. **Ohne `vault.key` (oder `VAULT_KEY`) lassen sich die gespeicherten Passwörter nicht mehr öffnen.**
 Diesen Ordner regelmässig sichern. Er ist absichtlich nicht im Git-Repository.
 
 ## Online stellen

@@ -162,6 +162,65 @@ addColumn('events', 'fee_cents', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('guests', 'paid_cents', 'INTEGER');
 addColumn('guests', 'paid_at', 'TEXT');
 
+// v4: Zahlungsart von Ausgaben und Event-Abrechnung
+//   paid_by: 'privat' (ausgelegt, wird zurückerstattet), 'verein' (Vereinskonto), 'schule' (Rechnung, Schule zahlt direkt)
+//   reimbursed_at bedeutet «erledigt»: bei privat = zurückerstattet, bei schule = von der Schule bezahlt
+addColumn('transactions', 'paid_by', 'TEXT');
+db.exec(`UPDATE transactions SET paid_by = CASE WHEN reimburse = 1 THEN 'privat' ELSE 'verein' END
+         WHERE paid_by IS NULL AND kind = 'ausgabe'`);
+addColumn('events', 'closed_at', 'TEXT');
+addColumn('events', 'closed_by', 'INTEGER REFERENCES users(id)');
+// Freigabe der Abrechnung: Präsidium (Präsidentin/Vize) und Quästor
+addColumn('events', 'approved_praes_by', 'INTEGER REFERENCES users(id)');
+addColumn('events', 'approved_praes_at', 'TEXT');
+addColumn('events', 'approved_quaestor_by', 'INTEGER REFERENCES users(id)');
+addColumn('events', 'approved_quaestor_at', 'TEXT');
+
+// v5: Dateiablage pro Event (Flyer, Präsentationen, Fotos …)
+db.exec(`
+CREATE TABLE IF NOT EXISTS event_files (
+  id            INTEGER PRIMARY KEY,
+  event_id      INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  filename      TEXT NOT NULL,
+  original_name TEXT NOT NULL,
+  size_bytes    INTEGER NOT NULL,
+  uploaded_by   INTEGER REFERENCES users(id),
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- v6: Passwort-Speicher für gemeinsame Konten (Instagram usw.). Passwörter sind verschlüsselt (AES-256-GCM).
+CREATE TABLE IF NOT EXISTS vault_entries (
+  id          INTEGER PRIMARY KEY,
+  service     TEXT NOT NULL,
+  url         TEXT,
+  username    TEXT,
+  secret_enc  TEXT NOT NULL,
+  note_enc    TEXT,
+  updated_by  INTEGER REFERENCES users(id),
+  updated_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS vault_log (
+  id        INTEGER PRIMARY KEY,
+  entry_id  INTEGER,
+  service   TEXT,
+  user_id   INTEGER REFERENCES users(id),
+  action    TEXT NOT NULL,
+  at        TEXT NOT NULL DEFAULT (datetime('now'))
+);
+`);
+db.exec(`
+CREATE TABLE IF NOT EXISTS event_settlements (
+  event_id     INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  user_id      INTEGER NOT NULL REFERENCES users(id),
+  amount_cents INTEGER NOT NULL,
+  paid_out_at  TEXT,
+  paid_out_by  INTEGER REFERENCES users(id),
+  confirmed_at TEXT,
+  PRIMARY KEY (event_id, user_id)
+);
+`);
+
 function getSetting(key, fallback = null) {
   const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
   return row ? row.value : fallback;

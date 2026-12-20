@@ -7,8 +7,9 @@ const { financeSummary } = require('../finance-summary');
 const { canFinance: isFinance, isAdmin } = require('../permissions');
 const { budgetStats } = require('../budgets');
 const { sourceInfo } = require('../fees');
+const { pendingSettlements } = require('../settlement');
 const {
-  flash, str, parseAmount, isIsoDate, today, removeFile, toCsv, centsToInput, fmtDate, STATUS_LABELS,
+  flash, str, parseAmount, isIsoDate, today, removeFile, toCsv, centsToInput, fmtDate, STATUS_LABELS, PAID_BY,
 } = require('../helpers');
 
 const router = express.Router();
@@ -79,6 +80,7 @@ router.get('/', (req, res) => {
     .all(...(filters.jahr ? [filters.jahr] : []));
   res.render('finance/index', {
     title: 'Finanzen', summary: financeSummary(), transactions, years, filters, byCategory, budgets: budgetStats(),
+    settlementsPending: pendingSettlements(),
   });
 });
 
@@ -86,11 +88,11 @@ router.get('/export.csv', (req, res) => {
   const { sql, params } = listFilters(req.query);
   const rows = db.prepare(`${LIST_SQL} ${sql} ORDER BY t.date, t.id`).all(...params);
   const csv = toCsv(
-    ['Datum', 'Art', 'Betrag CHF', 'Beschreibung', 'Kategorie', 'Event', 'Budget', 'Status', 'Eingereicht von', 'Rückerstattung', 'Erstattet am'],
+    ['Datum', 'Art', 'Betrag CHF', 'Beschreibung', 'Kategorie', 'Event', 'Budget', 'Status', 'Eingereicht von', 'Bezahlt durch', 'Erledigt am'],
     rows.map((t) => [
       fmtDate(t.date), t.kind === 'einnahme' ? 'Einnahme' : 'Ausgabe', centsToInput(t.amount_cents), t.description,
       t.category || '', t.event_name || '', t.budget_title || '', STATUS_LABELS[t.status], t.submitter || '',
-      t.reimburse ? 'ja' : 'nein', t.reimbursed_at ? t.reimbursed_at.slice(0, 10) : '',
+      t.paid_by ? PAID_BY[t.paid_by] : '', t.reimbursed_at ? t.reimbursed_at.slice(0, 10) : '',
     ])
   );
   res.set('Content-Type', 'text/csv; charset=utf-8');
@@ -112,7 +114,7 @@ router.get('/neu', (req, res) => {
       budget_id: budget ? budget.id : null,
       category: fin && req.query.art === 'einnahme' && budget ? 'Budget Schule' : '',
       description: fin && req.query.art === 'einnahme' && budget ? `Zahlung Schule: ${budget.title}` : '',
-      reimburse: 0,
+      paid_by: fin ? 'verein' : 'privat',
       status: 'genehmigt',
       submitted_by: req.user.id,
     },
@@ -132,13 +134,24 @@ function readForm(req, existing) {
     category: str(req.body.category, 100),
     event_id: Number(req.body.event_id) || null,
     budget_id: Number(req.body.budget_id) || null,
-    reimburse: req.body.reimburse === '1' ? 1 : 0,
+    // Wer hat bezahlt? privat (Rückerstattung), verein (Vereinskonto), schule (Rechnung direkt an die Schule)
+    paid_by: PAID_BY[req.body.paid_by] ? req.body.paid_by : existing && existing.paid_by ? existing.paid_by : 'privat',
     // Nur Quästor/Admin dürfen Status und «eingereicht von» setzen
     status: fin && STATUS_LABELS[req.body.status] ? req.body.status : existing ? existing.status : 'offen',
     submitted_by: fin && Number(req.body.submitted_by) ? Number(req.body.submitted_by) : existing ? existing.submitted_by : req.user.id,
   };
   if (existing && !fin) t.kind = existing.kind;
+  if (t.kind === 'einnahme') t.paid_by = null;
+  t.reimburse = t.paid_by === 'privat' ? 1 : 0;
   let error = req.uploadError || null;
+  // Abgeschlossenes Event: keine neuen privaten Auslagen mehr, sonst stimmt die Abrechnung nicht
+  if (!error && t.event_id && t.paid_by === 'privat' && t.status !== 'abgelehnt') {
+    const ev = db.prepare('SELECT name, closed_at FROM events WHERE id = ?').get(t.event_id);
+    const unchanged = existing && existing.event_id === t.event_id && existing.paid_by === 'privat' && existing.amount_cents === t.amount_cents;
+    if (ev && ev.closed_at && !unchanged) {
+      error = `Das Event «${ev.name}» ist bereits abgeschlossen und abgerechnet. Die Präsidentin oder der Admin muss es zuerst wieder öffnen.`;
+    }
+  }
   if (!error && !t.amount_cents) error = 'Bitte gib einen gültigen Betrag ein (z.B. 42.50).';
   if (!error && !isIsoDate(t.date)) error = 'Bitte gib ein gültiges Datum ein.';
   if (!error && !t.description) error = 'Bitte beschreibe, wofür das Geld war.';
@@ -175,13 +188,13 @@ router.post('/neu', withUpload('receipt'), (req, res) => {
   const info = db
     .prepare(
       `INSERT INTO transactions (kind, amount_cents, date, description, category, event_id, budget_id, receipt_file, receipt_name,
-                                 status, reimburse, submitted_by, reviewed_by, reviewed_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${reviewed ? "datetime('now')" : 'NULL'})`
+                                 status, reimburse, paid_by, submitted_by, reviewed_by, reviewed_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${reviewed ? "datetime('now')" : 'NULL'})`
     )
     .run(
       t.kind, t.amount_cents, t.date, t.description, t.category || null, t.event_id, t.budget_id,
       req.file ? req.file.filename : null, req.file ? req.file.originalname.slice(0, 200) : null,
-      t.status, t.kind === 'ausgabe' ? t.reimburse : 0, t.submitted_by, reviewed ? req.user.id : null
+      t.status, t.reimburse, t.paid_by, t.submitted_by, reviewed ? req.user.id : null
     );
   flash(req, 'success', t.status === 'offen' ? 'Quittung eingereicht. Sie wird vom Quästor geprüft.' : 'Buchung erfasst.');
   res.redirect(`/finanzen/${info.lastInsertRowid}`);
@@ -226,12 +239,13 @@ router.post('/:id/bearbeiten', withUpload('receipt'), (req, res) => {
   const statusChanged = t.status !== existing.status;
   db.prepare(
     `UPDATE transactions SET kind = ?, amount_cents = ?, date = ?, description = ?, category = ?, event_id = ?, budget_id = ?,
-       reimburse = ?, receipt_file = ?, receipt_name = ?, status = ?, submitted_by = ?
+       reimburse = ?, paid_by = ?, receipt_file = ?, receipt_name = ?, status = ?, submitted_by = ?
        ${statusChanged ? `, reviewed_by = ?, reviewed_at = ${t.status === 'offen' ? 'NULL' : "datetime('now')"}` : ''}
+       ${t.paid_by !== existing.paid_by ? ', reimbursed_at = NULL' : ''}
      WHERE id = ?`
   ).run(
     t.kind, t.amount_cents, t.date, t.description, t.category || null, t.event_id, t.budget_id,
-    t.kind === 'ausgabe' ? t.reimburse : 0,
+    t.reimburse, t.paid_by,
     req.file ? req.file.filename : existing.receipt_file,
     req.file ? req.file.originalname.slice(0, 200) : existing.receipt_name,
     t.status, t.submitted_by,
@@ -274,7 +288,8 @@ router.post('/:id/erstattet', (req, res) => {
   if (!t) return;
   const undo = req.body.undo === '1';
   db.prepare(`UPDATE transactions SET reimbursed_at = ${undo ? 'NULL' : "datetime('now')"} WHERE id = ?`).run(t.id);
-  flash(req, 'success', undo ? 'Rückerstattung zurückgesetzt.' : 'Als zurückerstattet markiert.');
+  const what = t.paid_by === 'schule' ? 'von der Schule bezahlt' : 'zurückerstattet';
+  flash(req, 'success', undo ? `«${what}» zurückgesetzt.` : `Als ${what} markiert.`);
   res.redirect(`/finanzen/${t.id}`);
 });
 

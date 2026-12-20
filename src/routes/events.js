@@ -1,8 +1,12 @@
 'use strict';
 const express = require('express');
-const { db, tx } = require('../db');
-const { forbidden } = require('../middleware');
-const { flash, str, isIsoDate, today, toCsv, fmtDate, fmtDateTime, fmtCHF, parseAmount, centsToInput } = require('../helpers');
+const path = require('node:path');
+const { db, tx, UPLOAD_DIR } = require('../db');
+const { forbidden, withUploads } = require('../middleware');
+const S = require('../settlement');
+const {
+  flash, str, isIsoDate, today, toCsv, fmtDate, fmtDateTime, fmtCHF, parseAmount, centsToInput, removeFile,
+} = require('../helpers');
 const { syncEventFees } = require('../fees');
 const { budgetStats } = require('../budgets');
 
@@ -10,7 +14,16 @@ const router = express.Router();
 
 function loadEvent(req, res) {
   const e = db
-    .prepare('SELECT e.*, u.display_name AS creator FROM events e LEFT JOIN users u ON u.id = e.created_by WHERE e.id = ?')
+    .prepare(
+      `SELECT e.*, u.display_name AS creator, c.display_name AS closed_by_name,
+              ap.display_name AS approved_praes_name, aq.display_name AS approved_quaestor_name
+       FROM events e
+       LEFT JOIN users u ON u.id = e.created_by
+       LEFT JOIN users c ON c.id = e.closed_by
+       LEFT JOIN users ap ON ap.id = e.approved_praes_by
+       LEFT JOIN users aq ON aq.id = e.approved_quaestor_by
+       WHERE e.id = ?`
+    )
     .get(Number(req.params.id));
   if (!e) res.status(404).render('error', { title: 'Nicht gefunden', message: 'Event nicht gefunden.' });
   return e;
@@ -95,7 +108,159 @@ router.get('/:id', (req, res) => {
     paidCount: guests.filter((g) => g.paid_at).length,
     paidSum: guests.reduce((s, g) => s + (g.paid_at ? g.paid_cents : 0), 0),
     canManage: canManage(req.user, e),
+    files: db
+      .prepare(
+        `SELECT f.*, u.display_name AS uploader FROM event_files f LEFT JOIN users u ON u.id = f.uploaded_by
+         WHERE f.event_id = ? ORDER BY f.created_at DESC, f.id DESC`
+      )
+      .all(e.id),
+    // Abrechnung
+    preview: e.closed_at ? [] : S.previewSettlement(e.id),
+    openReceipts: S.openReceiptsCount(e.id),
+    settlements: e.closed_at ? S.settlementRows(e.id) : [],
+    approval: S.approvalState(e),
+    canClose: S.canCloseEvent(req.user),
+    canApprovePraes: S.canApprovePraesidium(req.user),
+    canApproveQuaestor: S.canApproveQuaestor(req.user),
   });
+});
+
+// ---------- Abschluss und Abrechnung ----------
+router.post('/:id/abschliessen', (req, res) => {
+  const e = loadEvent(req, res);
+  if (!e) return;
+  if (!S.canCloseEvent(req.user)) return forbidden(res);
+  if (e.closed_at) return res.redirect(`/events/${e.id}#abrechnung`);
+  const open = S.openReceiptsCount(e.id);
+  if (open) {
+    flash(req, 'error', `Es gibt noch ${open} ungeprüfte Quittung(en) zu diesem Event. Der Quästor muss sie zuerst genehmigen oder ablehnen.`);
+    return res.redirect(`/events/${e.id}#abrechnung`);
+  }
+  S.closeEvent(e.id, req.user.id);
+  flash(req, 'success', 'Event abgeschlossen. Jetzt müssen Präsidium und Quästor die Abrechnung freigeben.');
+  res.redirect(`/events/${e.id}#abrechnung`);
+});
+
+router.post('/:id/oeffnen', (req, res) => {
+  const e = loadEvent(req, res);
+  if (!e) return;
+  if (!S.canCloseEvent(req.user)) return forbidden(res);
+  if (S.settlementRows(e.id).some((s) => s.paid_out_at)) {
+    flash(req, 'error', 'Es wurde bereits Geld überwiesen. Setze zuerst die Überweisungen zurück, bevor du das Event wieder öffnest.');
+    return res.redirect(`/events/${e.id}#abrechnung`);
+  }
+  S.reopenEvent(e.id);
+  flash(req, 'success', 'Event wieder geöffnet. Die Abrechnung und die Freigaben wurden zurückgesetzt.');
+  res.redirect(`/events/${e.id}#abrechnung`);
+});
+
+router.post('/:id/freigeben', (req, res) => {
+  const e = loadEvent(req, res);
+  if (!e) return;
+  if (!e.closed_at) return res.redirect(`/events/${e.id}`);
+  const role = req.body.rolle === 'quaestor' ? 'quaestor' : 'praes';
+  const allowed = role === 'quaestor' ? S.canApproveQuaestor(req.user) : S.canApprovePraesidium(req.user);
+  if (!allowed) return forbidden(res);
+  // Vier-Augen-Prinzip: dieselbe Person darf nicht beide Freigaben geben
+  const other = role === 'quaestor' ? e.approved_praes_by : e.approved_quaestor_by;
+  if (other === req.user.id) {
+    flash(req, 'error', 'Du hast die andere Freigabe schon gegeben. Die zweite Freigabe muss eine andere Person machen.');
+    return res.redirect(`/events/${e.id}#abrechnung`);
+  }
+  const undo = req.body.undo === '1';
+  // Freigabe zurückziehen geht nur, solange noch nichts überwiesen wurde
+  if (undo && S.settlementRows(e.id).some((s) => s.paid_out_at)) {
+    flash(req, 'error', 'Es wurde bereits Geld überwiesen; die Freigabe kann nicht mehr zurückgezogen werden.');
+    return res.redirect(`/events/${e.id}#abrechnung`);
+  }
+  db.prepare(
+    `UPDATE events SET approved_${role}_by = ?, approved_${role}_at = ${undo ? 'NULL' : "datetime('now')"} WHERE id = ?`
+  ).run(undo ? null : req.user.id, e.id);
+  flash(req, 'success', undo ? 'Freigabe zurückgezogen.' : `Freigabe ${role === 'quaestor' ? 'durch den Quästor' : 'durch das Präsidium'} erteilt.`);
+  res.redirect(`/events/${e.id}#abrechnung`);
+});
+
+function loadSettlement(req, res, e) {
+  const s = db.prepare('SELECT * FROM event_settlements WHERE event_id = ? AND user_id = ?').get(e.id, Number(req.params.uid));
+  if (!s) res.status(404).render('error', { title: 'Nicht gefunden', message: 'Abrechnung nicht gefunden.' });
+  return s;
+}
+
+router.post('/:id/abrechnung/:uid/ueberwiesen', (req, res) => {
+  const e = loadEvent(req, res);
+  if (!e) return;
+  if (!S.canFinance(req.user)) return forbidden(res);
+  const s = loadSettlement(req, res, e);
+  if (!s) return;
+  if (req.body.undo === '1') {
+    if (s.confirmed_at) {
+      flash(req, 'error', 'Der Erhalt wurde schon bestätigt; die Überweisung kann nicht mehr zurückgesetzt werden.');
+    } else {
+      S.undoPaidOut(e.id, s.user_id);
+      flash(req, 'success', 'Überweisung zurückgesetzt.');
+    }
+    return res.redirect(`/events/${e.id}#abrechnung`);
+  }
+  if (!S.approvalState(e).complete) {
+    flash(req, 'error', 'Die Abrechnung muss zuerst vom Präsidium und vom Quästor freigegeben werden.');
+    return res.redirect(`/events/${e.id}#abrechnung`);
+  }
+  S.markPaidOut(e.id, s.user_id, req.user.id);
+  flash(req, 'success', 'Als überwiesen markiert. Die Person kann den Erhalt jetzt bestätigen.');
+  res.redirect(`/events/${e.id}#abrechnung`);
+});
+
+router.post('/:id/abrechnung/:uid/bestaetigen', (req, res) => {
+  const e = loadEvent(req, res);
+  if (!e) return;
+  const s = loadSettlement(req, res, e);
+  if (!s) return;
+  if (s.user_id !== req.user.id) return forbidden(res); // nur die Person selbst
+  if (!s.paid_out_at) {
+    flash(req, 'error', 'Der Betrag wurde noch nicht als überwiesen markiert.');
+    return res.redirect(req.body.back === 'start' ? '/' : `/events/${e.id}#abrechnung`);
+  }
+  db.prepare("UPDATE event_settlements SET confirmed_at = datetime('now') WHERE event_id = ? AND user_id = ?").run(e.id, s.user_id);
+  flash(req, 'success', 'Danke! Du hast den Erhalt bestätigt.');
+  res.redirect(req.body.back === 'start' ? '/' : `/events/${e.id}#abrechnung`);
+});
+
+// ---------- Dateiablage ----------
+router.post('/:id/dateien', withUploads('files'), (req, res) => {
+  const e = loadEvent(req, res);
+  if (!e) { (req.files || []).forEach((f) => removeFile(f.path)); return; }
+  if (req.uploadError || !(req.files || []).length) {
+    flash(req, 'error', req.uploadError || 'Bitte wähle mindestens eine Datei aus.');
+    return res.redirect(`/events/${e.id}#dateien`);
+  }
+  const insert = db.prepare('INSERT INTO event_files (event_id, filename, original_name, size_bytes, uploaded_by) VALUES (?, ?, ?, ?, ?)');
+  tx(() => req.files.forEach((f) => insert.run(e.id, f.filename, f.originalname.slice(0, 200), f.size, req.user.id)));
+  flash(req, 'success', req.files.length === 1 ? `«${req.files[0].originalname}» hochgeladen.` : `${req.files.length} Dateien hochgeladen.`);
+  res.redirect(`/events/${e.id}#dateien`);
+});
+
+// Herunterladen unter dem ursprünglichen Dateinamen
+router.get('/:id/dateien/:fid', (req, res) => {
+  const f = db.prepare('SELECT * FROM event_files WHERE id = ? AND event_id = ?').get(Number(req.params.fid), Number(req.params.id));
+  if (!f) return res.status(404).render('error', { title: 'Nicht gefunden', message: 'Datei nicht gefunden.' });
+  const inline = /\.(pdf|jpe?g|png|webp|gif)$/i.test(f.filename);
+  if (inline) {
+    res.set('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(f.original_name)}`);
+    return res.sendFile(path.join(UPLOAD_DIR, f.filename));
+  }
+  res.download(path.join(UPLOAD_DIR, f.filename), f.original_name);
+});
+
+router.post('/:id/dateien/:fid/loeschen', (req, res) => {
+  const e = loadEvent(req, res);
+  if (!e) return;
+  const f = db.prepare('SELECT * FROM event_files WHERE id = ? AND event_id = ?').get(Number(req.params.fid), e.id);
+  if (!f) return res.redirect(`/events/${e.id}#dateien`);
+  if (!(canManage(req.user, e) || f.uploaded_by === req.user.id)) return forbidden(res);
+  db.prepare('DELETE FROM event_files WHERE id = ?').run(f.id);
+  removeFile(path.join(UPLOAD_DIR, f.filename));
+  flash(req, 'success', `«${f.original_name}» gelöscht.`);
+  res.redirect(`/events/${e.id}#dateien`);
 });
 
 router.get('/:id/bearbeiten', (req, res) => {
@@ -126,10 +291,12 @@ router.post('/:id/loeschen', (req, res) => {
   const e = loadEvent(req, res);
   if (!e) return;
   if (!canManageAllEvents(req.user)) return forbidden(res);
+  const files = db.prepare('SELECT filename FROM event_files WHERE event_id = ?').all(e.id);
   tx(() => {
     db.prepare('DELETE FROM transactions WHERE source = ?').run(`eventfees:${e.id}`);
     db.prepare('DELETE FROM events WHERE id = ?').run(e.id);
   });
+  files.forEach((f) => removeFile(path.join(UPLOAD_DIR, f.filename)));
   flash(req, 'success', `Event «${e.name}» gelöscht.`);
   res.redirect('/events');
 });
