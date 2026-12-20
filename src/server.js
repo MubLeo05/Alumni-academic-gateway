@@ -26,17 +26,21 @@ function sessionSecret() {
 function ensureAdmin() {
   const count = db.prepare('SELECT COUNT(*) AS n FROM users').get().n;
   if (count > 0) return;
-  const username = process.env.ADMIN_USERNAME || 'admin';
+  const username = process.env.ADMIN_USERNAME || 'l.muttersbach';
+  // Mit ADMIN_PASSWORD gilt das Passwort direkt; sonst Zufallspasswort, das beim ersten Login geändert werden muss.
+  const fixedPassword = !!process.env.ADMIN_PASSWORD;
   const password = process.env.ADMIN_PASSWORD || randomPassword();
   db.prepare(
     `INSERT INTO users (username, display_name, password_hash, role, must_change_password)
-     VALUES (?, ?, ?, 'admin', 1)`
-  ).run(username, 'Administrator', bcrypt.hashSync(password, 12));
+     VALUES (?, ?, ?, 'admin', ?)`
+  ).run(username, 'Administrator', bcrypt.hashSync(password, 12), fixedPassword ? 0 : 1);
   console.log('\n========================================================');
   console.log(' Admin-Konto wurde erstellt');
   console.log(`   Benutzername: ${username}`);
-  if (!process.env.ADMIN_PASSWORD) console.log(`   Startpasswort: ${password}`);
-  console.log(' Beim ersten Login musst du ein eigenes Passwort setzen.');
+  if (!fixedPassword) {
+    console.log(`   Startpasswort: ${password}`);
+    console.log(' Beim ersten Login musst du ein eigenes Passwort setzen.');
+  }
   console.log('========================================================\n');
 }
 

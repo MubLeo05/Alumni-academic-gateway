@@ -30,15 +30,15 @@ npm start
 
 Danach im Browser <http://localhost:3000> öffnen.
 
-Beim **ersten Start** wird automatisch das Konto `admin` angelegt und das Startpasswort **in der Konsole** angezeigt.
-Beim ersten Login muss ein eigenes Passwort gesetzt werden. Danach unter **Admin → Benutzer** die Konten für die
+Beim **ersten Start** wird automatisch das Admin-Konto `l.muttersbach` angelegt. Ohne `ADMIN_PASSWORD` wird ein Startpasswort **in der Konsole** angezeigt,
+das beim ersten Login geändert werden muss. Mit `ADMIN_PASSWORD` gilt direkt dieses Passwort (es landet nur in der lokalen Datenbank, nie im Repository). Danach unter **Admin → Benutzer** die Konten für die
 Vorstandsmitglieder anlegen; das Startpasswort jedes neuen Kontos wird einmalig angezeigt und muss beim ersten Login geändert werden.
 
 ### Notfall: Admin-Passwort vergessen
 
 ```bash
 npm run user -- list
-npm run user -- reset-password admin
+npm run user -- reset-password l.muttersbach
 ```
 
 ## Daten & Sicherung
