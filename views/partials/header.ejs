@@ -7,6 +7,12 @@
   <link rel="stylesheet" href="/static/style.css?v=<%= assetVersion %>">
   <link rel="icon" type="image/png" href="/static/logo-128.png">
   <link rel="apple-touch-icon" href="/static/logo-512.png">
+  <%# Auf iPad/iPhone «Zum Home-Bildschirm» hinzufügen: öffnet sich dann wie eine eigene App %>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Alumni AG">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#ffffff">
   <script src="/static/app.js?v=<%= assetVersion %>" defer></script>
 </head>
 <body>
