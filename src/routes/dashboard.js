@@ -3,7 +3,7 @@ const express = require('express');
 const { db, getSetting } = require('../db');
 const { financeSummary } = require('../finance-summary');
 const { today } = require('../helpers');
-const { POSITIONS, positionsOf } = require('../permissions');
+const { POSITIONS, positionsOf, canApproveEventFees } = require('../permissions');
 const S = require('../settlement');
 
 const router = express.Router();
@@ -51,6 +51,14 @@ router.get('/', (req, res) => {
     activeUsers,
     board,
     mySettlements: S.settlementsForUser(req.user.id),
+    // Teilnahmebeiträge, die auf Genehmigung durch das Präsidium warten
+    pendingFees: canApproveEventFees(req.user)
+      ? db.prepare(
+        `SELECT t.id, t.amount_cents, e.id AS event_id, e.name AS event_name
+         FROM transactions t JOIN events e ON e.id = t.event_id
+         WHERE t.source LIKE 'eventfees:%' AND t.status = 'offen' ORDER BY e.date DESC`
+      ).all()
+      : [],
     // Abrechnungen, die auf meine Freigabe oder Überweisung warten
     todoSettlements: S.pendingSettlements().filter((s) =>
       // (wer die eine Freigabe schon gegeben hat, darf die andere nicht geben)

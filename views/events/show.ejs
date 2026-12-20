@@ -22,10 +22,25 @@
     <meter id="present-meter" min="0" max="<%= Math.max(guests.length, 1) %>" value="<%= present %>"></meter>
   </div>
   <% if (e.fee_cents) { %>
-  <div class="stat card">
+  <div class="stat card" id="beitraege">
     <span class="stat-label">Teilnahmebeiträge</span>
     <span class="stat-value pos" id="paid-sum"><%= fmtCHF(paidSum) %></span>
     <span class="stat-sub"><span id="paid-count"><%= paidCount %></span> von <%= guests.length %> Gästen haben bezahlt (je <%= fmtCHF(e.fee_cents) %>)</span>
+    <% if (feeTx) { %>
+      <% if (feeTx.status === 'genehmigt') { %>
+        <span class="badge badge-ok">gutgeschrieben</span>
+        <span class="muted small">genehmigt von <%= feeTx.reviewer || '–' %>, <%= fmtDateTime(feeTx.reviewed_at) %></span>
+      <% } else { %>
+        <span class="badge badge-warn">wartet auf Genehmigung (Präsidium)</span>
+        <% if (canApproveFees) { %>
+          <form method="post" action="/finanzen/<%= feeTx.id %>/pruefen">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input type="hidden" name="back" value="event">
+            <button class="btn btn-small btn-primary" name="action" value="genehmigen" type="submit">Genehmigen &amp; gutschreiben</button>
+          </form>
+        <% } %>
+      <% } %>
+    <% } %>
   </div>
   <% } %>
   <div class="stat card">

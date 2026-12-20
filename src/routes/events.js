@@ -7,7 +7,8 @@ const S = require('../settlement');
 const {
   flash, str, isIsoDate, today, toCsv, fmtDate, fmtDateTime, fmtCHF, parseAmount, centsToInput, removeFile,
 } = require('../helpers');
-const { syncEventFees } = require('../fees');
+const { syncEventFees, eventFeeTx } = require('../fees');
+const { canApproveEventFees } = require('../permissions');
 const { budgetStats } = require('../budgets');
 
 const router = express.Router();
@@ -108,6 +109,8 @@ router.get('/:id', (req, res) => {
     paidCount: guests.filter((g) => g.paid_at).length,
     paidSum: guests.reduce((s, g) => s + (g.paid_at ? g.paid_cents : 0), 0),
     canManage: canManage(req.user, e),
+    feeTx: eventFeeTx(e.id),
+    canApproveFees: canApproveEventFees(req.user),
     files: db
       .prepare(
         `SELECT f.*, u.display_name AS uploader FROM event_files f LEFT JOIN users u ON u.id = f.uploaded_by

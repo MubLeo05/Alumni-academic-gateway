@@ -15,6 +15,8 @@ Interne Website für den Vorstand des Alumni-Vereins. Jedes Vorstandsmitglied ha
 | **Passwort-Speicher** | Zugangsdaten für gemeinsame Konten (Instagram usw.), verschlüsselt gespeichert, nur nach erneuter Passworteingabe sichtbar, jedes Anzeigen wird protokolliert |
 | **Admin** | **Konto wechseln ohne Ab- und Anmelden** («Ansicht als …», nur lesen – so sieht der Admin die Seite genau wie ein Vorstandsmitglied), Benutzer anlegen, Ämter und Admin-Recht vergeben, Konten deaktivieren, Passwörter zurücksetzen, Vereinsname, Anfangsbestand und Kategorien einstellen, alles bearbeiten und löschen |
 
+**Teilnahmebeiträge** werden erst dem Konto gutgeschrieben, wenn die Präsidentin oder der Vize-Präsident sie genehmigt (ändert sich der Betrag, braucht es eine neue Genehmigung).
+
 Bezahlte Mitglieder- und Teilnahmebeiträge erscheinen automatisch als **eine Sammelbuchung** pro Beitragsperiode bzw. pro Event
 in den Finanzen. Deren Betrag wird aus den abgehakten Zahlungen berechnet und ändert sich mit.
 
@@ -41,7 +43,7 @@ Ein Konto kann mehrere Ämter haben; jedes Amt kann aber nur von einem aktiven K
 | Amt | darf zusätzlich |
 |---|---|
 | **Präsidentin** | Events abschliessen (Abrechnung starten) |
-| **Präsidentin**, **Vize-Präsident** | Quittungen genehmigen/ablehnen (nie die eigenen), alle Abstimmungen schliessen und wieder öffnen, Event-Abrechnungen freigeben (Präsidium) |
+| **Präsidentin**, **Vize-Präsident** | Teilnahmebeiträge genehmigen (gutschreiben), Quittungen genehmigen/ablehnen (nie die eigenen), alle Abstimmungen schliessen und wieder öffnen, Event-Abrechnungen freigeben (Präsidium) |
 | **Eventverantwortlicher** | alle Events bearbeiten und löschen |
 | **Quästor** | Quittungen genehmigen/ablehnen (nie die eigenen), Buchungen bearbeiten, Budgets erfassen, Rückerstattungen markieren, Mitgliederbeiträge erfassen |
 | **Mitgliederverantwortlicher** | Mitgliederliste und Mitgliederbeiträge führen |

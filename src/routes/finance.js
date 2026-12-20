@@ -4,12 +4,16 @@ const path = require('node:path');
 const { db, getSetting, UPLOAD_DIR } = require('../db');
 const { withUpload, forbidden } = require('../middleware');
 const { financeSummary } = require('../finance-summary');
-const { canFinance: isFinance, isAdmin, canApproveReceipt, canReviewReceipts } = require('../permissions');
+const {
+  canFinance: isFinance, isAdmin, canApproveReceipt, canReviewReceipts, canApproveEventFees,
+} = require('../permissions');
+
+const isEventFees = (t) => /^eventfees:\d+$/.test(t.source || '');
 const { budgetStats } = require('../budgets');
 const { sourceInfo } = require('../fees');
 const { pendingSettlements } = require('../settlement');
 const {
-  flash, str, parseAmount, isIsoDate, today, removeFile, toCsv, centsToInput, fmtDate, STATUS_LABELS, PAID_BY,
+  flash, str, parseAmount, isIsoDate, today, removeFile, toCsv, centsToInput, fmtDate, fmtCHF, STATUS_LABELS, PAID_BY,
 } = require('../helpers');
 
 const router = express.Router();
@@ -234,6 +238,7 @@ router.get('/:id', (req, res) => {
     title: t.description, t, source: sourceInfo(t.source),
     canEdit: canEdit(req.user, t), canDelete: canDelete(req.user, t),
     canReview: !t.source && canApproveReceipt(req.user, t),
+    canApproveFees: isEventFees(t) && canApproveEventFees(req.user),
     isOwnReceipt: !isAdmin(req.user) && canReviewReceipts(req.user) && !canApproveReceipt(req.user, t),
   });
 });
@@ -280,6 +285,21 @@ router.post('/:id/bearbeiten', withUpload('receipt'), (req, res) => {
 router.post('/:id/pruefen', (req, res) => {
   const t = loadTx(req, res);
   if (!t) return;
+  const back = req.body.back === 'start' ? '/'
+    : req.body.back === 'event' && t.event_id ? `/events/${t.event_id}#beitraege` : `/finanzen/${t.id}`;
+  if (isEventFees(t)) {
+    // Teilnahmebeiträge: nur Präsidentin/Vize (oder Admin) schreiben sie dem Konto gut
+    if (!canApproveEventFees(req.user)) return forbidden(res);
+    const st = { genehmigen: 'genehmigt', zuruecksetzen: 'offen' }[req.body.action];
+    if (!st) return res.redirect(back);
+    db.prepare(
+      `UPDATE transactions SET status = ?, reviewed_by = ?, reviewed_at = ${st === 'offen' ? 'NULL' : "datetime('now')"} WHERE id = ?`
+    ).run(st, st === 'offen' ? null : req.user.id, t.id);
+    flash(req, 'success', st === 'genehmigt'
+      ? `Teilnahmebeiträge (${fmtCHF(t.amount_cents)}) genehmigt und dem Konto gutgeschrieben.`
+      : 'Gutschrift der Teilnahmebeiträge zurückgenommen.');
+    return res.redirect(back);
+  }
   if (t.source) return forbidden(res);
   if (!canApproveReceipt(req.user, t)) {
     if (canReviewReceipts(req.user)) {

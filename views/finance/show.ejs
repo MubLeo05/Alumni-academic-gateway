@@ -10,7 +10,19 @@
 
 <% if (source) { %>
   <div class="flash flash-info">Diese Buchung wird automatisch aus den erfassten Zahlungen berechnet.
-    Um sie zu ändern, passe die Zahlungen an: <a href="<%= source.href %>"><%= source.label %></a>.</div>
+    Um sie zu ändern, passe die Zahlungen an: <a href="<%= source.href %>"><%= source.label %></a>.
+    <% if (/^eventfees:/.test(t.source)) { %><br>Teilnahmebeiträge werden erst dem Konto gutgeschrieben, wenn die Präsidentin oder der Vize-Präsident sie genehmigt. Ändert sich der Betrag, braucht es eine neue Genehmigung.<% } %></div>
+  <% if (canApproveFees) { %>
+    <form method="post" action="/finanzen/<%= t.id %>/pruefen" class="card actions">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <% if (t.status === 'genehmigt') { %>
+        <span class="muted">Gutgeschrieben<%= t.reviewer ? ' von ' + t.reviewer : '' %>, <%= fmtDateTime(t.reviewed_at) %>.</span>
+        <button class="btn btn-outline btn-small" name="action" value="zuruecksetzen" type="submit">Gutschrift zurücknehmen</button>
+      <% } else { %>
+        <button class="btn btn-primary" name="action" value="genehmigen" type="submit">Teilnahmebeiträge genehmigen (<%= fmtCHF(t.amount_cents) %>)</button>
+      <% } %>
+    </form>
+  <% } %>
 <% } %>
 <div class="grid-2">
   <section class="card">

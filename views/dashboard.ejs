@@ -54,10 +54,22 @@
 </section>
 <% } %>
 
-<% if (todoSettlements.length) { %>
+<% if (todoSettlements.length || pendingFees.length) { %>
 <section class="card highlight-card">
   <p class="eyebrow">Für dich zu erledigen</p>
   <ul class="list">
+    <% pendingFees.forEach(function (f) { %>
+      <li>
+        <a href="/events/<%= f.event_id %>#beitraege">Teilnahmebeiträge «<%= f.event_name %>»</a>
+        <span class="muted small"><%= fmtCHF(f.amount_cents) %></span>
+        <span class="badge badge-warn">Genehmigung nötig</span>
+        <form method="post" action="/finanzen/<%= f.id %>/pruefen" class="inline">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="hidden" name="back" value="start">
+          <button class="btn btn-small btn-primary" name="action" value="genehmigen" type="submit">Genehmigen &amp; gutschreiben</button>
+        </form>
+      </li>
+    <% }) %>
     <% todoSettlements.forEach(function (s) { %>
       <li>
         <a href="/events/<%= s.id %>#abrechnung">Abrechnung «<%= s.name %>»</a>

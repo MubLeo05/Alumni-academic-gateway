@@ -4,32 +4,50 @@
 const { db } = require('./db');
 const { today } = require('./helpers');
 
-function upsertSourceTx(source, { amount, date, description, category, eventId }) {
-  const existing = db.prepare('SELECT id FROM transactions WHERE source = ?').get(source);
+/**
+ * needsApproval: Die Buchung entsteht als «offen» und zählt erst nach einer Genehmigung im Kontostand.
+ * Ändert sich der Betrag später (weitere Gäste bezahlen), muss sie erneut genehmigt werden.
+ */
+function upsertSourceTx(source, { amount, date, description, category, eventId, needsApproval = false }) {
+  const existing = db.prepare('SELECT id, amount_cents FROM transactions WHERE source = ?').get(source);
   if (amount <= 0) {
     if (existing) db.prepare('DELETE FROM transactions WHERE id = ?').run(existing.id);
     return;
   }
   if (existing) {
+    const reopen = needsApproval && existing.amount_cents !== amount;
     db.prepare(
-      'UPDATE transactions SET amount_cents = ?, date = ?, description = ?, category = ?, event_id = ? WHERE id = ?'
+      `UPDATE transactions SET amount_cents = ?, date = ?, description = ?, category = ?, event_id = ?
+         ${reopen ? ", status = 'offen', reviewed_by = NULL, reviewed_at = NULL, review_comment = NULL" : ''}
+       WHERE id = ?`
     ).run(amount, date, description, category, eventId || null, existing.id);
   } else {
     db.prepare(
       `INSERT INTO transactions (kind, amount_cents, date, description, category, event_id, status, source, reviewed_at)
-       VALUES ('einnahme', ?, ?, ?, ?, ?, 'genehmigt', ?, datetime('now'))`
-    ).run(amount, date, description, category, eventId || null, source);
+       VALUES ('einnahme', ?, ?, ?, ?, ?, ?, ?, ${needsApproval ? 'NULL' : "datetime('now')"})`
+    ).run(amount, date, description, category, eventId || null, needsApproval ? 'offen' : 'genehmigt', source);
   }
 }
 
-/** Teilnahmebeiträge eines Events neu berechnen. */
+/** Teilnahmebeiträge eines Events neu berechnen. Werden erst nach Genehmigung durch das Präsidium gutgeschrieben. */
 function syncEventFees(eventId) {
   const e = db.prepare('SELECT id, name, date FROM events WHERE id = ?').get(eventId);
   if (!e) return;
   const total = db.prepare('SELECT COALESCE(SUM(paid_cents), 0) AS t FROM guests WHERE event_id = ? AND paid_at IS NOT NULL').get(e.id).t;
   upsertSourceTx(`eventfees:${e.id}`, {
     amount: total, date: e.date, description: `Teilnahmebeiträge ${e.name}`, category: 'Teilnahmebeiträge', eventId: e.id,
+    needsApproval: true,
   });
+}
+
+/** Sammelbuchung der Teilnahmebeiträge eines Events (oder null). */
+function eventFeeTx(eventId) {
+  return db
+    .prepare(
+      `SELECT t.id, t.amount_cents, t.status, t.reviewed_at, u.display_name AS reviewer
+       FROM transactions t LEFT JOIN users u ON u.id = t.reviewed_by WHERE t.source = ?`
+    )
+    .get(`eventfees:${eventId}`) || null;
 }
 
 /** Mitgliederbeiträge einer Beitragsperiode neu berechnen. */
@@ -71,4 +89,4 @@ function semesterSuggestions() {
     : [`HS ${y - 1}`, now, `HS ${y}`, `FS ${y + 1}`];
 }
 
-module.exports = { syncEventFees, syncMemberFees, sourceInfo, currentSemester, semesterSuggestions };
+module.exports = { syncEventFees, eventFeeTx, syncMemberFees, sourceInfo, currentSemester, semesterSuggestions };

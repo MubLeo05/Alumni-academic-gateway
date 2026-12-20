@@ -51,8 +51,11 @@ function canApproveReceipt(u, t) {
   return canReviewReceipts(u) && t.submitted_by !== u.id && (t.created_by == null || t.created_by !== u.id);
 }
 
+/** Teilnahmebeiträge eines Events gutschreiben: Präsidentin oder Vize-Präsident (und Admin). */
+const canApproveEventFees = (u) => isAdmin(u) || hasPosition(u, 'praesidentin', 'vizepraesident');
+
 module.exports = {
   POSITIONS, positionsOf, positionsValue, hasPosition,
   isAdmin, canFinance, canManageAllEvents, canManageAllPolls, canManageMembers,
-  canReviewReceipts, canApproveReceipt,
+  canReviewReceipts, canApproveReceipt, canApproveEventFees,
 };

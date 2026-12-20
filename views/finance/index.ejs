@@ -30,6 +30,7 @@
     <span class="stat-label">In Prüfung</span>
     <span class="stat-value"><%= summary.pendingCount %></span>
     <span class="stat-sub"><%= fmtCHF(summary.pending) %> · Rückerstattung offen: <%= fmtCHF(summary.toReimburse) %></span>
+    <% if (summary.feesPendingCount) { %><span class="badge badge-warn"><%= fmtCHF(summary.feesPending) %> Teilnahmebeiträge warten auf Präsidium</span><% } %>
   </div>
   <div class="stat card">
     <span class="stat-label">Rechnungen über die Schule</span>
