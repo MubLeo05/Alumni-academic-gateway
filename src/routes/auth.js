@@ -72,6 +72,38 @@ router.post('/logout', (req, res) => {
   });
 });
 
+// ---------- «Ansicht als …» (nur Admin) ----------
+router.post('/ansicht', (req, res) => {
+  const admin = req.impersonator || req.user;
+  if (!admin || admin.role !== 'admin') return res.redirect('/');
+  const targetId = Number(req.body.user_id);
+  if (!targetId || targetId === admin.id) {
+    // Zurück zum eigenen Konto
+    req.session.userId = admin.id;
+    delete req.session.impersonatorId;
+    return res.redirect('/');
+  }
+  const target = db.prepare('SELECT id, display_name, active FROM users WHERE id = ?').get(targetId);
+  if (!target || !target.active) {
+    flash(req, 'error', 'Dieses Konto gibt es nicht oder es ist deaktiviert.');
+    return res.redirect('/');
+  }
+  req.session.impersonatorId = admin.id;
+  req.session.userId = target.id;
+  delete req.session.vaultUntil; // Passwort-Speicher beim Wechsel immer sperren
+  console.log(`[Ansicht] ${admin.username} sieht die Seite als «${target.display_name}» (${new Date().toISOString()})`);
+  flash(req, 'info', `Du siehst die Seite jetzt so wie ${target.display_name}. Ändern kannst du in diesem Modus nichts.`);
+  res.redirect('/');
+});
+
+router.post('/ansicht/beenden', (req, res) => {
+  if (req.impersonator) {
+    req.session.userId = req.impersonator.id;
+    delete req.session.impersonatorId;
+  }
+  res.redirect('/');
+});
+
 // ---------- Eigenes Konto ----------
 function requireUser(req, res, next) {
   if (!req.user) return res.redirect('/login');

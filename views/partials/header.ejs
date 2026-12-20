@@ -11,13 +11,49 @@
 </head>
 <body>
 <% if (currentUser) { %>
+<% if (impersonator) { %>
+<div class="impersonation-bar" role="status">
+  <div class="wrap impersonation-inner">
+    <span>👁 Ansicht als <strong><%= currentUser.display_name %></strong> – nur lesen</span>
+    <form method="post" action="/ansicht/beenden" class="inline">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn btn-small btn-primary" type="submit">Zurück zu <%= impersonator.display_name %></button>
+    </form>
+  </div>
+</div>
+<% } %>
 <header class="topbar">
   <div class="wrap topbar-inner">
     <a class="brand" href="/">
-      <img class="brand-logo" src="/static/logo-128.png" alt="" width="42" height="42">
+      <img class="brand-logo" src="/static/logo-128.png" alt="" width="46" height="46">
       <span class="brand-text">Alumni Academic Gateway</span>
     </a>
-    <nav class="nav" aria-label="Hauptnavigation">
+    <div class="userbox">
+      <% if (switchUsers.length) { %>
+        <form method="post" action="/ansicht" class="switch-form" title="Konto wechseln (Ansicht als …)">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <label class="sr-only" for="switch-user">Konto wechseln</label>
+          <select id="switch-user" name="user_id" data-autosubmit>
+            <% switchUsers.forEach(function (u) { %>
+              <option value="<%= u.id %>" <%= u.id === currentUser.id ? 'selected' : '' %>><%= u.id === (impersonator || currentUser).id ? '👤 ' : '👁 ' %><%= u.display_name %></option>
+            <% }) %>
+          </select>
+          <noscript><button class="btn btn-small" type="submit">Wechseln</button></noscript>
+        </form>
+      <% } %>
+      <a href="/konto" class="user-link" title="<%= positionsOf(currentUser).map(function (p) { return POSITIONS[p]; }).join(', ') || 'Mein Konto' %>">
+        <span class="avatar" aria-hidden="true"><%= currentUser.display_name.split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase() %></span>
+        <span class="user-name"><%= currentUser.display_name %></span>
+        <% if (isAdmin) { %><span class="role role-admin">Admin</span><% } %>
+      </a>
+      <form method="post" action="/logout" class="inline">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn-link" type="submit">Abmelden</button>
+      </form>
+    </div>
+  </div>
+  <div class="navbar">
+    <nav class="wrap nav" aria-label="Hauptnavigation">
       <a href="/" class="<%= path === '/' ? 'active' : '' %>">Übersicht</a>
       <a href="/abstimmungen" class="<%= originalUrl.startsWith('/abstimmungen') ? 'active' : '' %>">Abstimmungen</a>
       <a href="/finanzen" class="<%= originalUrl.startsWith('/finanzen') ? 'active' : '' %>">Finanzen</a>
@@ -28,17 +64,6 @@
         <a href="/admin/benutzer" class="<%= originalUrl.startsWith('/admin') ? 'active' : '' %>">Admin</a>
       <% } %>
     </nav>
-    <div class="userbox">
-      <a href="/konto" class="user-link" title="Mein Konto">
-        <%= currentUser.display_name %>
-        <% positionsOf(currentUser).forEach(function (p) { %><span class="role role-position"><%= POSITIONS[p] %></span><% }) %>
-        <% if (isAdmin) { %><span class="role role-admin">Admin</span><% } %>
-      </a>
-      <form method="post" action="/logout" class="inline">
-        <input type="hidden" name="_csrf" value="<%= csrf %>">
-        <button class="btn-link" type="submit">Abmelden</button>
-      </form>
-    </div>
   </div>
 </header>
 <% } %>

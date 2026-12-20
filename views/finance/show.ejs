@@ -60,9 +60,16 @@
     <% } %>
   </section>
 
-  <% if (isFinance && !source) { %>
+  <% if (isOwnReceipt && !source) { %>
   <section class="card">
     <h2>Prüfung</h2>
+    <p class="muted">Das ist deine eigene Quittung. Genehmigen oder ablehnen muss sie jemand anderes: Präsidentin, Vize-Präsident oder Quästor.</p>
+  </section>
+  <% } %>
+  <% if ((canReview || isFinance) && !source) { %>
+  <section class="card">
+    <h2><%= canReview ? 'Prüfung' : 'Zahlung' %></h2>
+    <% if (canReview) { %>
     <form method="post" action="/finanzen/<%= t.id %>/pruefen" class="stack">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <label>Kommentar <span class="muted small">(beim Ablehnen Pflicht)</span>
@@ -74,6 +81,7 @@
         <% if (t.status !== 'offen') { %><button class="btn" name="action" value="zuruecksetzen" type="submit">Auf «offen» zurücksetzen</button><% } %>
       </div>
     </form>
+    <% } %>
     <% var settledViaEvent = t.paid_by === 'privat' && t.event_id; %>
     <% if (t.status === 'genehmigt' && (t.paid_by === 'schule' || (t.paid_by === 'privat' && !settledViaEvent))) { %>
       <form method="post" action="/finanzen/<%= t.id %>/erstattet" class="top-gap">

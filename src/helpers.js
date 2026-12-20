@@ -94,8 +94,13 @@ const ASSET_VERSION = Date.now().toString(36);
 function locals(req, res, next) {
   res.locals.assetVersion = ASSET_VERSION;
   res.locals.currentUser = req.user;
+  // Meldungen erst beim tatsächlichen Anzeigen einer Seite verbrauchen (nicht bei Weiterleitungen)
   res.locals.flash = req.session.flash || [];
-  delete req.session.flash;
+  const render = res.render.bind(res);
+  res.render = (...args) => {
+    if (res.locals.flash === req.session.flash) delete req.session.flash;
+    return render(...args);
+  };
   res.locals.path = req.path;
   res.locals.originalUrl = req.originalUrl;
   Object.assign(res.locals, {

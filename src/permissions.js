@@ -37,7 +37,22 @@ const canManageAllPolls = (u) => isAdmin(u) || hasPosition(u, 'praesidentin', 'v
 /** Mitgliederverantwortlicher (und Quästor): Mitgliederliste und Mitgliederbeiträge führen */
 const canManageMembers = (u) => isAdmin(u) || hasPosition(u, 'mitglieder', 'quaestor');
 
+/** Darf jemand überhaupt Quittungen prüfen? Quästor, Präsidentin, Vize-Präsident (und Admin). */
+const canReviewReceipts = (u) => isAdmin(u) || hasPosition(u, 'quaestor', 'praesidentin', 'vizepraesident');
+
+/**
+ * Darf u diese Quittung (Ausgabe) genehmigen oder ablehnen?
+ * Niemand prüft seine eigene Quittung – ausser der Admin.
+ * Einnahmen sind keine Quittungen; die verbucht der Quästor selbst.
+ */
+function canApproveReceipt(u, t) {
+  if (isAdmin(u)) return true;
+  if (t.kind === 'einnahme') return canFinance(u);
+  return canReviewReceipts(u) && t.submitted_by !== u.id && (t.created_by == null || t.created_by !== u.id);
+}
+
 module.exports = {
   POSITIONS, positionsOf, positionsValue, hasPosition,
   isAdmin, canFinance, canManageAllEvents, canManageAllPolls, canManageMembers,
+  canReviewReceipts, canApproveReceipt,
 };

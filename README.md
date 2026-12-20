@@ -13,7 +13,7 @@ Interne Website für den Vorstand des Alumni-Vereins. Jedes Vorstandsmitglied ha
 | **Events & Anwesenheit** | Events mit Teilnahmebeitrag anlegen, Gästeliste erfassen, Gäste am Eingang per Klick einchecken und Beitrag als bezahlt markieren (auch auf dem Handy, mit Suche), Anwesenheitsliste als CSV, **Dateiablage** pro Event (Flyer, Präsentationen, Fotos … mehrere Dateien auf einmal) |
 | **Event-Abrechnung** | Nach dem Event: abschliessen → Freigabe durch Präsidium **und** Quästor → Quästor überweist → jede Person bestätigt den Erhalt mit einem Häkchen |
 | **Passwort-Speicher** | Zugangsdaten für gemeinsame Konten (Instagram usw.), verschlüsselt gespeichert, nur nach erneuter Passworteingabe sichtbar, jedes Anzeigen wird protokolliert |
-| **Admin** | Benutzer anlegen, Ämter und Admin-Recht vergeben, Konten deaktivieren, Passwörter zurücksetzen, Vereinsname, Anfangsbestand und Kategorien einstellen, alles bearbeiten und löschen |
+| **Admin** | **Konto wechseln ohne Ab- und Anmelden** («Ansicht als …», nur lesen – so sieht der Admin die Seite genau wie ein Vorstandsmitglied), Benutzer anlegen, Ämter und Admin-Recht vergeben, Konten deaktivieren, Passwörter zurücksetzen, Vereinsname, Anfangsbestand und Kategorien einstellen, alles bearbeiten und löschen |
 
 Bezahlte Mitglieder- und Teilnahmebeiträge erscheinen automatisch als **eine Sammelbuchung** pro Beitragsperiode bzw. pro Event
 in den Finanzen. Deren Betrag wird aus den abgehakten Zahlungen berechnet und ändert sich mit.
@@ -41,10 +41,12 @@ Ein Konto kann mehrere Ämter haben; jedes Amt kann aber nur von einem aktiven K
 | Amt | darf zusätzlich |
 |---|---|
 | **Präsidentin** | Events abschliessen (Abrechnung starten) |
-| **Präsidentin**, **Vize-Präsident** | alle Abstimmungen schliessen und wieder öffnen, Event-Abrechnungen freigeben (Präsidium) |
+| **Präsidentin**, **Vize-Präsident** | Quittungen genehmigen/ablehnen (nie die eigenen), alle Abstimmungen schliessen und wieder öffnen, Event-Abrechnungen freigeben (Präsidium) |
 | **Eventverantwortlicher** | alle Events bearbeiten und löschen |
-| **Quästor** | Quittungen genehmigen/ablehnen, Buchungen bearbeiten, Budgets erfassen, Rückerstattungen markieren, Mitgliederbeiträge erfassen |
+| **Quästor** | Quittungen genehmigen/ablehnen (nie die eigenen), Buchungen bearbeiten, Budgets erfassen, Rückerstattungen markieren, Mitgliederbeiträge erfassen |
 | **Mitgliederverantwortlicher** | Mitgliederliste und Mitgliederbeiträge führen |
+
+Niemand genehmigt seine eigene Quittung – auch nicht eine, die er selbst für jemand anderen erfasst hat. Ausnahme: der Admin.
 
 **Admin** ist unabhängig vom Amt ein Häkchen beim Benutzer und darf alles (Benutzer, Einstellungen, alles bearbeiten und löschen).
 Abstimmungen und Events kann zusätzlich die Person verwalten, die sie erstellt hat.

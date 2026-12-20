@@ -5,22 +5,68 @@ const multer = require('multer');
 const { db, UPLOAD_DIR } = require('./db');
 const { removeFile } = require('./helpers');
 
+const USER_SQL = 'SELECT id, username, display_name, email, role, position, active, must_change_password FROM users WHERE id = ?';
+
+/*
+ * Lädt den angemeldeten Benutzer.
+ * «Ansicht als …»: Ein Admin kann die Website so sehen wie ein anderes Vorstandsmitglied, ohne sich ab- und
+ * anzumelden. Dann ist req.user die angesehene Person und req.impersonator der Admin. Im Ansichtsmodus kann
+ * nichts verändert werden (siehe readOnlyWhileImpersonating), damit niemand im Namen anderer freigeben,
+ * abstimmen oder Erhalt bestätigen kann.
+ */
 function loadUser(req, res, next) {
   req.user = null;
-  if (req.session.userId) {
-    const u = db
-      .prepare('SELECT id, username, display_name, email, role, position, active, must_change_password FROM users WHERE id = ?')
-      .get(req.session.userId);
-    if (u && u.active) req.user = u;
-    else delete req.session.userId;
+  req.impersonator = null;
+  if (req.session.impersonatorId) {
+    const admin = db.prepare(USER_SQL).get(req.session.impersonatorId);
+    if (admin && admin.active && admin.role === 'admin') {
+      req.impersonator = admin;
+    } else {
+      // Admin-Recht entzogen oder Konto deaktiviert: Ansichtsmodus und Login beenden
+      delete req.session.impersonatorId;
+      delete req.session.userId;
+    }
   }
+  if (req.session.userId) {
+    const u = db.prepare(USER_SQL).get(req.session.userId);
+    if (u && u.active) req.user = u;
+    else if (req.impersonator) {
+      req.session.userId = req.impersonator.id;
+      delete req.session.impersonatorId;
+      req.user = req.impersonator;
+      req.impersonator = null;
+    } else delete req.session.userId;
+  }
+  const realAdmin = req.impersonator || (req.user && req.user.role === 'admin' ? req.user : null);
+  res.locals.impersonator = req.impersonator;
+  res.locals.switchUsers = realAdmin
+    ? db.prepare('SELECT id, display_name FROM users WHERE active = 1 ORDER BY display_name').all()
+    : [];
   next();
+}
+
+/** Im Ansichtsmodus sind nur Lesezugriffe erlaubt (plus Ansicht wechseln/beenden und Abmelden). */
+function readOnlyWhileImpersonating(req, res, next) {
+  if (!req.impersonator || req.method === 'GET' || req.method === 'HEAD') return next();
+  if (['/ansicht', '/ansicht/beenden', '/logout'].includes(req.path)) return next();
+  (req.files || []).forEach((f) => removeFile(f.path));
+  if (req.session) {
+    if (!req.session.flash) req.session.flash = [];
+    req.session.flash.push({
+      type: 'error',
+      message: `Du siehst die Seite als ${req.user.display_name} – in diesem Modus kann nichts geändert werden. Beende zuerst die Ansicht.`,
+    });
+  }
+  const back = req.get('Referer');
+  let target = '/';
+  try { const u = new URL(back); if (u.host === req.get('host')) target = u.pathname + u.search; } catch { /* ignorieren */ }
+  return req.get('Accept') === 'application/json' ? res.status(403).json({ error: 'Ansichtsmodus' }) : res.redirect(target);
 }
 
 function requireLogin(req, res, next) {
   if (!req.user) return res.redirect('/login');
-  // Wer ein Startpasswort hat, muss es zuerst ändern.
-  if (req.user.must_change_password && !req.originalUrl.startsWith('/konto')) {
+  // Wer ein Startpasswort hat, muss es zuerst ändern (nicht im Ansichtsmodus des Admins).
+  if (req.user.must_change_password && !req.impersonator && !req.originalUrl.startsWith('/konto')) {
     return res.redirect('/konto');
   }
   next();
@@ -160,4 +206,4 @@ function withUploads(field) {
   ];
 }
 
-module.exports = { loadUser, requireLogin, requireRole, forbidden, csrf, verifyCsrf, withUpload, withUploads, DOC_EXT };
+module.exports = { loadUser, readOnlyWhileImpersonating, requireLogin, requireRole, forbidden, csrf, verifyCsrf, withUpload, withUploads, DOC_EXT };

@@ -4,7 +4,7 @@ const path = require('node:path');
 const { db, getSetting, UPLOAD_DIR } = require('../db');
 const { withUpload, forbidden } = require('../middleware');
 const { financeSummary } = require('../finance-summary');
-const { canFinance: isFinance, isAdmin } = require('../permissions');
+const { canFinance: isFinance, isAdmin, canApproveReceipt, canReviewReceipts } = require('../permissions');
 const { budgetStats } = require('../budgets');
 const { sourceInfo } = require('../fees');
 const { pendingSettlements } = require('../settlement');
@@ -160,6 +160,17 @@ function readForm(req, existing) {
   if (!error && t.budget_id && !db.prepare('SELECT 1 FROM budgets WHERE id = ?').get(t.budget_id)) t.budget_id = null;
   if (!error && !db.prepare('SELECT 1 FROM users WHERE id = ?').get(t.submitted_by)) t.submitted_by = req.user.id;
   if (!error && t.status === 'abgelehnt' && !fin) t.status = 'offen';
+  // Genehmigen/Ablehnen nur durch Quästor, Präsidentin, Vize – und nie die eigene Quittung (ausser Admin)
+  t.created_by = existing ? existing.created_by : req.user.id;
+  const prevStatus = existing ? existing.status : 'offen';
+  if (!error && t.status !== prevStatus && t.status !== 'offen' && !canApproveReceipt(req.user, t)) {
+    if (!existing) {
+      t.status = 'offen';
+      t.needsOtherReviewer = true;
+    } else {
+      error = 'Du darfst diese Quittung nicht selbst genehmigen oder ablehnen – sie ist deine eigene. Das muss jemand anderes aus Präsidium oder Quästor machen.';
+    }
+  }
   // Ausgabe zu einem Event ohne Budget-Angabe: automatisch dem Event-Budget zuordnen
   if (!error && !t.budget_id && t.kind === 'ausgabe' && t.event_id) {
     const b = db.prepare("SELECT id FROM budgets WHERE scope = 'event' AND event_id = ? ORDER BY id LIMIT 1").get(t.event_id);
@@ -188,21 +199,27 @@ router.post('/neu', withUpload('receipt'), (req, res) => {
   const info = db
     .prepare(
       `INSERT INTO transactions (kind, amount_cents, date, description, category, event_id, budget_id, receipt_file, receipt_name,
-                                 status, reimburse, paid_by, submitted_by, reviewed_by, reviewed_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${reviewed ? "datetime('now')" : 'NULL'})`
+                                 status, reimburse, paid_by, submitted_by, created_by, reviewed_by, reviewed_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${reviewed ? "datetime('now')" : 'NULL'})`
     )
     .run(
       t.kind, t.amount_cents, t.date, t.description, t.category || null, t.event_id, t.budget_id,
       req.file ? req.file.filename : null, req.file ? req.file.originalname.slice(0, 200) : null,
-      t.status, t.reimburse, t.paid_by, t.submitted_by, reviewed ? req.user.id : null
+      t.status, t.reimburse, t.paid_by, t.submitted_by, req.user.id, reviewed ? req.user.id : null
     );
-  flash(req, 'success', t.status === 'offen' ? 'Quittung eingereicht. Sie wird vom Quästor geprüft.' : 'Buchung erfasst.');
+  flash(req, 'success',
+    t.needsOtherReviewer ? 'Quittung eingereicht. Weil es deine eigene ist, muss sie jemand anderes (Präsidentin, Vize-Präsident oder Quästor) genehmigen.'
+      : t.status === 'offen' ? 'Quittung eingereicht. Sie wird vom Quästor oder vom Präsidium geprüft.' : 'Buchung erfasst.');
   res.redirect(`/finanzen/${info.lastInsertRowid}`);
 });
 
 // ---------- Detail / Bearbeiten ----------
 function canEdit(user, t) {
   if (t.source) return false; // automatische Sammelbuchung, wird aus den Zahlungen berechnet
+  if (isAdmin(user)) return true;
+  // Eine eigene, bereits geprüfte Quittung darf man nicht nachträglich ändern (sonst wäre die Prüfung wertlos)
+  const own = t.submitted_by === user.id || t.created_by === user.id;
+  if (own && t.kind === 'ausgabe' && t.status !== 'offen') return false;
   return isFinance(user) || (t.submitted_by === user.id && t.status === 'offen');
 }
 function canDelete(user, t) {
@@ -216,6 +233,8 @@ router.get('/:id', (req, res) => {
   res.render('finance/show', {
     title: t.description, t, source: sourceInfo(t.source),
     canEdit: canEdit(req.user, t), canDelete: canDelete(req.user, t),
+    canReview: !t.source && canApproveReceipt(req.user, t),
+    isOwnReceipt: !isAdmin(req.user) && canReviewReceipts(req.user) && !canApproveReceipt(req.user, t),
   });
 });
 
@@ -259,10 +278,16 @@ router.post('/:id/bearbeiten', withUpload('receipt'), (req, res) => {
 
 // ---------- Prüfen (Quästor/Admin) ----------
 router.post('/:id/pruefen', (req, res) => {
-  if (!isFinance(req.user)) return forbidden(res);
   const t = loadTx(req, res);
   if (!t) return;
   if (t.source) return forbidden(res);
+  if (!canApproveReceipt(req.user, t)) {
+    if (canReviewReceipts(req.user)) {
+      flash(req, 'error', 'Das ist deine eigene Quittung – sie muss jemand anderes aus Präsidium oder Quästor prüfen.');
+      return res.redirect(`/finanzen/${t.id}`);
+    }
+    return forbidden(res);
+  }
   const status = { genehmigen: 'genehmigt', ablehnen: 'abgelehnt', zuruecksetzen: 'offen' }[req.body.action];
   if (!status) {
     flash(req, 'error', 'Ungültige Aktion.');

@@ -170,6 +170,11 @@ db.exec(`UPDATE transactions SET paid_by = CASE WHEN reimburse = 1 THEN 'privat'
          WHERE paid_by IS NULL AND kind = 'ausgabe'`);
 addColumn('events', 'closed_at', 'TEXT');
 addColumn('events', 'closed_by', 'INTEGER REFERENCES users(id)');
+// v7: Wer eine Buchung erfasst hat (kann vom «eingereicht von» abweichen). Für die Regel
+// «niemand genehmigt seine eigene Quittung» zählen beide.
+addColumn('transactions', 'created_by', 'INTEGER REFERENCES users(id)');
+db.exec('UPDATE transactions SET created_by = submitted_by WHERE created_by IS NULL');
+
 // Freigabe der Abrechnung: Präsidium (Präsidentin/Vize) und Quästor
 addColumn('events', 'approved_praes_by', 'INTEGER REFERENCES users(id)');
 addColumn('events', 'approved_praes_at', 'TEXT');
