@@ -8,7 +8,7 @@ const {
   flash, str, isIsoDate, today, toCsv, fmtDate, fmtDateTime, fmtCHF, parseAmount, centsToInput, removeFile,
 } = require('../helpers');
 const { syncEventFees, eventFeeTx } = require('../fees');
-const { canApproveEventFees } = require('../permissions');
+const { canApproveEventFees, isAdmin } = require('../permissions');
 const { budgetStats } = require('../budgets');
 
 const router = express.Router();
@@ -148,12 +148,18 @@ router.post('/:id/oeffnen', (req, res) => {
   const e = loadEvent(req, res);
   if (!e) return;
   if (!S.canCloseEvent(req.user)) return forbidden(res);
-  if (S.settlementRows(e.id).some((s) => s.paid_out_at)) {
-    flash(req, 'error', 'Es wurde bereits Geld überwiesen. Setze zuerst die Überweisungen zurück, bevor du das Event wieder öffnest.');
+  const paidOut = S.settlementRows(e.id).filter((s) => s.paid_out_at);
+  // Wurde schon Geld überwiesen, darf nur noch der Admin wieder öffnen. Bereits überwiesene Beträge bleiben
+  // bei den Quittungen als «überwiesen» vermerkt und werden beim nächsten Abschluss nicht nochmals ausbezahlt.
+  if (paidOut.length && !isAdmin(req.user)) {
+    flash(req, 'error', 'Es wurde bereits Geld überwiesen. Nur der Admin kann dieses Event noch einmal öffnen.');
     return res.redirect(`/events/${e.id}#abrechnung`);
   }
   S.reopenEvent(e.id);
-  flash(req, 'success', 'Event wieder geöffnet. Die Abrechnung und die Freigaben wurden zurückgesetzt.');
+  console.log(`[Event] «${e.name}» wieder geöffnet von ${(req.impersonator || req.user).username}${paidOut.length ? ` (${paidOut.length} Überweisung(en) bestanden schon)` : ''}`);
+  flash(req, 'success', paidOut.length
+    ? 'Event wieder geöffnet. Freigaben wurden zurückgesetzt. Schon überwiesene Beträge bleiben als überwiesen vermerkt und werden beim nächsten Abschluss nicht nochmals ausbezahlt.'
+    : 'Event wieder geöffnet. Die Abrechnung und die Freigaben wurden zurückgesetzt.');
   res.redirect(`/events/${e.id}#abrechnung`);
 });
 

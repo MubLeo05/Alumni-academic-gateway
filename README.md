@@ -35,6 +35,8 @@ in den Finanzen. Deren Betrag wird aus den abgehakten Zahlungen berechnet und ä
 3. **Überweisen**: Der Quästor markiert pro Person «überwiesen».
 4. **Erhalt bestätigen**: Jede Person hakt selbst ab, dass sie das Geld bekommen hat (auch direkt auf der Startseite).
 
+**Wieder öffnen:** Präsidentin oder Admin, solange noch nichts überwiesen wurde. Danach nur noch der Admin – schon überwiesene Beträge bleiben vermerkt und werden beim nächsten Abschluss nicht nochmals ausbezahlt.
+
 ### Mitglieder-Konten
 
 Auch normale Vereinsmitglieder können ein Login bekommen (Admin → Benutzer → «+ Mitglieder-Konto»). Damit können sie nur

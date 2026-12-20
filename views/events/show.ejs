@@ -2,7 +2,7 @@
 <p class="crumbs"><a href="/events">← Events</a></p>
 <div class="page-head">
   <div>
-    <h1><%= e.name %> <% if (e.closed_at) { %><span class="badge badge-ok">abgeschlossen</span><% } %></h1>
+    <h1><%= e.name %> <% if (e.closed_at) { %><a class="badge badge-ok" href="#abrechnung" title="Zur Abrechnung – dort kann das Event wieder geöffnet werden">abgeschlossen</a><% } %></h1>
     <p class="muted"><%= fmtDate(e.date) %><%= e.location ? ' · ' + e.location : '' %> · erstellt von <%= e.creator || '–' %>
       <% if (e.fee_cents) { %> · Teilnahmebeitrag <strong><%= fmtCHF(e.fee_cents) %></strong><% } %></p>
   </div>
@@ -276,10 +276,12 @@
       </div>
     <% } %>
 
-    <% if (canClose) { %>
-      <form method="post" action="/events/<%= e.id %>/oeffnen" class="top-gap" data-confirm="Event wieder öffnen? Abrechnung und Freigaben werden zurückgesetzt.">
+    <% var anyPaid = settlements.some(function (s) { return s.paid_out_at; }); %>
+    <% if (canClose && (!anyPaid || isAdmin)) { %>
+      <form method="post" action="/events/<%= e.id %>/oeffnen" class="top-gap"
+            data-confirm="<%= anyPaid ? 'Event wieder öffnen? Es wurde schon Geld überwiesen – das bleibt bei den Quittungen vermerkt. Freigaben und Bestätigungen werden zurückgesetzt.' : 'Event wieder öffnen? Abrechnung und Freigaben werden zurückgesetzt.' %>">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
-        <button class="btn btn-small btn-ghost" type="submit">Event wieder öffnen</button>
+        <button class="btn btn-small btn-outline" type="submit">Event wieder öffnen</button>
       </form>
     <% } %>
   <% } %>
