@@ -1,0 +1,20 @@
+<%- include('_header') %>
+<section class="wrap pub-section pub-narrow">
+  <p class="eyebrow">Kontakt</p>
+  <h1>Schreib uns</h1>
+  <div class="card stack">
+    <% if (site.contact_email) { %>
+      <p>E-Mail: <a href="mailto:<%= site.contact_email %>"><strong><%= site.contact_email %></strong></a></p>
+    <% } %>
+    <% if (site.contact_address) { %>
+      <div><p class="eyebrow">Postadresse</p><p class="prose"><%= site.contact_address %></p></div>
+    <% } %>
+    <% if (site.instagram_url) { %>
+      <p>Instagram: <a href="<%= site.instagram_url %>" target="_blank" rel="noopener noreferrer"><%= site.instagram_url.replace(/^https:\/\/(www\.)?/, '') %></a></p>
+    <% } %>
+    <% if (!site.contact_email && !site.contact_address && !site.instagram_url) { %>
+      <p class="muted">Die Kontaktangaben folgen in Kürze. Möchtest du Mitglied werden? Dann melde dich über das <a href="/mitglied-werden">Anmeldeformular</a>.</p>
+    <% } %>
+  </div>
+</section>
+<%- include('_footer') %>

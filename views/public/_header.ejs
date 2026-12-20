@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= page === 'home' ? site.hero_title : title + ' · ' + site.hero_title %></title>
+  <meta name="description" content="<%= site.hero_text %>">
+  <link rel="stylesheet" href="/static/style.css?v=<%= assetVersion %>">
+  <link rel="icon" type="image/png" href="/static/logo-128.png">
+  <link rel="apple-touch-icon" href="/static/logo-512.png">
+  <script src="/static/app.js?v=<%= assetVersion %>" defer></script>
+</head>
+<body class="public">
+<header class="topbar pub-topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="/">
+      <img class="brand-logo" src="/static/logo-128.png" alt="" width="46" height="46">
+      <span class="brand-text">Alumni Academic Gateway</span>
+    </a>
+    <nav class="pub-nav" aria-label="Hauptnavigation">
+      <a href="/" class="<%= page === 'home' ? 'active' : '' %>">Start</a>
+      <a href="/verein" class="<%= page === 'verein' ? 'active' : '' %>">Verein</a>
+      <a href="/anlaesse" class="<%= page === 'anlaesse' ? 'active' : '' %>">Anlässe</a>
+      <a href="/kontakt" class="<%= page === 'kontakt' ? 'active' : '' %>">Kontakt</a>
+    </nav>
+    <div class="pub-actions">
+      <a class="btn btn-primary btn-small" href="/mitglied-werden">Mitglied werden</a>
+      <a class="btn btn-outline btn-small" href="<%= currentUser ? '/vorstand' : '/login' %>"><%= currentUser ? 'Zum Vorstandsbereich' : 'Login' %></a>
+    </div>
+  </div>
+</header>
+<main>
+  <% flash.forEach(function (f) { %>
+    <div class="wrap"><div class="flash flash-<%= f.type %> top-gap" role="<%= f.type === 'error' ? 'alert' : 'status' %>"><%= f.message %></div></div>
+  <% }) %>

@@ -17,9 +17,20 @@
       <input name="fee" value="<%= e.fee || '' %>" inputmode="decimal" placeholder="leer = gratis">
     </label>
   </div>
-  <label>Beschreibung
+  <label>Beschreibung <span class="muted small">(intern, nur für den Vorstand)</span>
     <textarea name="description" rows="4" maxlength="5000"><%= e.description || '' %></textarea>
   </label>
+  <fieldset class="card pub-settings">
+    <legend>Öffentliche Website</legend>
+    <label class="check">
+      <input type="hidden" name="is_public" value="0">
+      <input type="checkbox" name="is_public" value="1" <%= e.is_public ? 'checked' : '' %>>
+      Auf der öffentlichen Website unter «Anlässe» zeigen (Name, Datum, Ort und der Text unten)
+    </label>
+    <label>Öffentlicher Text <span class="muted small">(optional, z.B. Programm, Anmeldung, Preis)</span>
+      <textarea name="public_text" rows="3" maxlength="3000"><%= e.public_text || '' %></textarea>
+    </label>
+  </fieldset>
   <div class="actions">
     <button class="btn btn-primary" type="submit"><%= isNew ? 'Event erstellen' : 'Speichern' %></button>
   </div>

@@ -1,0 +1,45 @@
+<%- include('_header') %>
+<section class="pub-hero">
+  <div class="wrap pub-hero-inner">
+    <div>
+      <p class="eyebrow pub-eyebrow-light">Docendo discimus · Turicum</p>
+      <h1><%= site.hero_title %></h1>
+      <p class="pub-lead prose"><%= site.hero_text %></p>
+      <div class="actions">
+        <a class="btn btn-primary" href="/mitglied-werden">Mitglied werden</a>
+        <a class="btn pub-btn-light" href="/anlaesse">Unsere Anlässe</a>
+      </div>
+    </div>
+    <img class="pub-hero-logo" src="/static/logo-512.png" alt="Logo Alumni Academic Gateway" width="260" height="260">
+  </div>
+</section>
+
+<section class="wrap pub-section">
+  <p class="eyebrow">Nächste Anlässe</p>
+  <h2 class="pub-h2">Wir sehen uns!</h2>
+  <% if (!events.length) { %>
+    <p class="muted">Im Moment sind keine Anlässe ausgeschrieben. Schau bald wieder vorbei.</p>
+  <% } else { %>
+    <div class="pub-events">
+      <% events.forEach(function (ev) { %><%- include('_event-card', { ev: ev }) %><% }) %>
+    </div>
+    <p><a href="/anlaesse">Alle Anlässe →</a></p>
+  <% } %>
+</section>
+
+<section class="pub-band">
+  <div class="wrap pub-section pub-cols">
+    <div>
+      <p class="eyebrow">Über uns</p>
+      <h2 class="pub-h2">Der Verein</h2>
+      <p class="prose"><%= site.about_text.length > 420 ? site.about_text.slice(0, 420).replace(/\s+\S*$/, '') + ' …' : site.about_text %></p>
+      <p><a href="/verein">Mehr über den Verein →</a></p>
+    </div>
+    <div class="card pub-cta">
+      <h3>Mitglied werden</h3>
+      <p class="muted">Bleib mit Ehemaligen in Kontakt und sei bei unseren Anlässen dabei.</p>
+      <a class="btn btn-primary" href="/mitglied-werden">Jetzt anmelden</a>
+    </div>
+  </div>
+</section>
+<%- include('_footer') %>

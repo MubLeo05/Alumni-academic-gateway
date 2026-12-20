@@ -1,0 +1,32 @@
+<%- include('../partials/header') %>
+<p class="crumbs"><a href="/admin/benutzer">← Admin</a></p>
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Öffentliche Website</p>
+    <h1>Texte und Einstellungen</h1>
+    <p class="muted">Was hier steht, sieht jede Person, die eure Website besucht. Welche Anlässe öffentlich erscheinen, legst du beim jeweiligen Event fest («Auf der öffentlichen Website zeigen»).</p>
+  </div>
+  <a class="btn btn-outline" href="/" target="_blank" rel="noopener">Website ansehen ↗</a>
+</div>
+<form method="post" action="/admin/website" class="card stack narrow">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <% Object.keys(FIELDS).forEach(function (k) { var f = FIELDS[k]; %>
+    <label><%= f.label %>
+      <% if (f.multiline) { %>
+        <textarea name="<%= k %>" rows="<%= k === 'privacy_text' ? 10 : (k === 'about_text' ? 8 : 4) %>" maxlength="<%= f.max %>"><%= c[k] %></textarea>
+      <% } else { %>
+        <input name="<%= k %>" value="<%= c[k] %>" maxlength="<%= f.max %>" <%- f.type === 'email' ? 'type="email"' : f.type === 'url' ? 'type="url" placeholder="https://…"' : '' %>>
+      <% } %>
+    </label>
+  <% }) %>
+  <% Object.keys(FLAGS).forEach(function (k) { %>
+    <label class="check">
+      <input type="hidden" name="<%= k %>" value="0">
+      <input type="checkbox" name="<%= k %>" value="1" <%= c[k] ? 'checked' : '' %>>
+      <%= FLAGS[k].label %>
+    </label>
+  <% }) %>
+  <p class="muted small">Datenschutz: Namen des Vorstands erscheinen nur öffentlich, wenn das Häkchen oben gesetzt ist – sprecht das vorher im Vorstand ab.</p>
+  <div class="actions"><button class="btn btn-primary" type="submit">Speichern</button></div>
+</form>
+<%- include('../partials/footer') %>

@@ -1,0 +1,8 @@
+<%- include('_header') %>
+<section class="wrap pub-section pub-narrow">
+  <p class="eyebrow">Rechtliches</p>
+  <h1>Datenschutz</h1>
+  <div class="card prose pub-text"><%= site.privacy_text %></div>
+  <% if (site.contact_email) { %><p class="muted small top-gap">Kontakt für Fragen zum Datenschutz: <a href="mailto:<%= site.contact_email %>"><%= site.contact_email %></a></p><% } %>
+</section>
+<%- include('_footer') %>

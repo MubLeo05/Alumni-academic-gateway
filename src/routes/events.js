@@ -64,6 +64,9 @@ function readEvent(req) {
     location: str(req.body.location, 200),
     description: str(req.body.description, 5000),
     fee: str(req.body.fee, 30),
+    // Öffentliche Website: Event anzeigen und mit welchem Text (die interne Beschreibung bleibt intern)
+    is_public: [].concat(req.body.is_public).includes('1') ? 1 : 0,
+    public_text: str(req.body.public_text, 3000),
   };
   // Teilnahmebeitrag pro Person (leer oder 0 = gratis)
   e.fee_cents = e.fee === '' || /^0+([.,]0+)?$/.test(e.fee) ? 0 : parseAmount(e.fee);
@@ -79,8 +82,8 @@ router.post('/neu', (req, res) => {
     return res.status(400).render('events/form', { title: 'Neues Event', e, isNew: true });
   }
   const info = db
-    .prepare('INSERT INTO events (name, date, location, description, fee_cents, created_by) VALUES (?, ?, ?, ?, ?, ?)')
-    .run(e.name, e.date, e.location || null, e.description || null, e.fee_cents, req.user.id);
+    .prepare('INSERT INTO events (name, date, location, description, fee_cents, is_public, public_text, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .run(e.name, e.date, e.location || null, e.description || null, e.fee_cents, e.is_public, e.public_text || null, req.user.id);
   flash(req, 'success', 'Event erstellt. Jetzt kannst du die Gästeliste erfassen.');
   res.redirect(`/events/${info.lastInsertRowid}`);
 });
@@ -227,11 +230,11 @@ router.post('/:id/abrechnung/:uid/bestaetigen', (req, res) => {
   if (s.user_id !== req.user.id) return forbidden(res); // nur die Person selbst
   if (!s.paid_out_at) {
     flash(req, 'error', 'Der Betrag wurde noch nicht als überwiesen markiert.');
-    return res.redirect(req.body.back === 'start' ? '/' : `/events/${e.id}#abrechnung`);
+    return res.redirect(req.body.back === 'start' ? '/vorstand' : `/events/${e.id}#abrechnung`);
   }
   db.prepare("UPDATE event_settlements SET confirmed_at = datetime('now') WHERE event_id = ? AND user_id = ?").run(e.id, s.user_id);
   flash(req, 'success', 'Danke! Du hast den Erhalt bestätigt.');
-  res.redirect(req.body.back === 'start' ? '/' : `/events/${e.id}#abrechnung`);
+  res.redirect(req.body.back === 'start' ? '/vorstand' : `/events/${e.id}#abrechnung`);
 });
 
 // ---------- Dateiablage ----------
@@ -288,9 +291,9 @@ router.post('/:id/bearbeiten', (req, res) => {
     res.locals.flash = [{ type: 'error', message: error }];
     return res.status(400).render('events/form', { title: 'Event bearbeiten', e: { ...existing, ...e }, isNew: false });
   }
-  db.prepare('UPDATE events SET name = ?, date = ?, location = ?, description = ?, fee_cents = ? WHERE id = ?').run(
-    e.name, e.date, e.location || null, e.description || null, e.fee_cents, existing.id
-  );
+  db.prepare(
+    'UPDATE events SET name = ?, date = ?, location = ?, description = ?, fee_cents = ?, is_public = ?, public_text = ? WHERE id = ?'
+  ).run(e.name, e.date, e.location || null, e.description || null, e.fee_cents, e.is_public, e.public_text || null, existing.id);
   syncEventFees(existing.id); // Name/Datum der Sammelbuchung nachführen
   flash(req, 'success', 'Event gespeichert.');
   res.redirect(`/events/${existing.id}`);

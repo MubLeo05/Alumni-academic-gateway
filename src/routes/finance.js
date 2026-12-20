@@ -327,7 +327,7 @@ router.post('/:id/bearbeiten', withUpload('receipt'), (req, res) => {
 router.post('/:id/pruefen', (req, res) => {
   const t = loadTx(req, res);
   if (!t) return;
-  const back = req.body.back === 'start' ? '/'
+  const back = req.body.back === 'start' ? '/vorstand'
     : req.body.back === 'event' && t.event_id ? `/events/${t.event_id}#beitraege` : `/finanzen/${t.id}`;
   if (isEventFees(t)) {
     // Teilnahmebeiträge: nur Präsidentin/Vize (oder Admin) schreiben sie dem Konto gut

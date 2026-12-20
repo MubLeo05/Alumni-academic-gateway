@@ -1,0 +1,11 @@
+<article class="card pub-event">
+  <div class="pub-date" aria-hidden="true">
+    <span class="pub-day"><%= ev.date.slice(8, 10) %></span>
+    <span class="pub-month"><%= ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'][Number(ev.date.slice(5, 7)) - 1] %></span>
+  </div>
+  <div>
+    <h3><%= ev.name %></h3>
+    <p class="muted small"><%= fmtDate(ev.date) %><%= ev.location ? ' · ' + ev.location : '' %></p>
+    <% if (ev.public_text) { %><p class="prose"><%= ev.public_text %></p><% } %>
+  </div>
+</article>

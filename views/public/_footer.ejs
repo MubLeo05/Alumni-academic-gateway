@@ -1,0 +1,22 @@
+</main>
+<footer class="pub-footer">
+  <div class="wrap pub-footer-inner">
+    <div>
+      <img class="pub-footer-logo" src="/static/logo-128.png" alt="" width="56" height="56">
+      <p><strong>Alumni Academic Gateway</strong><br><span class="pub-motto">Docendo discimus · Turicum</span></p>
+    </div>
+    <div>
+      <p class="eyebrow">Kontakt</p>
+      <% if (site.contact_email) { %><p><a href="mailto:<%= site.contact_email %>"><%= site.contact_email %></a></p><% } %>
+      <% if (site.contact_address) { %><p class="prose"><%= site.contact_address %></p><% } %>
+      <% if (site.instagram_url) { %><p><a href="<%= site.instagram_url %>" target="_blank" rel="noopener noreferrer">Instagram</a></p><% } %>
+      <% if (!site.contact_email && !site.contact_address && !site.instagram_url) { %><p><a href="/kontakt">Kontakt</a></p><% } %>
+    </div>
+    <div>
+      <p class="eyebrow">Verein</p>
+      <p><a href="/mitglied-werden">Mitglied werden</a><br><a href="/datenschutz">Datenschutz</a><br><a href="/login">Login für Vorstand und Mitglieder</a></p>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

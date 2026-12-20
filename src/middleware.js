@@ -68,7 +68,7 @@ function readOnlyWhileImpersonating(req, res, next) {
     });
   }
   const back = req.get('Referer');
-  let target = '/';
+  let target = '/vorstand';
   try { const u = new URL(back); if (u.host === req.get('host')) target = u.pathname + u.search; } catch { /* ignorieren */ }
   return req.get('Accept') === 'application/json' ? res.status(403).json({ error: 'Ansichtsmodus' }) : res.redirect(target);
 }
@@ -78,10 +78,14 @@ function readOnlyWhileImpersonating(req, res, next) {
  * Startseite, eigenes Konto, Quittung einreichen, eigene Quittungen (inkl. Beleg) und das Bestätigen
  * der eigenen Rückerstattung. Alles andere (Finanzen, Abstimmungen, Events, Mitglieder, Passwörter, Admin) ist gesperrt.
  */
+// Seiten der öffentlichen Vereinswebsite (für alle erreichbar, auch ohne Login)
+const PUBLIC_PATHS = ['/', '/verein', '/anlaesse', '/mitglied-werden', '/kontakt', '/datenschutz'];
+
 function memberAccessGuard(req, res, next) {
   if (!req.user || req.user.account_type !== 'mitglied') return next();
   const p = req.path;
-  if (p === '/' || p === '/login' || p === '/logout' || p.startsWith('/konto') || p.startsWith('/ansicht')) return next();
+  if (PUBLIC_PATHS.includes(p) || p === '/vorstand' || p === '/login' || p === '/logout'
+    || p.startsWith('/konto') || p.startsWith('/ansicht')) return next();
   if (p === '/finanzen/neu') return next();
   let m = /^\/finanzen\/(\d+)(?:\/(?:bearbeiten|loeschen))?$/.exec(p);
   if (m) {

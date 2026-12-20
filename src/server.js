@@ -89,8 +89,11 @@ app.use(csrf);
 app.use(memberAccessGuard);
 
 // ---------- Routen ----------
+// Öffentliche Vereinswebsite (ohne Login)
+app.use('/', require('./routes/public'));
+// Vorstandsbereich (mit Login)
 app.use('/', require('./routes/auth'));
-app.use('/', requireLogin, require('./routes/dashboard'));
+app.use('/vorstand', requireLogin, require('./routes/dashboard'));
 app.use('/abstimmungen', requireLogin, require('./routes/polls'));
 app.use('/finanzen/budgets', requireLogin, require('./routes/budgets'));
 app.use('/finanzen', requireLogin, require('./routes/finance'));

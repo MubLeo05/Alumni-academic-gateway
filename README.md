@@ -1,6 +1,22 @@
 # Alumni Academic Gateway
 
-Interne Website für den Vorstand des Alumni-Vereins. Jedes Vorstandsmitglied hat ein eigenes Login.
+Website des Alumni-Vereins: eine **öffentliche Vereinswebsite** (`/`) und der **Vorstandsbereich** mit Login (`/vorstand`).
+
+## Öffentliche Website
+
+| Seite | Inhalt |
+|---|---|
+| `/` | Startseite mit Einleitung und den nächsten Anlässen |
+| `/verein` | Über den Verein, optional der Vorstand mit Ämtern |
+| `/anlaesse` | Anlässe, die beim Event als «öffentlich» markiert sind (eigener öffentlicher Text, die interne Beschreibung bleibt intern) |
+| `/mitglied-werden` | Anmeldeformular; Anmeldungen erscheinen im Vorstandsbereich unter Mitglieder und können übernommen oder abgelehnt werden |
+| `/kontakt`, `/datenschutz` | Kontaktangaben und Datenschutzerklärung |
+
+Alle Texte bearbeitet der Admin unter **Admin → Öffentliche Website**.
+
+## Vorstandsbereich
+
+Jedes Vorstandsmitglied hat ein eigenes Login.
 
 ## Funktionen
 

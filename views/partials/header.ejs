@@ -34,7 +34,7 @@
 <% } %>
 <header class="topbar">
   <div class="wrap topbar-inner">
-    <a class="brand" href="/">
+    <a class="brand" href="/vorstand">
       <img class="brand-logo" src="/static/logo-128.png" alt="" width="46" height="46">
       <span class="brand-text">Alumni Academic Gateway</span>
     </a>
@@ -64,7 +64,7 @@
   </div>
   <div class="navbar">
     <nav class="wrap nav" aria-label="Hauptnavigation">
-      <a href="/" class="<%= path === '/' ? 'active' : '' %>">Übersicht</a>
+      <a href="/vorstand" class="<%= originalUrl === '/vorstand' ? 'active' : '' %>">Übersicht</a>
       <% if (isMemberOnly) { %>
         <a href="/finanzen/neu" class="<%= originalUrl.startsWith('/finanzen') ? 'active' : '' %>">Quittung einreichen</a>
       <% } else { %>

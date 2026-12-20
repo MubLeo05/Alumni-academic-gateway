@@ -43,6 +43,9 @@ router.get('/', (req, res) => {
   const paid = active.filter((m) => m.paid_at);
   res.render('members/index', {
     title: 'Mitglieder', periods, period, members, showInactive,
+    applications: canManageMembers(req.user)
+      ? db.prepare("SELECT * FROM applications WHERE status = 'neu' ORDER BY created_at").all()
+      : [],
     stats: {
       total: active.length,
       paid: paid.length,
@@ -144,6 +147,39 @@ router.post('/import', requireManage, (req, res) => {
   const noPhone = list.filter((m) => !m.phone).length;
   flash(req, 'success', `${list.length} Mitglied(er) hinzugefügt.${noPhone ? ` Bei ${noPhone} fehlt noch die Telefonnummer – sie sind in der Liste markiert.` : ''}`);
   res.redirect(backTo(req));
+});
+
+// ---------- Anmeldungen über «Mitglied werden» auf der öffentlichen Website ----------
+function loadApplication(req, res) {
+  const a = db.prepare("SELECT * FROM applications WHERE id = ? AND status = 'neu'").get(Number(req.params.aid));
+  if (!a) {
+    flash(req, 'error', 'Diese Anmeldung gibt es nicht mehr oder sie wurde schon bearbeitet.');
+    res.redirect('/mitglieder#anmeldungen');
+  }
+  return a;
+}
+
+router.post('/anmeldungen/:aid/uebernehmen', requireManage, (req, res) => {
+  const a = loadApplication(req, res);
+  if (!a) return;
+  const note = [a.background, a.message].filter(Boolean).join(' – ').slice(0, 2000) || null;
+  tx(() => {
+    const info = db.prepare('INSERT INTO members (name, first_name, last_name, phone, email, note) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(fullName(a.first_name, a.last_name), a.first_name, a.last_name, a.phone, a.email, note);
+    db.prepare("UPDATE applications SET status = 'uebernommen', handled_by = ?, handled_at = datetime('now'), member_id = ? WHERE id = ?")
+      .run(req.user.id, info.lastInsertRowid, a.id);
+  });
+  flash(req, 'success', `${fullName(a.first_name, a.last_name)} ist jetzt in der Mitgliederliste.${a.phone ? '' : ' Die Telefonnummer fehlt noch.'}`);
+  res.redirect('/mitglieder#anmeldungen');
+});
+
+router.post('/anmeldungen/:aid/ablehnen', requireManage, (req, res) => {
+  const a = loadApplication(req, res);
+  if (!a) return;
+  // Abgelehnte Anmeldungen werden gelöscht – keine Personendaten auf Vorrat
+  db.prepare('DELETE FROM applications WHERE id = ?').run(a.id);
+  flash(req, 'success', `Anmeldung von ${fullName(a.first_name, a.last_name)} gelöscht.`);
+  res.redirect('/mitglieder#anmeldungen');
 });
 
 // ---------- Beitragsperioden ----------

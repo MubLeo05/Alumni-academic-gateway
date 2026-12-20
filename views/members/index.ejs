@@ -7,6 +7,35 @@
   <a class="btn" href="/mitglieder/export.csv<%= period ? '?periode=' + period.id : '' %>">CSV-Export</a>
 </div>
 
+<% if (applications.length) { %>
+<section class="card highlight-card" id="anmeldungen">
+  <p class="eyebrow">Über die Website</p>
+  <h2>Neue Anmeldungen (<%= applications.length %>)</h2>
+  <ul class="list">
+    <% applications.forEach(function (a) { %>
+      <li class="application">
+        <div class="application-main">
+          <strong><%= a.last_name %> <%= a.first_name %></strong>
+          <span class="muted small"><a href="mailto:<%= a.email %>"><%= a.email %></a><%= a.phone ? ' · ' + a.phone : '' %> · <%= fmtDateTime(a.created_at) %></span>
+          <% if (a.background) { %><span class="small">Lehrgang/Abschluss: <%= a.background %></span><% } %>
+          <% if (a.message) { %><span class="small prose">«<%= a.message %>»</span><% } %>
+        </div>
+        <div class="actions">
+          <form method="post" action="/mitglieder/anmeldungen/<%= a.id %>/uebernehmen" class="inline">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="btn btn-small btn-primary" type="submit">Als Mitglied übernehmen</button>
+          </form>
+          <form method="post" action="/mitglieder/anmeldungen/<%= a.id %>/ablehnen" class="inline" data-confirm="Anmeldung von <%= a.first_name %> <%= a.last_name %> ablehnen und löschen?">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="btn btn-small btn-ghost" type="submit">Ablehnen</button>
+          </form>
+        </div>
+      </li>
+    <% }) %>
+  </ul>
+</section>
+<% } %>
+
 <% if (periods.length) { %>
 <div class="tabs">
   <% periods.forEach(function (p) { %>

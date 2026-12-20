@@ -206,6 +206,27 @@ if (getSettingRaw('migration_refund_by_on_approval') !== '1') {
 // Zugang (nur eigene Quittungen einreichen und Rückerstattungen sehen/bestätigen).
 addColumn('users', 'account_type', "TEXT NOT NULL DEFAULT 'vorstand'");
 
+// v12: Öffentliche Vereinswebsite. Events können öffentlich angezeigt werden (mit eigenem Text),
+// Interessierte können sich über «Mitglied werden» anmelden.
+addColumn('events', 'is_public', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('events', 'public_text', 'TEXT');
+db.exec(`
+CREATE TABLE IF NOT EXISTS applications (
+  id          INTEGER PRIMARY KEY,
+  first_name  TEXT NOT NULL,
+  last_name   TEXT NOT NULL,
+  email       TEXT NOT NULL,
+  phone       TEXT,
+  background  TEXT,
+  message     TEXT,
+  status      TEXT NOT NULL DEFAULT 'neu' CHECK (status IN ('neu', 'uebernommen', 'abgelehnt')),
+  handled_by  INTEGER REFERENCES users(id),
+  handled_at  TEXT,
+  member_id   INTEGER REFERENCES members(id) ON DELETE SET NULL,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+`);
+
 // Freigabe der Abrechnung: Präsidium (Präsidentin/Vize) und Quästor
 addColumn('events', 'approved_praes_by', 'INTEGER REFERENCES users(id)');
 addColumn('events', 'approved_praes_at', 'TEXT');

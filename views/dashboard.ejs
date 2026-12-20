@@ -54,10 +54,16 @@
 </section>
 <% } %>
 
-<% if (todoSettlements.length || pendingFees.length) { %>
+<% if (todoSettlements.length || pendingFees.length || newApplications) { %>
 <section class="card highlight-card">
   <p class="eyebrow">Für dich zu erledigen</p>
   <ul class="list">
+    <% if (newApplications) { %>
+      <li>
+        <a href="/mitglieder#anmeldungen"><%= newApplications %> neue Anmeldung<%= newApplications === 1 ? '' : 'en' %> über «Mitglied werden»</a>
+        <span class="badge badge-warn">prüfen</span>
+      </li>
+    <% } %>
     <% pendingFees.forEach(function (f) { %>
       <li>
         <a href="/events/<%= f.event_id %>#beitraege">Teilnahmebeiträge «<%= f.event_name %>»</a>

@@ -139,7 +139,12 @@ a.stat:hover { text-decoration: none; border-color: var(--accent); color: inheri
 /* ---------- Formulare ---------- */
 .stack { display: flex; flex-direction: column; gap: 16px; }
 .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
-label { display: flex; flex-direction: column; gap: 6px; font-weight: 500; font-size: .9rem; color: var(--ink); }
+/* Beschriftung und Hinweis (z.B. «optional») bleiben auf einer Zeile, das Feld kommt darunter */
+label { display: block; font-weight: 500; font-size: .9rem; color: var(--ink); }
+label > input, label > select, label > textarea { display: block; margin-top: 6px; }
+label > input[type="checkbox"], label > input[type="radio"] { display: inline-block; margin-top: 0; }
+.row { align-items: end; }
+label.check, label.choice, fieldset.segmented label { display: flex; }
 label.check { flex-direction: row; align-items: flex-start; gap: 9px; font-weight: 400; color: var(--text); }
 label.check input { margin-top: 4px; }
 input, select, textarea {
@@ -308,6 +313,72 @@ details summary { cursor: pointer; color: var(--accent-dark); margin: 10px 0 6px
 .vault-card dl.details { margin-bottom: 8px; align-items: center; }
 .secret { letter-spacing: .05em; }
 
+/* ---------- Anmeldungen (Vorstandsbereich) ---------- */
+.application { justify-content: space-between; }
+.application-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+fieldset.pub-settings { padding: 16px 18px; margin: 0; box-shadow: none; display: grid; gap: 12px; }
+fieldset.pub-settings legend { padding: 0 6px; }
+
+/* ---------- Öffentliche Vereinswebsite ---------- */
+body.public { background: #fff; }
+.pub-topbar .topbar-inner { min-height: 76px; }
+.pub-nav { display: flex; gap: 4px; flex: 1; justify-content: center; }
+.pub-nav a { color: var(--ink); padding: 8px 14px; border-radius: 999px; font-weight: 500; font-size: .95rem; white-space: nowrap; }
+.pub-nav a:hover { background: var(--soft); text-decoration: none; }
+.pub-nav a.active { box-shadow: inset 0 -2px 0 var(--accent); border-radius: 0; }
+.pub-actions { display: flex; gap: 8px; }
+
+.pub-hero { background: var(--ink); color: #dfe7f3; }
+.pub-hero-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 48px; align-items: center; padding-top: 72px; padding-bottom: 72px; }
+.pub-hero h1 { color: #fff; font-size: clamp(2.2rem, 5vw, 3.4rem); margin-bottom: 14px; }
+.pub-eyebrow-light { color: #9fb6d9; }
+.pub-lead { font-size: 1.15rem; max-width: 620px; margin: 0 0 26px; }
+.pub-btn-light { color: #fff; border-color: rgba(255, 255, 255, .6); }
+.pub-btn-light:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+.pub-hero-logo { width: 260px; height: 260px; border-radius: 50%; background: #fff; padding: 10px; box-shadow: 0 10px 40px rgba(0, 0, 0, .35); }
+
+.pub-section { padding-top: 64px; padding-bottom: 64px; }
+.pub-narrow { max-width: 820px; }
+.pub-h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); margin-bottom: 22px; }
+.pub-text { font-size: 1.05rem; line-height: 1.75; }
+.pub-band { background: var(--bg); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.pub-cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 40px; align-items: center; }
+.pub-cta { margin: 0; text-align: center; padding: 32px; }
+
+.pub-events { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; margin-bottom: 18px; }
+.pub-event { display: flex; gap: 18px; align-items: flex-start; margin: 0; }
+.pub-event h3 { margin: 0 0 2px; font-size: 1.15rem; }
+.pub-date {
+  flex: none; width: 64px; height: 68px; border-radius: 14px; background: var(--soft); color: var(--ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1;
+}
+.pub-day { font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pub-month { font-size: .78rem; text-transform: uppercase; letter-spacing: .1em; color: var(--eyebrow); }
+
+.pub-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+.pub-person { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; margin: 0; }
+.pub-avatar { width: 64px; height: 64px; font-size: 1.1rem; }
+.pub-fee { font-size: 1.05rem; }
+.pub-thanks { text-align: center; padding: 40px; }
+.hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
+.pub-footer { background: var(--ink); color: #9fb0cf; font-size: .92rem; }
+.pub-footer a { color: #dfe7f3; }
+.pub-footer strong { color: #fff; }
+.pub-footer .eyebrow { color: #9fb6d9; }
+.pub-footer-inner { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; padding-top: 44px; padding-bottom: 44px; }
+.pub-footer-logo { width: 56px; height: 56px; border-radius: 50%; background: #fff; padding: 2px; }
+.pub-motto { font-family: var(--serif); font-style: italic; }
+
+@media (max-width: 860px) {
+  .pub-topbar .topbar-inner { flex-wrap: wrap; padding-top: 10px; padding-bottom: 10px; }
+  .pub-nav { order: 3; flex: 1 1 100%; justify-content: flex-start; overflow-x: auto; }
+  .pub-hero-inner { grid-template-columns: 1fr; padding-top: 44px; padding-bottom: 44px; }
+  .pub-hero-logo { width: 140px; height: 140px; order: -1; }
+  .pub-cols, .pub-footer-inner { grid-template-columns: 1fr; }
+  .pub-section { padding-top: 40px; padding-bottom: 40px; }
+}
+
 /* ---------- Login ---------- */
 .login-box { max-width: 420px; margin: 7vh auto 0; padding: 36px; }
 .login-head { text-align: center; margin-bottom: 24px; }
@@ -318,7 +389,7 @@ details summary { cursor: pointer; color: var(--accent-dark); margin: 10px 0 6px
   .grid-2, .grid-2.wide-left { grid-template-columns: 1fr; }
   .topbar { position: static; }
   .topbar-inner { min-height: 60px; gap: 10px; }
-  .brand-text, .user-name { display: none; }
+  .brand-text, .user-name, .user-link .role-admin { display: none; }
   .switch-form select { max-width: 150px; }
   .nav a { padding: 6px 11px; }
   .guest-meta, .pay-meta { display: none; }

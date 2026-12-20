@@ -1,0 +1,24 @@
+<%- include('_header') %>
+<section class="wrap pub-section pub-narrow">
+  <p class="eyebrow">Über uns</p>
+  <h1>Der Verein</h1>
+  <div class="prose pub-text"><%= site.about_text %></div>
+</section>
+<% if (board.length) { %>
+<section class="pub-band">
+  <div class="wrap pub-section">
+    <p class="eyebrow">Vorstand</p>
+    <h2 class="pub-h2">Wer den Verein führt</h2>
+    <div class="pub-board">
+      <% board.forEach(function (b) { %>
+        <div class="card pub-person">
+          <span class="avatar pub-avatar" aria-hidden="true"><%= b.name.split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase() %></span>
+          <strong><%= b.name %></strong>
+          <span class="muted small"><%= b.label %></span>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<% } %>
+<%- include('_footer') %>

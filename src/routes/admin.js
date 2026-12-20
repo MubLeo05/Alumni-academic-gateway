@@ -5,6 +5,7 @@ const { db, getSetting, setSetting } = require('../db');
 const { requireRole } = require('../middleware');
 const { flash, str, randomPassword, parseAmount, centsToInput, isIsoDate } = require('../helpers');
 const { POSITIONS, positionsOf, positionsValue } = require('../permissions');
+const { FIELDS, FLAGS, siteContent, saveSiteContent } = require('../site');
 
 const router = express.Router();
 router.use(requireRole('admin'));
@@ -152,6 +153,21 @@ router.get('/einstellungen', (req, res) => {
       test_phase: getSetting('test_phase', '0') === '1',
     },
   });
+});
+
+// ---------- Öffentliche Website: Texte und Einstellungen ----------
+router.get('/website', (req, res) => {
+  res.render('admin/website', { title: 'Öffentliche Website', c: siteContent(), FIELDS, FLAGS });
+});
+
+router.post('/website', (req, res) => {
+  const error = saveSiteContent(req.body);
+  if (error) {
+    flash(req, 'error', error);
+    return res.redirect('/admin/website');
+  }
+  flash(req, 'success', 'Website gespeichert. Die Änderungen sind sofort öffentlich sichtbar.');
+  res.redirect('/admin/website');
 });
 
 // Testphase: Admin darf in der «Ansicht als …» auch bearbeiten (im Namen der anderen Person)

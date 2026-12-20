@@ -1,0 +1,42 @@
+<%- include('_header') %>
+<section class="wrap pub-section pub-narrow">
+  <p class="eyebrow">Mitglied werden</p>
+  <h1>Werde Teil des Vereins</h1>
+  <% if (sent) { %>
+    <div class="card pub-thanks">
+      <h2>Danke für deine Anmeldung!</h2>
+      <p>Der Vorstand hat deine Angaben erhalten und meldet sich bei dir.</p>
+      <p><a href="/">Zurück zur Startseite</a></p>
+    </div>
+  <% } else { %>
+    <p class="prose pub-text"><%= site.membership_text %></p>
+    <% if (site.show_fee && fee) { %>
+      <p class="pub-fee">Mitgliederbeitrag <%= fee.label %>: <strong><%= fmtCHF(fee.amount_cents) %></strong></p>
+    <% } %>
+    <form method="post" action="/mitglied-werden" class="card stack">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="row">
+        <label>Vorname<input name="first_name" value="<%= f.first_name || '' %>" required maxlength="100" autocomplete="given-name"></label>
+        <label>Nachname<input name="last_name" value="<%= f.last_name || '' %>" required maxlength="100" autocomplete="family-name"></label>
+      </div>
+      <div class="row">
+        <label>E-Mail<input type="email" name="email" value="<%= f.email || '' %>" required maxlength="200" autocomplete="email"></label>
+        <label>Telefon <span class="muted small">(optional)</span><input type="tel" name="phone" value="<%= f.phone || '' %>" maxlength="40" autocomplete="tel" placeholder="+41 79 123 45 67"></label>
+      </div>
+      <label>Lehrgang und Abschlussjahr <span class="muted small">(optional)</span>
+        <input name="background" value="<%= f.background || '' %>" maxlength="200" placeholder="z.B. Matura, 2024">
+      </label>
+      <label>Nachricht an den Vorstand <span class="muted small">(optional)</span>
+        <textarea name="message" rows="4" maxlength="3000"><%= f.message || '' %></textarea>
+      </label>
+      <%# Lockvogel-Feld gegen Spam – für Menschen unsichtbar %>
+      <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+      <label class="check">
+        <input type="checkbox" name="consent" value="1" required>
+        <span>Ich bin einverstanden, dass der Vorstand meine Angaben speichert, um mit mir Kontakt aufzunehmen (<a href="/datenschutz">Datenschutz</a>).</span>
+      </label>
+      <button class="btn btn-primary" type="submit">Anmeldung senden</button>
+    </form>
+  <% } %>
+</section>
+<%- include('_footer') %>
