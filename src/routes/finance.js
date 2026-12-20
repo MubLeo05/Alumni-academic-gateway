@@ -163,9 +163,9 @@ function readForm(req, existing) {
     budget_id: Number(req.body.budget_id) || null,
     // Wer hat bezahlt? privat (Rückerstattung), verein (Vereinskonto), schule (Rechnung direkt an die Schule)
     paid_by: PAID_BY[req.body.paid_by] ? req.body.paid_by : existing && existing.paid_by ? existing.paid_by : 'privat',
-    // Wer zahlt eine private Auslage zurück: der Verein oder die Schule?
-    refund_by: ['verein', 'schule'].includes(req.body.refund_by) ? req.body.refund_by
-      : existing && existing.refund_by ? existing.refund_by : 'verein',
+    // Wer eine private Auslage zurückzahlt (Verein oder Schule), legt erst die genehmigende Person fest
+    // (siehe /pruefen). Beim Einreichen und Bearbeiten bleibt der bisherige Wert unverändert.
+    refund_by: existing ? existing.refund_by : null,
     // Nur Quästor/Admin dürfen Status und «eingereicht von» setzen
     status: fin && STATUS_LABELS[req.body.status] ? req.body.status : existing ? existing.status : 'offen',
     submitted_by: fin && Number(req.body.submitted_by) ? Number(req.body.submitted_by) : existing ? existing.submitted_by : req.user.id,
@@ -177,12 +177,16 @@ function readForm(req, existing) {
   if (req.user.account_type === 'mitglied') {
     t.paid_by = 'privat';
     t.budget_id = null;
-    if (!existing) t.refund_by = 'verein';
   }
   if (t.kind === 'einnahme') t.paid_by = null;
+  // Admin genehmigt direkt im Formular: er legt dabei fest, wer zurückzahlt (wie bei «Prüfung»)
+  if (isAdmin(req.user) && ['verein', 'schule'].includes(req.body.refund_by)) t.refund_by = req.body.refund_by;
   if (t.paid_by !== 'privat') t.refund_by = null;
   t.reimburse = t.paid_by === 'privat' ? 1 : 0;
   let error = req.uploadError || null;
+  if (!error && t.kind === 'ausgabe' && t.paid_by === 'privat' && t.status === 'genehmigt' && !t.refund_by) {
+    error = 'Bitte wähle beim Genehmigen, wer das Geld zurückzahlt: der Verein oder die Schule.';
+  }
   // Abgeschlossenes Event: keine neuen privaten Auslagen, die der Verein zurückzahlt – sonst stimmt die Abrechnung nicht
   if (!error && t.event_id && t.paid_by === 'privat' && t.refund_by === 'verein' && t.status !== 'abgelehnt') {
     const ev = db.prepare('SELECT name, closed_at FROM events WHERE id = ?').get(t.event_id);
@@ -356,12 +360,34 @@ router.post('/:id/pruefen', (req, res) => {
     flash(req, 'error', 'Bitte gib beim Ablehnen einen Grund an.');
     return res.redirect(`/finanzen/${t.id}`);
   }
+  // Private Auslage: Wer genehmigt, legt fest, wer das Geld zurückzahlt – der Verein oder die Schule.
+  let refundBy = t.refund_by;
+  if (t.kind === 'ausgabe' && t.paid_by === 'privat') {
+    if (status === 'genehmigt') {
+      refundBy = ['verein', 'schule'].includes(req.body.refund_by) ? req.body.refund_by : null;
+      if (!refundBy) {
+        flash(req, 'error', 'Bitte wähle beim Genehmigen, wer das Geld zurückzahlt: der Verein oder die Schule.');
+        return res.redirect(`/finanzen/${t.id}`);
+      }
+      // Der Verein zahlt über die Event-Abrechnung zurück – die ist bei einem abgeschlossenen Event schon gemacht
+      if (refundBy === 'verein' && t.event_closed_at) {
+        flash(req, 'error', `Das Event «${t.event_name}» ist bereits abgeschlossen. Damit der Verein zurückzahlen kann, muss die Präsidentin oder der Admin es zuerst wieder öffnen – oder wähle «die Schule».`);
+        return res.redirect(`/finanzen/${t.id}`);
+      }
+    } else if (status === 'offen' && !t.reimbursed_at) {
+      refundBy = null; // bei der nächsten Genehmigung neu festlegen
+    }
+  }
   db.prepare(
-    `UPDATE transactions SET status = ?, review_comment = ?,
+    `UPDATE transactions SET status = ?, review_comment = ?, refund_by = ?,
        reviewed_by = ${status === 'offen' ? 'NULL' : '?'}, reviewed_at = ${status === 'offen' ? 'NULL' : "datetime('now')"}
      WHERE id = ?`
-  ).run(...(status === 'offen' ? [status, comment || null, t.id] : [status, comment || null, req.user.id, t.id]));
-  flash(req, 'success', `Buchung ist jetzt «${STATUS_LABELS[status]}».`);
+  ).run(...(status === 'offen'
+    ? [status, comment || null, refundBy, t.id]
+    : [status, comment || null, refundBy, req.user.id, t.id]));
+  flash(req, 'success', status === 'genehmigt' && refundBy
+    ? `Genehmigt. Zurückzahlen wird ${refundBy === 'schule' ? 'die Schule' : 'der Verein'}.`
+    : `Buchung ist jetzt «${STATUS_LABELS[status]}».`);
   res.redirect(`/finanzen/${t.id}`);
 });
 

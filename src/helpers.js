@@ -16,9 +16,9 @@ const PAID_BY = {
 /** Zahlungsart einer Ausgabe in Worten, inkl. wer eine private Auslage zurückzahlt. */
 function paidByLabel(t) {
   if (t.paid_by === 'privat') {
-    return (t.refund_by === 'schule')
-      ? 'Privat ausgelegt – Rückerstattung durch die Schule'
-      : 'Privat ausgelegt – Rückerstattung durch den Verein';
+    if (t.refund_by === 'schule') return 'Privat ausgelegt – Rückerstattung durch die Schule';
+    if (t.refund_by === 'verein') return 'Privat ausgelegt – Rückerstattung durch den Verein';
+    return 'Privat ausgelegt – wer zurückzahlt, wird bei der Genehmigung festgelegt';
   }
   return PAID_BY[t.paid_by] || '';
 }

@@ -84,6 +84,13 @@
     <% if (canReview) { %>
     <form method="post" action="/finanzen/<%= t.id %>/pruefen" class="stack">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <% if (t.kind === 'ausgabe' && t.paid_by === 'privat' && t.status !== 'genehmigt') { %>
+        <fieldset class="segmented">
+          <legend>Wer zahlt <%= t.submitter || 'der Person' %> das Geld zurück? <span class="muted small">(Pflicht beim Genehmigen)</span></legend>
+          <label><input type="radio" name="refund_by" value="verein" <%= t.refund_by === 'verein' ? 'checked' : '' %>> der Verein</label>
+          <label><input type="radio" name="refund_by" value="schule" <%= t.refund_by === 'schule' ? 'checked' : '' %>> die Schule</label>
+        </fieldset>
+      <% } %>
       <label>Kommentar <span class="muted small">(beim Ablehnen Pflicht)</span>
         <input name="comment" maxlength="1000" value="<%= t.review_comment || '' %>">
       </label>

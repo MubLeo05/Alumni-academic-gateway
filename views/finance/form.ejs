@@ -61,13 +61,8 @@
     <legend>Wer bezahlt?</legend>
     <label class="choice">
       <input type="radio" name="paid_by" value="privat" <%= (t.paid_by || 'privat') === 'privat' ? 'checked' : '' %>>
-      <span><strong>Privat ausgelegt</strong><br><span class="muted small">Selbst bezahlt – das Geld wird zurückerstattet.</span></span>
+      <span><strong>Privat ausgelegt</strong><br><span class="muted small">Selbst bezahlt – das Geld wird zurückerstattet. Ob der Verein oder die Schule zurückzahlt, legt fest, wer die Quittung genehmigt.</span></span>
     </label>
-    <fieldset class="segmented refund-by" data-show-for-paid="privat">
-      <legend class="small">Wer zahlt das Geld zurück?</legend>
-      <label><input type="radio" name="refund_by" value="verein" <%= (t.refund_by || 'verein') === 'verein' ? 'checked' : '' %>> der Verein</label>
-      <label><input type="radio" name="refund_by" value="schule" <%= t.refund_by === 'schule' ? 'checked' : '' %>> die Schule</label>
-    </fieldset>
     <label class="choice">
       <input type="radio" name="paid_by" value="schule" <%= t.paid_by === 'schule' ? 'checked' : '' %>>
       <span><strong>Rechnung – die Schule zahlt direkt</strong><br><span class="muted small">Auf Rechnung bestellt; die Rechnung geht an die Schule. Belastet das Budget, nicht das Vereinskonto.</span></span>
@@ -83,6 +78,13 @@
         immer jemand anderes genehmigen, darum gibt es dort keine Auswahl. %>
     <% if (!isAdmin) { %>
       <p class="muted small" data-show-for="ausgabe">Ausgaben werden als «offen» gespeichert. Genehmigen muss sie jemand anderes aus Präsidium oder Quästor – nie die Person, die sie erfasst oder ausgelegt hat.</p>
+    <% } %>
+    <% if (isAdmin) { %>
+      <fieldset class="segmented" data-show-for="ausgabe">
+        <legend class="small">Bei privat ausgelegt und Status «Genehmigt»: Wer zahlt zurück?</legend>
+        <label><input type="radio" name="refund_by" value="verein" <%= t.refund_by === 'verein' ? 'checked' : '' %>> der Verein</label>
+        <label><input type="radio" name="refund_by" value="schule" <%= t.refund_by === 'schule' ? 'checked' : '' %>> die Schule</label>
+      </fieldset>
     <% } %>
     <div class="row">
       <label <%- isAdmin ? '' : 'data-show-for="einnahme"' %>>Status

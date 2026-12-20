@@ -105,6 +105,11 @@ CREATE INDEX IF NOT EXISTS idx_tx_date ON transactions(date);
 `);
 
 // ---------- Migrationen für bestehende Datenbanken ----------
+function getSettingRaw(key) {
+  const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
+  return row ? row.value : null;
+}
+
 function addColumn(table, column, definition) {
   if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column)) {
     db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
@@ -190,7 +195,12 @@ for (const m of db.prepare('SELECT id, name FROM members WHERE first_name IS NUL
 // v9: Wer zahlt eine private Auslage zurück? 'verein' (Vereinskonto) oder 'schule' (direkt von der Schule).
 // Rückerstattungen durch die Schule berühren das Vereinskonto nicht und laufen nicht über die Event-Abrechnung.
 addColumn('transactions', 'refund_by', 'TEXT');
-db.exec("UPDATE transactions SET refund_by = 'verein' WHERE paid_by = 'privat' AND refund_by IS NULL");
+db.exec("UPDATE transactions SET refund_by = 'verein' WHERE paid_by = 'privat' AND refund_by IS NULL AND status = 'genehmigt'");
+// v11: «Wer zahlt zurück?» legt die genehmigende Person fest – bei noch offenen Quittungen ist es also noch offen.
+if (getSettingRaw('migration_refund_by_on_approval') !== '1') {
+  db.exec("UPDATE transactions SET refund_by = NULL WHERE paid_by = 'privat' AND status = 'offen'");
+  db.prepare("INSERT INTO settings (key, value) VALUES ('migration_refund_by_on_approval', '1') ON CONFLICT(key) DO UPDATE SET value = '1'").run();
+}
 
 // v10: Kontotyp. 'vorstand' = volles Vorstandskonto, 'mitglied' = Vereinsmitglied mit stark eingeschränktem
 // Zugang (nur eigene Quittungen einreichen und Rückerstattungen sehen/bestätigen).
