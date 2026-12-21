@@ -1,7 +1,7 @@
 'use strict';
 /*
  * Testphase: Solange sie läuft, sehen alle oben den Knopf «Testphase», und der Admin hat drei Werkzeuge mehr:
- *  - in der «Ansicht als …» auch bearbeiten
+ *  - in der «Ansicht als …» auch bearbeiten (auch kandidieren, aber nie abstimmen)
  *  - Wahlen und Abstimmungen in jedem Stand löschen
  * Das Ende ist endgültig: Danach gibt es diese Werkzeuge nicht mehr, und die «Ansicht als …» ist nur zum Anschauen.
  */

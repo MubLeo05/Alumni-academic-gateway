@@ -83,9 +83,9 @@
       <% if (canManage && prep) { %><form method="post" action="/wahlen/<%= v.id %>/kandidaturen/<%= c.id %>/entfernen" class="inline" data-confirm="Kandidatur von <%= c.name %> entfernen? Fristgerechte und gültige Kandidaturen müssen auf der Liste bleiben (Art. 15 Abs. 7)."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-ghost" type="submit">Entfernen</button></form><% } %>
     </div>
   <% }) %>
-  <% if (myCandidacy && ['kandidatur', 'bereit'].indexOf(v.state) !== -1 && !impersonator) { %>
+  <% if (myCandidacy && ['kandidatur', 'bereit'].indexOf(v.state) !== -1 && (!impersonator || testPhase)) { %>
     <form method="post" action="/wahlen/<%= v.id %>/kandidatur-zurueck" class="top-gap" data-confirm="Deine Kandidatur zurückziehen?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-outline" type="submit">Meine Kandidatur zurückziehen</button></form>
-  <% } else if (mayCandidate && !impersonator) { %>
+  <% } else if (mayCandidate && (!impersonator || testPhase)) { %>
     <details class="top-gap"><summary>Ich möchte kandidieren</summary>
       <form method="post" action="/wahlen/<%= v.id %>/kandidatur" class="stack">
         <input type="hidden" name="_csrf" value="<%= csrf %>">

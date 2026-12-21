@@ -26,10 +26,16 @@ function loadManaged(req, res) {
   if (!canManage(req.user)) { forbidden(res); return null; }
   return load(req, res);
 }
-/** Stimme und Kandidatur sind höchstpersönlich – nie in der «Ansicht als …», auch nicht in der Testphase. */
-function personal(req, res, v) {
+/**
+ * Stimme und Kandidatur sind höchstpersönlich – nicht in der «Ansicht als …».
+ * Ausnahme: In der Testphase darf der Admin als andere Person kandidieren (zum Ausprobieren), aber nie abstimmen.
+ */
+function personal(req, res, v, { testOk = false } = {}) {
   if (!req.impersonator) return true;
-  flash(req, 'error', 'In der «Ansicht als …» kannst du nicht für andere abstimmen oder kandidieren.');
+  if (testOk && isTestPhase()) return true;
+  flash(req, 'error', testOk
+    ? 'In der «Ansicht als …» kannst du nicht für andere kandidieren.'
+    : 'In der «Ansicht als …» kannst du nicht für andere abstimmen.');
   res.redirect(`/wahlen/${v.id}`);
   return false;
 }
@@ -107,7 +113,7 @@ router.post('/:id/ausschreiben', (req, res) => {
 
 router.post('/:id/kandidatur', (req, res) => {
   const v = load(req, res);
-  if (!v || !personal(req, res, v)) return;
+  if (!v || !personal(req, res, v, { testOk: true })) return;
   const me = E.memberOf(req.user);
   let error = null;
   if (!E.mayCandidate(v, me)) error = 'Du kannst für dieses Amt nicht kandidieren, oder die Frist ist abgelaufen.';
@@ -120,7 +126,7 @@ router.post('/:id/kandidatur', (req, res) => {
 
 router.post('/:id/kandidatur-zurueck', (req, res) => {
   const v = load(req, res);
-  if (!v || !personal(req, res, v)) return;
+  if (!v || !personal(req, res, v, { testOk: true })) return;
   const me = E.memberOf(req.user);
   if (me && ['kandidatur', 'bereit'].includes(v.state)) {
     db.prepare('DELETE FROM vote_candidates WHERE vote_id = ? AND member_id = ?').run(v.id, me.id);
