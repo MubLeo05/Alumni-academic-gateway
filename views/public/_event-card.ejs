@@ -8,8 +8,10 @@
     <p class="muted small"><%= fmtDate(ev.date) %><%= ev.location ? ' · ' + ev.location : '' %></p>
     <% if (ev.public_text) { %><p class="prose"><%= ev.public_text %></p><% } %>
     <% if (ev.canSignUp) { %>
-      <p class="small">Teilnahmebeitrag: <strong><%= ev.fee_cents ? fmtCHF(ev.fee_cents) : 'gratis' %></strong></p>
+      <p class="small">Teilnahmebeitrag: <strong><%= ev.fee_cents ? fmtCHF(ev.fee_cents) : 'gratis' %></strong><% if (ev.signup_until) { %><br>Anmelden bis: <strong><%= fmtDate(ev.signup_until) %></strong><% } %></p>
       <a class="btn btn-small btn-primary" href="/anlaesse/<%= ev.id %>/anmelden">Jetzt anmelden</a>
+    <% } else if (ev.signupExpired) { %>
+      <p class="small muted">Die Anmeldefrist ist am <%= fmtDate(ev.signup_until) %> abgelaufen.</p>
     <% } %>
   </div>
 </article>

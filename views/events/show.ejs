@@ -4,7 +4,8 @@
   <div>
     <h1><%= e.name %> <% if (e.closed_at) { %><a class="badge badge-ok" href="#abrechnung" title="Zur Abrechnung – dort kann das Event wieder geöffnet werden">abgeschlossen</a><% } %></h1>
     <p class="muted"><%= fmtDate(e.date) %><%= e.location ? ' · ' + e.location : '' %> · erstellt von <%= e.creator || '–' %>
-      <% if (e.fee_cents) { %> · Teilnahmebeitrag <strong><%= fmtCHF(e.fee_cents) %></strong><% } %></p>
+      <% if (e.fee_cents) { %> · Teilnahmebeitrag <strong><%= fmtCHF(e.fee_cents) %></strong><% } %>
+      <% if (e.signup_open && e.signup_until) { %> · Anmeldefrist <strong><%= fmtDate(e.signup_until) %></strong><%= signupExpired ? ' (abgelaufen)' : '' %><% } %></p>
   </div>
   <div class="actions">
     <a class="btn" href="/events/<%= e.id %>/anwesenheit.csv">Anwesenheit als CSV</a>

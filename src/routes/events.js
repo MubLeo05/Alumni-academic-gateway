@@ -69,12 +69,15 @@ function readEvent(req) {
     is_public: [].concat(req.body.is_public).includes('1') ? 1 : 0,
     public_text: str(req.body.public_text, 3000),
     signup_open: [].concat(req.body.signup_open).includes('1') ? 1 : 0,
+    signup_until: str(req.body.signup_until, 10) || null,
   };
   // Teilnahmebeitrag pro Person (leer oder 0 = gratis)
   e.fee_cents = e.fee === '' || /^0+([.,]0+)?$/.test(e.fee) ? 0 : parseAmount(e.fee);
   const error = !e.name ? 'Bitte gib einen Namen an.' : !isIsoDate(e.date) ? 'Bitte gib ein gültiges Datum ein.'
     : e.fee_cents === null ? 'Ungültiger Teilnahmebeitrag (Beispiel: 15 oder 12.50).'
-    : e.signup_open && !e.is_public ? 'Für die Anmeldung über die Website muss das Event auch auf der öffentlichen Website gezeigt werden.' : null;
+    : e.signup_open && !e.is_public ? 'Für die Anmeldung über die Website muss das Event auch auf der öffentlichen Website gezeigt werden.'
+    : e.signup_until && !isIsoDate(e.signup_until) ? 'Die Anmeldefrist ist kein gültiges Datum.'
+    : e.signup_until && e.signup_until > e.date ? 'Die Anmeldefrist kann nicht nach dem Event sein.' : null;
   return { e, error };
 }
 
@@ -85,8 +88,8 @@ router.post('/neu', (req, res) => {
     return res.status(400).render('events/form', { title: 'Neues Event', e, isNew: true });
   }
   const info = db
-    .prepare('INSERT INTO events (name, date, location, description, fee_cents, is_public, public_text, signup_open, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-    .run(e.name, e.date, e.location || null, e.description || null, e.fee_cents, e.is_public, e.public_text || null, e.signup_open, req.user.id);
+    .prepare('INSERT INTO events (name, date, location, description, fee_cents, is_public, public_text, signup_open, signup_until, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .run(e.name, e.date, e.location || null, e.description || null, e.fee_cents, e.is_public, e.public_text || null, e.signup_open, e.signup_until, req.user.id);
   flash(req, 'success', 'Event erstellt. Jetzt kannst du die Gästeliste erfassen.');
   res.redirect(`/events/${info.lastInsertRowid}`);
 });
@@ -114,6 +117,7 @@ router.get('/:id', (req, res) => {
     title: e.name, e, guests, polls, money,
     budgets: budgetStats('WHERE b.event_id = ?', [e.id]),
     present: guests.filter((g) => g.checked_in_at).length,
+    signupExpired: !!e.signup_until && e.signup_until < today(),
     committedCount: guests.filter((g) => g.committed_at).length,
     // Gleicher Name mehrmals auf der Liste (z.B. doppelt angemeldet) – nur ein Hinweis, gelöscht wird nichts
     duplicates: new Set(guests.map((g) => g.name.trim().toLowerCase()).filter((n, i, all) => all.indexOf(n) !== i)),
@@ -300,8 +304,8 @@ router.post('/:id/bearbeiten', (req, res) => {
     return res.status(400).render('events/form', { title: 'Event bearbeiten', e: { ...existing, ...e }, isNew: false });
   }
   db.prepare(
-    'UPDATE events SET name = ?, date = ?, location = ?, description = ?, fee_cents = ?, is_public = ?, public_text = ?, signup_open = ? WHERE id = ?'
-  ).run(e.name, e.date, e.location || null, e.description || null, e.fee_cents, e.is_public, e.public_text || null, e.signup_open, existing.id);
+    'UPDATE events SET name = ?, date = ?, location = ?, description = ?, fee_cents = ?, is_public = ?, public_text = ?, signup_open = ?, signup_until = ? WHERE id = ?'
+  ).run(e.name, e.date, e.location || null, e.description || null, e.fee_cents, e.is_public, e.public_text || null, e.signup_open, e.signup_until, existing.id);
   syncEventFees(existing.id); // Name/Datum der Sammelbuchung nachführen
   flash(req, 'success', 'Event gespeichert.');
   res.redirect(`/events/${existing.id}`);

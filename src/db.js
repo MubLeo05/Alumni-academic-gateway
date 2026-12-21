@@ -260,6 +260,9 @@ CREATE TABLE IF NOT EXISTS guest_answers (
 );
 `);
 
+// v16: Anmeldefrist (letzter Tag, an dem man sich anmelden kann; NULL = bis zum Tag des Events)
+addColumn('events', 'signup_until', 'TEXT');
+
 // v5: Dateiablage pro Event (Flyer, Präsentationen, Fotos …)
 db.exec(`
 CREATE TABLE IF NOT EXISTS event_files (

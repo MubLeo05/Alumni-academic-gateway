@@ -12,10 +12,10 @@
       <p><a href="/anlaesse">Zurück zu den Anlässen</a></p>
     </div>
   <% } else if (!open) { %>
-    <div class="card pub-thanks"><p>Für diesen Anlass ist keine Anmeldung über die Website möglich.</p></div>
+    <div class="card pub-thanks"><p><%= expired ? 'Die Anmeldefrist für diesen Anlass ist am ' + fmtDate(ev.signup_until) + ' abgelaufen.' : 'Für diesen Anlass ist keine Anmeldung über die Website möglich.' %></p></div>
   <% } else { %>
     <% if (ev.public_text) { %><p class="prose pub-text"><%= ev.public_text %></p><% } %>
-    <p class="pub-fee">Teilnahmebeitrag: <strong><%= ev.fee_cents ? fmtCHF(ev.fee_cents) + ' pro Person' : 'gratis' %></strong></p>
+    <p class="pub-fee">Teilnahmebeitrag: <strong><%= ev.fee_cents ? fmtCHF(ev.fee_cents) + ' pro Person' : 'gratis' %></strong><% if (ev.signup_until) { %><br>Anmelden bis: <strong><%= fmtDate(ev.signup_until) %></strong><% } %></p>
     <form method="post" action="/anlaesse/<%= ev.id %>/anmelden" class="card stack">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <input type="hidden" name="fee_cents" value="<%= ev.fee_cents %>">

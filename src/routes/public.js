@@ -18,17 +18,22 @@ router.use((req, res, next) => {
 function publicEvents(upcoming, limit) {
   return db
     .prepare(
-      `SELECT id, name, date, location, public_text, fee_cents, signup_open, closed_at FROM events
+      `SELECT id, name, date, location, public_text, fee_cents, signup_open, signup_until, closed_at FROM events
        WHERE is_public = 1 AND date ${upcoming ? '>=' : '<'} ?
        ORDER BY date ${upcoming ? 'ASC' : 'DESC'} LIMIT ?`
     )
     .all(today(), limit)
-    .map((ev) => ({ ...ev, canSignUp: signupOpen(ev) }));
+    .map((ev) => ({ ...ev, canSignUp: signupOpen(ev), signupExpired: !!ev.signup_open && ev.date >= today() && deadlinePassed(ev) }));
 }
 
-/** Anmeldung möglich: eingeschaltet, Event nicht vorbei und nicht abgeschlossen. */
+/** Anmeldung möglich: eingeschaltet, Frist nicht abgelaufen, Event nicht vorbei und nicht abgeschlossen. */
 function signupOpen(ev) {
-  return !!ev.signup_open && !ev.closed_at && ev.date >= today();
+  return !!ev.signup_open && !ev.closed_at && ev.date >= today() && !deadlinePassed(ev);
+}
+
+/** Die Anmeldefrist gilt bis und mit dem angegebenen Tag. */
+function deadlinePassed(ev) {
+  return !!ev.signup_until && ev.signup_until < today();
 }
 
 function currentFee() {
@@ -72,7 +77,7 @@ const MAX_SIGNUPS_PER_HOUR = 60;
 
 function loadPublicEvent(req, res) {
   const ev = db.prepare(
-    `SELECT id, name, date, location, public_text, fee_cents, signup_open, closed_at
+    `SELECT id, name, date, location, public_text, fee_cents, signup_open, signup_until, closed_at
      FROM events WHERE id = ? AND is_public = 1`
   ).get(Number(req.params.id));
   if (!ev) res.redirect('/anlaesse');
@@ -87,6 +92,7 @@ router.get('/anlaesse/:id/anmelden', (req, res) => {
   delete req.session.signupDone;
   res.render('public/anmelden', {
     title: `Anmeldung ${ev.name}`, page: 'anlaesse', ev, f: {}, open: signupOpen(ev),
+    expired: !!ev.signup_open && deadlinePassed(ev),
     questions: questionsFor(ev.id), answers: {},
     sent: done && done.event_id === ev.id ? done : null,
   });
@@ -117,7 +123,7 @@ router.post('/anlaesse/:id/anmelden', (req, res) => {
   else if (tooMany('event:' + req.ip, MAX_SIGNUPS_PER_HOUR)) error = 'Es kamen gerade sehr viele Anmeldungen. Bitte versuche es später nochmals.';
   if (error) {
     res.locals.flash = [{ type: 'error', message: error }];
-    return res.status(400).render('public/anmelden', { title: `Anmeldung ${ev.name}`, page: 'anlaesse', ev, f, open: true, sent: null, questions, answers });
+    return res.status(400).render('public/anmelden', { title: `Anmeldung ${ev.name}`, page: 'anlaesse', ev, f, open: true, expired: false, sent: null, questions, answers });
   }
   recent.get('event:' + req.ip).push(Date.now());
   tx(() => {
