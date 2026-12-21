@@ -1,7 +1,8 @@
 'use strict';
 // Öffentliche Vereinswebsite: für alle sichtbar, ohne Login.
 const express = require('express');
-const { db } = require('../db');
+const { db, tx } = require('../db');
+const { questionsFor, readAnswers, saveAnswers } = require('../questions');
 const { siteContent } = require('../site');
 const { POSITIONS, positionsOf } = require('../permissions');
 const { flash, str, today, fmtCHF } = require('../helpers');
@@ -86,6 +87,7 @@ router.get('/anlaesse/:id/anmelden', (req, res) => {
   delete req.session.signupDone;
   res.render('public/anmelden', {
     title: `Anmeldung ${ev.name}`, page: 'anlaesse', ev, f: {}, open: signupOpen(ev),
+    questions: questionsFor(ev.id), answers: {},
     sent: done && done.event_id === ev.id ? done : null,
   });
 });
@@ -98,6 +100,8 @@ router.post('/anlaesse/:id/anmelden', (req, res) => {
   const f = {
     first_name: str(req.body.first_name, 90), last_name: str(req.body.last_name, 90), email: str(req.body.email, 200),
   };
+  const questions = questionsFor(ev.id);
+  const { answers, error: answerError } = readAnswers(questions, req.body);
   const done = { event_id: ev.id, committed_cents: ev.fee_cents };
   if (str(req.body.website, 200)) { // Lockvogel-Feld: nichts speichern
     req.session.signupDone = done;
@@ -106,17 +110,21 @@ router.post('/anlaesse/:id/anmelden', (req, res) => {
   let error = null;
   if (!f.first_name || !f.last_name) error = 'Bitte gib deinen Vor- und Nachnamen an.';
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) error = 'Bitte gib eine gültige E-Mail-Adresse an.';
+  else if (answerError) error = answerError;
   // Zugesagt wird genau der Betrag, der auf der Seite stand
   else if (Number(req.body.fee_cents) !== ev.fee_cents) error = `Der Teilnahmebeitrag wurde inzwischen geändert${ev.fee_cents ? ` und beträgt jetzt ${fmtCHF(ev.fee_cents)}` : ''}. Bitte bestätige deine Anmeldung nochmals.`;
   else if (req.body.commit !== '1') error = 'Bitte bestätige, dass du dich verbindlich anmeldest.';
   else if (tooMany('event:' + req.ip, MAX_SIGNUPS_PER_HOUR)) error = 'Es kamen gerade sehr viele Anmeldungen. Bitte versuche es später nochmals.';
   if (error) {
     res.locals.flash = [{ type: 'error', message: error }];
-    return res.status(400).render('public/anmelden', { title: `Anmeldung ${ev.name}`, page: 'anlaesse', ev, f, open: true, sent: null });
+    return res.status(400).render('public/anmelden', { title: `Anmeldung ${ev.name}`, page: 'anlaesse', ev, f, open: true, sent: null, questions, answers });
   }
   recent.get('event:' + req.ip).push(Date.now());
-  db.prepare("INSERT INTO guests (event_id, name, email, committed_at, committed_cents) VALUES (?, ?, ?, datetime('now'), ?)")
-    .run(ev.id, `${f.first_name} ${f.last_name}`, f.email, ev.fee_cents);
+  tx(() => {
+    const info = db.prepare("INSERT INTO guests (event_id, name, email, committed_at, committed_cents) VALUES (?, ?, ?, datetime('now'), ?)")
+      .run(ev.id, `${f.first_name} ${f.last_name}`, f.email, ev.fee_cents);
+    saveAnswers(info.lastInsertRowid, answers);
+  });
   req.session.signupDone = done;
   res.redirect(back);
 });

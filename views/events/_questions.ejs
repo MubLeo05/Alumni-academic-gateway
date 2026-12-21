@@ -1,0 +1,43 @@
+<%# Zusatzfragen für die Anmeldung über die Website: Auszählung für alle, Bearbeiten für Event-Verantwortliche %>
+<% if (questions.length || (canManage && e.is_public)) { %>
+<section class="card" id="fragen">
+  <p class="eyebrow">Anmeldung über die Website</p>
+  <h2>Zusatzfragen</h2>
+  <% if (!e.signup_open) { %><p class="muted small">Die Anmeldung über die Website ist für dieses Event ausgeschaltet. Du kannst sie unter «Bearbeiten» einschalten.</p><% } %>
+  <% if (!questions.length) { %><p class="muted">Noch keine Zusatzfragen. Besucher geben nur Name und E-Mail an.</p><% } %>
+
+  <% questions.forEach(function (q) { %>
+    <div class="question">
+      <p><strong><%= q.label %></strong> <span class="muted small"><%= q.required ? 'Pflicht' : 'freiwillig' %> · <%= q.options.length ? 'Auswahl' : 'freier Text' %> · <%= q.answered %> <%= q.answered === 1 ? 'Antwort' : 'Antworten' %></span></p>
+      <% if (q.counts.length) { %>
+        <p class="question-counts"><% q.counts.forEach(function (c) { %><span class="badge badge-info"><%= c.label %>: <strong><%= c.n %></strong></span> <% }) %></p>
+      <% } %>
+      <% if (canManage) { %>
+        <details>
+          <summary>Frage bearbeiten</summary>
+          <form method="post" action="/events/<%= e.id %>/fragen/<%= q.id %>" class="stack">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <%- include('_question-fields', { q: q }) %>
+            <div class="actions"><button class="btn btn-small btn-primary" type="submit">Speichern</button></div>
+          </form>
+          <form method="post" action="/events/<%= e.id %>/fragen/<%= q.id %>/loeschen" class="top-gap" data-confirm="Frage «<%= q.label %>» löschen?<%= q.answered ? ' Die ' + q.answered + ' Antwort(en) dazu werden auch gelöscht.' : '' %>">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="btn btn-small btn-danger" type="submit">Frage löschen</button>
+          </form>
+        </details>
+      <% } %>
+    </div>
+  <% }) %>
+
+  <% if (canManage) { %>
+    <details class="top-gap" <%= questions.length ? '' : 'open' %>>
+      <summary>+ Neue Frage</summary>
+      <form method="post" action="/events/<%= e.id %>/fragen" class="stack">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <%- include('_question-fields', { q: { label: '', options: [], required: 1 } }) %>
+        <div class="actions"><button class="btn btn-primary" type="submit">Frage hinzufügen</button></div>
+      </form>
+    </details>
+  <% } %>
+</section>
+<% } %>

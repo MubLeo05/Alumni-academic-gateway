@@ -10,6 +10,7 @@ const {
 const { syncEventFees, eventFeeTx } = require('../fees');
 const { canApproveEventFees, isAdmin } = require('../permissions');
 const { budgetStats } = require('../budgets');
+const Q = require('../questions');
 
 const router = express.Router();
 
@@ -107,7 +108,9 @@ router.get('/:id', (req, res) => {
        FROM transactions WHERE event_id = ? AND status = 'genehmigt'`
     )
     .get(e.id);
+  const answers = Q.answersFor(e.id);
   res.render('events/show', {
+    answers, questions: Q.questionStats(e.id, answers),
     title: e.name, e, guests, polls, money,
     budgets: budgetStats('WHERE b.event_id = ?', [e.id]),
     present: guests.filter((g) => g.checked_in_at).length,
@@ -318,6 +321,48 @@ router.post('/:id/loeschen', (req, res) => {
   res.redirect('/events');
 });
 
+// ---------- Zusatzfragen für die Anmeldung über die Website ----------
+function manageQuestions(req, res) {
+  const e = loadEvent(req, res);
+  if (!e) return null;
+  if (!canManage(req.user, e)) { forbidden(res); return null; }
+  return e;
+}
+
+router.post('/:id/fragen', (req, res) => {
+  const e = manageQuestions(req, res);
+  if (!e) return;
+  const q = Q.readQuestion(req.body);
+  const error = q.error || (Q.questionsFor(e.id).length >= Q.MAX_QUESTIONS ? `Es sind höchstens ${Q.MAX_QUESTIONS} Fragen pro Event möglich.` : null);
+  if (error) flash(req, 'error', error);
+  else {
+    db.prepare('INSERT INTO event_questions (event_id, label, options, required) VALUES (?, ?, ?, ?)').run(e.id, q.label, q.options, q.required);
+    flash(req, 'success', 'Frage hinzugefügt. Sie erscheint jetzt im Anmeldeformular.');
+  }
+  res.redirect(`/events/${e.id}#fragen`);
+});
+
+router.post('/:id/fragen/:qid', (req, res) => {
+  const e = manageQuestions(req, res);
+  if (!e) return;
+  const q = Q.readQuestion(req.body);
+  if (q.error) flash(req, 'error', q.error);
+  else {
+    db.prepare('UPDATE event_questions SET label = ?, options = ?, required = ? WHERE id = ? AND event_id = ?')
+      .run(q.label, q.options, q.required, Number(req.params.qid), e.id);
+    flash(req, 'success', 'Frage gespeichert.');
+  }
+  res.redirect(`/events/${e.id}#fragen`);
+});
+
+router.post('/:id/fragen/:qid/loeschen', (req, res) => {
+  const e = manageQuestions(req, res);
+  if (!e) return;
+  db.prepare('DELETE FROM event_questions WHERE id = ? AND event_id = ?').run(Number(req.params.qid), e.id);
+  flash(req, 'success', 'Frage gelöscht.');
+  res.redirect(`/events/${e.id}#fragen`);
+});
+
 // ---------- Gästeliste ----------
 /** Eine Zeile pro Gast: "Name" oder "Name; E-Mail" oder "Name, E-Mail" */
 function parseGuestLines(text) {
@@ -432,11 +477,13 @@ router.get('/:id/anwesenheit.csv', (req, res) => {
        WHERE g.event_id = ? ORDER BY g.name COLLATE NOCASE`
     )
     .all(e.id);
+  const questions = Q.questionsFor(e.id);
+  const answers = Q.answersFor(e.id);
   const csv = toCsv(
-    ['Name', 'E-Mail', 'Anwesend', 'Eingecheckt um', 'Eingecheckt von', 'Verbindlich angemeldet am', 'Zugesagt CHF', 'Bezahlt CHF'],
+    ['Name', 'E-Mail', 'Anwesend', 'Eingecheckt um', 'Eingecheckt von', 'Verbindlich angemeldet am', 'Zugesagt CHF', 'Bezahlt CHF', ...questions.map((q) => q.label)],
     guests.map((g) => [g.name, g.email || '', g.checked_in_at ? 'ja' : 'nein', fmtDateTime(g.checked_in_at), g.checker || '',
       fmtDateTime(g.committed_at), g.committed_at ? centsToInput(g.committed_cents) : '',
-      g.paid_at ? centsToInput(g.paid_cents) : ''])
+      g.paid_at ? centsToInput(g.paid_cents) : '', ...questions.map((q) => (answers.get(g.id) || {})[q.id] || '')])
   );
   const slug = e.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'event';
   res.set('Content-Type', 'text/csv; charset=utf-8');

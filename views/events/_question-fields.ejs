@@ -1,0 +1,10 @@
+<label>Frage
+  <input name="label" value="<%= q.label %>" required maxlength="200" placeholder="z.B. Was isst du?">
+</label>
+<label>Antworten zur Auswahl <span class="muted small">(eine pro Zeile – leer lassen für ein freies Textfeld)</span>
+  <textarea name="options" rows="4" maxlength="3000" placeholder="Alles&#10;Vegetarisch&#10;Vegan"><%= q.options.join('\n') %></textarea>
+</label>
+<label class="check">
+  <input type="checkbox" name="required" value="1" <%= q.required ? 'checked' : '' %>>
+  Muss beantwortet werden
+</label>

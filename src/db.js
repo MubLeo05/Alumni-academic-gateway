@@ -242,6 +242,24 @@ addColumn('events', 'signup_open', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('guests', 'committed_at', 'TEXT');
 addColumn('guests', 'committed_cents', 'INTEGER');
 
+// v15: Zusatzfragen bei der Event-Anmeldung. options: Antworten zur Auswahl, eine pro Zeile (NULL = freier Text)
+db.exec(`
+CREATE TABLE IF NOT EXISTS event_questions (
+  id       INTEGER PRIMARY KEY,
+  event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  label    TEXT NOT NULL,
+  options  TEXT,
+  required INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_questions_event ON event_questions(event_id);
+CREATE TABLE IF NOT EXISTS guest_answers (
+  guest_id    INTEGER NOT NULL REFERENCES guests(id) ON DELETE CASCADE,
+  question_id INTEGER NOT NULL REFERENCES event_questions(id) ON DELETE CASCADE,
+  answer      TEXT NOT NULL,
+  PRIMARY KEY (guest_id, question_id)
+);
+`);
+
 // v5: Dateiablage pro Event (Flyer, Präsentationen, Fotos …)
 db.exec(`
 CREATE TABLE IF NOT EXISTS event_files (

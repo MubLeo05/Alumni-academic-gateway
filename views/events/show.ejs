@@ -87,6 +87,7 @@
                 <% if (g.email) { %><span class="muted small"><%= g.email %></span><% } %>
                 <% if (g.committed_at) { %><span class="badge badge-info" title="Angemeldet am <%= fmtDateTime(g.committed_at) %>">verbindlich<%= g.committed_cents ? ' · ' + fmtCHF(g.committed_cents) : '' %></span><% } %>
                 <% if (duplicates.has(g.name.trim().toLowerCase())) { %><span class="badge badge-warn">Name doppelt</span><% } %>
+                <% var given = answers.get(g.id); if (given) { %><span class="member-contact guest-answers muted small"><%= questions.filter(function (q) { return given[q.id]; }).map(function (q) { return q.label + ' ' + given[q.id]; }).join(' · ') %></span><% } %>
               </button>
             </form>
             <span class="guest-meta muted small"><% if (g.checked_in_at) { %><%= fmtDateTime(g.checked_in_at) %><%= g.checker ? ' · ' + g.checker : '' %><% } %></span>
@@ -130,6 +131,8 @@
     <% } %>
   </section>
 </div>
+
+<%- include('_questions') %>
 
 <!-- ======================= Dateiablage ======================= -->
 <section class="card" id="dateien">
