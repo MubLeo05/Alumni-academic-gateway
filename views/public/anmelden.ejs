@@ -1,0 +1,38 @@
+<%- include('_header') %>
+<section class="wrap pub-section pub-narrow">
+  <p><a href="/anlaesse">← Alle Anlässe</a></p>
+  <p class="eyebrow">Anmeldung</p>
+  <h1><%= ev.name %></h1>
+  <p class="muted"><%= fmtDate(ev.date) %><%= ev.location ? ' · ' + ev.location : '' %></p>
+  <% if (sent) { %>
+    <div class="card pub-thanks">
+      <h2>Du bist angemeldet!</h2>
+      <p>Wir haben deine verbindliche Anmeldung erhalten und freuen uns auf dich.</p>
+      <% if (sent.committed_cents) { %><p>Dein Teilnahmebeitrag: <strong><%= fmtCHF(sent.committed_cents) %></strong></p><% } %>
+      <p><a href="/anlaesse">Zurück zu den Anlässen</a></p>
+    </div>
+  <% } else if (!open) { %>
+    <div class="card pub-thanks"><p>Für diesen Anlass ist keine Anmeldung über die Website möglich.</p></div>
+  <% } else { %>
+    <% if (ev.public_text) { %><p class="prose pub-text"><%= ev.public_text %></p><% } %>
+    <p class="pub-fee">Teilnahmebeitrag: <strong><%= ev.fee_cents ? fmtCHF(ev.fee_cents) + ' pro Person' : 'gratis' %></strong></p>
+    <form method="post" action="/anlaesse/<%= ev.id %>/anmelden" class="card stack">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="fee_cents" value="<%= ev.fee_cents %>">
+      <div class="row">
+        <label>Vorname<input name="first_name" value="<%= f.first_name || '' %>" required maxlength="90" autocomplete="given-name"></label>
+        <label>Nachname<input name="last_name" value="<%= f.last_name || '' %>" required maxlength="90" autocomplete="family-name"></label>
+      </div>
+      <label>E-Mail <span class="muted small">(optional, für Rückfragen)</span><input type="email" name="email" value="<%= f.email || '' %>" maxlength="200" autocomplete="email"></label>
+      <%# Lockvogel-Feld gegen Spam – für Menschen unsichtbar %>
+      <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+      <label class="check">
+        <input type="checkbox" name="commit" value="1" required>
+        <span><% if (ev.fee_cents) { %>Ich melde mich <strong>verbindlich</strong> an und verpflichte mich, den Teilnahmebeitrag von <strong><%= fmtCHF(ev.fee_cents) %></strong> zu bezahlen.<% } else { %>Ich melde mich <strong>verbindlich</strong> an.<% } %></span>
+      </label>
+      <button class="btn btn-primary" type="submit">Verbindlich anmelden<%= ev.fee_cents ? ' (' + fmtCHF(ev.fee_cents) + ')' : '' %></button>
+      <p class="muted small">Jede Person meldet sich einzeln an. Deine Angaben sieht nur der Vorstand (<a href="/datenschutz">Datenschutz</a>).</p>
+    </form>
+  <% } %>
+</section>
+<%- include('_footer') %>

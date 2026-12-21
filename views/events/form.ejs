@@ -27,6 +27,11 @@
       <input type="checkbox" name="is_public" value="1" <%= e.is_public ? 'checked' : '' %>>
       Auf der öffentlichen Website unter «Anlässe» zeigen (Name, Datum, Ort und der Text unten)
     </label>
+    <label class="check">
+      <input type="hidden" name="signup_open" value="0">
+      <input type="checkbox" name="signup_open" value="1" <%= e.signup_open ? 'checked' : '' %>>
+      Verbindliche Anmeldung über die Website erlauben (Besucher verpflichten sich, den Teilnahmebeitrag zu bezahlen)
+    </label>
     <label>Öffentlicher Text <span class="muted small">(optional, z.B. Programm, Anmeldung, Preis)</span>
       <textarea name="public_text" rows="3" maxlength="3000"><%= e.public_text || '' %></textarea>
     </label>

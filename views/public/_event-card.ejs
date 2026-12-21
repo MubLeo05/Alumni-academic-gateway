@@ -7,5 +7,9 @@
     <h3><%= ev.name %></h3>
     <p class="muted small"><%= fmtDate(ev.date) %><%= ev.location ? ' · ' + ev.location : '' %></p>
     <% if (ev.public_text) { %><p class="prose"><%= ev.public_text %></p><% } %>
+    <% if (ev.canSignUp) { %>
+      <p class="small">Teilnahmebeitrag: <strong><%= ev.fee_cents ? fmtCHF(ev.fee_cents) : 'gratis' %></strong></p>
+      <a class="btn btn-small btn-primary" href="/anlaesse/<%= ev.id %>/anmelden">Jetzt anmelden</a>
+    <% } %>
   </div>
 </article>

@@ -4,7 +4,7 @@ const express = require('express');
 const { db } = require('../db');
 const { siteContent } = require('../site');
 const { POSITIONS, positionsOf } = require('../permissions');
-const { flash, str, today } = require('../helpers');
+const { flash, str, today, fmtCHF } = require('../helpers');
 
 const router = express.Router();
 
@@ -17,11 +17,17 @@ router.use((req, res, next) => {
 function publicEvents(upcoming, limit) {
   return db
     .prepare(
-      `SELECT id, name, date, location, public_text FROM events
+      `SELECT id, name, date, location, public_text, fee_cents, signup_open, closed_at FROM events
        WHERE is_public = 1 AND date ${upcoming ? '>=' : '<'} ?
        ORDER BY date ${upcoming ? 'ASC' : 'DESC'} LIMIT ?`
     )
-    .all(today(), limit);
+    .all(today(), limit)
+    .map((ev) => ({ ...ev, canSignUp: signupOpen(ev) }));
+}
+
+/** Anmeldung möglich: eingeschaltet, Event nicht vorbei und nicht abgeschlossen. */
+function signupOpen(ev) {
+  return !!ev.signup_open && !ev.closed_at && ev.date >= today();
 }
 
 function currentFee() {
@@ -59,14 +65,70 @@ router.get('/datenschutz', (req, res) => {
   res.render('public/datenschutz', { title: 'Datenschutz', page: 'datenschutz' });
 });
 
+// ---------- Verbindliche Anmeldung zu einem Anlass ----------
+// Höhere Grenze als bei «Mitglied werden»: In der Schule teilen sich viele Personen eine IP-Adresse.
+const MAX_SIGNUPS_PER_HOUR = 60;
+
+function loadPublicEvent(req, res) {
+  const ev = db.prepare(
+    `SELECT id, name, date, location, public_text, fee_cents, signup_open, closed_at
+     FROM events WHERE id = ? AND is_public = 1`
+  ).get(Number(req.params.id));
+  if (!ev) res.redirect('/anlaesse');
+  return ev;
+}
+
+router.get('/anlaesse/:id/anmelden', (req, res) => {
+  const ev = loadPublicEvent(req, res);
+  if (!ev) return;
+  // Bestätigung nur direkt nach der eigenen Anmeldung zeigen
+  const done = req.session.signupDone;
+  delete req.session.signupDone;
+  res.render('public/anmelden', {
+    title: `Anmeldung ${ev.name}`, page: 'anlaesse', ev, f: {}, open: signupOpen(ev),
+    sent: done && done.event_id === ev.id ? done : null,
+  });
+});
+
+router.post('/anlaesse/:id/anmelden', (req, res) => {
+  const ev = loadPublicEvent(req, res);
+  if (!ev) return;
+  const back = `/anlaesse/${ev.id}/anmelden`;
+  if (!signupOpen(ev)) return res.redirect(back);
+  const f = {
+    first_name: str(req.body.first_name, 90), last_name: str(req.body.last_name, 90), email: str(req.body.email, 200),
+  };
+  const done = { event_id: ev.id, committed_cents: ev.fee_cents };
+  if (str(req.body.website, 200)) { // Lockvogel-Feld: nichts speichern
+    req.session.signupDone = done;
+    return res.redirect(back);
+  }
+  let error = null;
+  if (!f.first_name || !f.last_name) error = 'Bitte gib deinen Vor- und Nachnamen an.';
+  else if (f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) error = 'Die E-Mail-Adresse ist ungültig.';
+  // Zugesagt wird genau der Betrag, der auf der Seite stand
+  else if (Number(req.body.fee_cents) !== ev.fee_cents) error = `Der Teilnahmebeitrag wurde inzwischen geändert${ev.fee_cents ? ` und beträgt jetzt ${fmtCHF(ev.fee_cents)}` : ''}. Bitte bestätige deine Anmeldung nochmals.`;
+  else if (req.body.commit !== '1') error = 'Bitte bestätige, dass du dich verbindlich anmeldest.';
+  else if (tooMany('event:' + req.ip, MAX_SIGNUPS_PER_HOUR)) error = 'Es kamen gerade sehr viele Anmeldungen. Bitte versuche es später nochmals.';
+  if (error) {
+    res.locals.flash = [{ type: 'error', message: error }];
+    return res.status(400).render('public/anmelden', { title: `Anmeldung ${ev.name}`, page: 'anlaesse', ev, f, open: true, sent: null });
+  }
+  recent.get('event:' + req.ip).push(Date.now());
+  db.prepare("INSERT INTO guests (event_id, name, email, committed_at, committed_cents) VALUES (?, ?, ?, datetime('now'), ?)")
+    .run(ev.id, `${f.first_name} ${f.last_name}`, f.email || null, ev.fee_cents);
+  req.session.signupDone = done;
+  res.redirect(back);
+});
+
 // ---------- Mitglied werden ----------
 // Schutz gegen Spam: unsichtbares Lockvogel-Feld und max. 5 Anmeldungen pro Stunde und IP
 const recent = new Map();
-function tooMany(ip) {
+function tooMany(ip, max = 5) {
   const now = Date.now();
   const list = (recent.get(ip) || []).filter((t) => now - t < 60 * 60 * 1000);
   recent.set(ip, list);
-  return list.length >= 5;
+  return list.length >= max;
 }
 
 router.get('/mitglied-werden', (req, res) => {

@@ -18,6 +18,7 @@
 <div class="stats">
   <div class="stat card">
     <span class="stat-label">Anwesend</span>
+    <% if (committedCount) { %><span class="stat-sub"><%= committedCount %> verbindlich über die Website angemeldet</span><% } %>
     <span class="stat-value"><span id="present-count"><%= present %></span> / <%= guests.length %></span>
     <meter id="present-meter" min="0" max="<%= Math.max(guests.length, 1) %>" value="<%= present %>"></meter>
   </div>
@@ -84,6 +85,8 @@
                 <span class="tick" aria-hidden="true">✓</span>
                 <span class="guest-name"><%= g.name %></span>
                 <% if (g.email) { %><span class="muted small"><%= g.email %></span><% } %>
+                <% if (g.committed_at) { %><span class="badge badge-info" title="Angemeldet am <%= fmtDateTime(g.committed_at) %>">verbindlich<%= g.committed_cents ? ' · ' + fmtCHF(g.committed_cents) : '' %></span><% } %>
+                <% if (duplicates.has(g.name.trim().toLowerCase())) { %><span class="badge badge-warn">Name doppelt</span><% } %>
               </button>
             </form>
             <span class="guest-meta muted small"><% if (g.checked_in_at) { %><%= fmtDateTime(g.checked_in_at) %><%= g.checker ? ' · ' + g.checker : '' %><% } %></span>

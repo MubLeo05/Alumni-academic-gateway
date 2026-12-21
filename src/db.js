@@ -236,6 +236,12 @@ addColumn('events', 'approved_praes_at', 'TEXT');
 addColumn('events', 'approved_quaestor_by', 'INTEGER REFERENCES users(id)');
 addColumn('events', 'approved_quaestor_at', 'TEXT');
 
+// v14: Verbindliche Anmeldung über die öffentliche Website. signup_open: Anmeldung eingeschaltet.
+// committed_at/committed_cents: wann die Person zugesagt hat und welchen Betrag sie dabei akzeptiert hat.
+addColumn('events', 'signup_open', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('guests', 'committed_at', 'TEXT');
+addColumn('guests', 'committed_cents', 'INTEGER');
+
 // v5: Dateiablage pro Event (Flyer, Präsentationen, Fotos …)
 db.exec(`
 CREATE TABLE IF NOT EXISTS event_files (
