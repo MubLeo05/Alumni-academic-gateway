@@ -1,0 +1,9 @@
+<a class="card pub-post-card" href="/anlaesse/<%= ev.id %>">
+  <% if (ev.cover) { %><img src="/fotos/<%= ev.cover.filename %>" alt="<%= ev.cover.alt %>" loading="lazy"><% } %>
+  <div>
+    <p class="muted small"><%= fmtDate(ev.date) %><%= ev.location ? ' · ' + ev.location : '' %></p>
+    <h3><%= ev.name %></h3>
+    <p><%= ev.recap_text.length > 160 ? ev.recap_text.slice(0, 160).replace(/\s+\S*$/, '') + ' …' : ev.recap_text %></p>
+    <span class="pub-more">Rückblick ansehen →</span>
+  </div>
+</a>

@@ -167,6 +167,46 @@ document.addEventListener('DOMContentLoaded', () => {
     updateAccount();
   }
 
+  // Fotos vor dem Hochladen im Browser verkleinern (spart Zeit und entfernt den Aufnahmeort)
+  document.querySelectorAll('form[data-resize-photos]').forEach((form) => {
+    const input = form.querySelector('input[type="file"]');
+    const button = form.querySelector('button[type="submit"]');
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      if (!input.files.length || button.disabled) return;
+      const label = button.textContent;
+      const failed = [];
+      const dt = new DataTransfer();
+      button.disabled = true;
+      let n = 0;
+      for (const file of input.files) {
+        button.textContent = `Verkleinere ${++n} von ${input.files.length} …`;
+        try {
+          const img = await createImageBitmap(file);
+          const f = Math.min(1, 1600 / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * f);
+          canvas.height = Math.round(img.height * f);
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          img.close();
+          const blob = await new Promise((r) => { canvas.toBlob(r, 'image/jpeg', 0.82); });
+          dt.items.add(new File([blob], file.name.replace(/\.[^.]*$/, '') + '.jpg', { type: 'image/jpeg' }));
+        } catch { failed.push(file.name); }
+      }
+      button.disabled = false;
+      button.textContent = label;
+      if (failed.length) window.alert(`Diese Dateien kann dein Browser nicht als Foto lesen: ${failed.join(', ')}. Speichere sie als JPG und versuche es nochmals.`);
+      if (!dt.files.length) return;
+      input.files = dt.files;
+      button.disabled = true;
+      button.textContent = 'Lade hoch …';
+      form.submit();
+    });
+  });
+
   // Budget-Formular: Event- oder Semesterfeld je nach Auswahl zeigen
   const scopeRadios = document.querySelectorAll('input[name="scope"]');
   if (scopeRadios.length) {

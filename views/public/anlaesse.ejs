@@ -10,14 +10,21 @@
     </div>
   <% } %>
 </section>
-<% if (past.length) { %>
+<% if (past.length || posts.length) { %>
 <section class="pub-band">
   <div class="wrap pub-section">
     <p class="eyebrow">Rückblick</p>
     <h2 class="pub-h2">Vergangene Anlässe</h2>
-    <div class="pub-events">
-      <% past.forEach(function (ev) { %><%- include('_event-card', { ev: ev }) %><% }) %>
-    </div>
+    <% if (posts.length) { %>
+      <div class="pub-posts">
+        <% posts.forEach(function (ev) { %><%- include('_post-card', { ev: ev }) %><% }) %>
+      </div>
+    <% } %>
+    <% if (past.length) { %>
+      <div class="pub-events">
+        <% past.forEach(function (ev) { %><%- include('_event-card', { ev: ev }) %><% }) %>
+      </div>
+    <% } %>
   </div>
 </section>
 <% } %>

@@ -1,0 +1,16 @@
+<%- include('_header') %>
+<article class="wrap pub-section pub-post">
+  <p><a href="/anlaesse">← Alle Anlässe</a></p>
+  <% if (preview) { %><div class="flash flash-info">Vorschau: Diesen Beitrag sieht im Moment nur der Vorstand.</div><% } %>
+  <p class="eyebrow">Rückblick</p>
+  <h1><%= ev.name %></h1>
+  <p class="muted"><%= fmtDate(ev.date) %><%= ev.location ? ' · ' + ev.location : '' %></p>
+  <% if (photos.length) { %><img class="pub-post-cover" src="/fotos/<%= photos[0].filename %>" alt="<%= photos[0].alt %>"><% } %>
+  <% if (ev.recap_text) { %><div class="prose pub-text"><%= ev.recap_text %></div><% } %>
+  <% if (photos.length > 1) { %>
+    <div class="pub-post-photos">
+      <% photos.slice(1).forEach(function (p) { %><img src="/fotos/<%= p.filename %>" alt="<%= p.alt %>" loading="lazy"><% }) %>
+    </div>
+  <% } %>
+</article>
+<%- include('_footer') %>

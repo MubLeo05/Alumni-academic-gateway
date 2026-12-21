@@ -1,0 +1,50 @@
+<%# Rückblick: Beitrag mit Text und Fotos für die öffentliche Website (nach dem Event) %>
+<% if (isPast && (canManage || e.recap_published)) { %>
+<section class="card" id="rueckblick">
+  <div class="card-head">
+    <div>
+      <p class="eyebrow">Öffentliche Website</p>
+      <h2>Rückblick <span class="badge <%= e.recap_published ? 'badge-ok' : 'badge-warn' %>"><%= e.recap_published ? 'veröffentlicht' : 'noch nicht veröffentlicht' %></span></h2>
+    </div>
+    <% if (e.recap_text || recapPhotos.length) { %><a class="btn btn-small btn-outline" href="/anlaesse/<%= e.id %>" target="_blank" rel="noopener"><%= e.recap_published ? 'Beitrag ansehen' : 'Vorschau' %> ↗</a><% } %>
+  </div>
+  <% if (canManage) { %>
+    <h3>1. Fotos</h3>
+    <% if (recapPhotos.length) { %>
+      <div class="photo-admin">
+        <% recapPhotos.forEach(function (p, i) { %>
+          <div>
+            <img src="/fotos/<%= p.filename %>" alt="<%= p.alt %>" loading="lazy">
+            <div class="actions">
+              <% if (i === 0) { %><span class="badge badge-ok">Titelbild</span><% } else { %>
+                <form method="post" action="/events/<%= e.id %>/rueckblick/fotos/<%= p.id %>/titelbild" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-outline" type="submit">Als Titelbild</button></form>
+              <% } %>
+              <form method="post" action="/events/<%= e.id %>/rueckblick/fotos/<%= p.id %>/loeschen" class="inline" data-confirm="Dieses Foto entfernen und löschen?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-danger" type="submit">Entfernen</button></form>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+    <form method="post" action="/events/<%= e.id %>/rueckblick/fotos" enctype="multipart/form-data" class="upload-row top-gap" data-resize-photos>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="file" name="files" accept="image/*" multiple required aria-label="Fotos auswählen">
+      <button class="btn btn-primary" type="submit">Fotos hochladen</button>
+      <span class="muted small">Mehrere auf einmal möglich. Sie werden automatisch verkleinert, und der Aufnahmeort wird entfernt.</span>
+    </form>
+
+    <h3 class="top-gap">2. Text und Veröffentlichen</h3>
+    <form method="post" action="/events/<%= e.id %>/rueckblick" class="stack">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label>Text zum Anlass
+        <textarea name="recap_text" rows="7" maxlength="6000" placeholder="Wie war der Anlass? Was habt ihr gemacht?"><%= e.recap_text || '' %></textarea>
+      </label>
+      <label class="check">
+        <input type="checkbox" name="publish" value="1" <%= e.recap_published ? 'checked' : '' %>>
+        Auf der öffentlichen Website zeigen (Name, Datum, Ort, Text und Fotos)
+      </label>
+      <p class="muted small">Bitte zeigt nur Fotos, mit denen die abgebildeten Personen einverstanden sind.</p>
+      <div class="actions"><button class="btn btn-primary" type="submit">Speichern</button></div>
+    </form>
+  <% } %>
+</section>
+<% } %>

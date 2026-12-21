@@ -4,7 +4,7 @@ const express = require('express');
 const { db, tx } = require('../db');
 const { questionsFor, readAnswers, saveAnswers } = require('../questions');
 const { siteContent, parsePillars } = require('../site');
-const { heroPhoto, galleryPhotos, sendPhoto } = require('../photos');
+const { heroPhoto, galleryPhotos, eventPhotos, sendPhoto } = require('../photos');
 const { POSITIONS, positionsOf } = require('../permissions');
 const { flash, str, today, fmtCHF } = require('../helpers');
 
@@ -16,15 +16,24 @@ router.use((req, res, next) => {
   next();
 });
 
+const EVENT_COLS = 'id, name, date, location, public_text, fee_cents, signup_open, signup_until, closed_at, recap_text, recap_published';
+
+// Ein veröffentlichter Rückblick zählt schon am Tag des Anlasses als «vergangen».
 function publicEvents(upcoming, limit) {
   return db
     .prepare(
-      `SELECT id, name, date, location, public_text, fee_cents, signup_open, signup_until, closed_at FROM events
-       WHERE is_public = 1 AND date ${upcoming ? '>=' : '<'} ?
-       ORDER BY date ${upcoming ? 'ASC' : 'DESC'} LIMIT ?`
+      `SELECT ${EVENT_COLS} FROM events WHERE ${upcoming
+        ? 'is_public = 1 AND date >= :t AND NOT (recap_published = 1 AND date = :t)'
+        : '(is_public = 1 AND date < :t) OR (recap_published = 1 AND date <= :t)'}
+       ORDER BY date ${upcoming ? 'ASC' : 'DESC'} LIMIT :limit`
     )
-    .all(today(), limit)
-    .map((ev) => ({ ...ev, canSignUp: signupOpen(ev), signupExpired: !!ev.signup_open && ev.date >= today() && deadlinePassed(ev) }));
+    .all({ t: today(), limit })
+    .map((ev) => ({
+      ...ev,
+      canSignUp: signupOpen(ev),
+      signupExpired: !!ev.signup_open && ev.date >= today() && deadlinePassed(ev),
+      cover: !upcoming && ev.recap_published ? eventPhotos(ev.id)[0] || null : null,
+    }));
 }
 
 /** Anmeldung möglich: eingeschaltet, Frist nicht abgelaufen, Event nicht vorbei und nicht abgeschlossen. */
@@ -60,9 +69,22 @@ router.get('/verein', (req, res) => {
 
 router.get('/fotos/:name', sendPhoto);
 
+/** Vergangene Anlässe: solche mit Rückblick als Beitrag, die anderen als einfache Karte. */
+const splitPast = (list) => ({ posts: list.filter((e) => e.recap_published), past: list.filter((e) => !e.recap_published) });
+
 router.get('/anlaesse', (req, res) => {
   res.render('public/anlaesse', {
-    title: 'Anlässe', page: 'anlaesse', upcoming: publicEvents(true, 50), past: publicEvents(false, 12),
+    title: 'Anlässe', page: 'anlaesse', upcoming: publicEvents(true, 50), ...splitPast(publicEvents(false, 40)),
+  });
+});
+
+// Rückblick auf einen Anlass. Der Vorstand sieht ihn schon vor der Veröffentlichung als Vorschau.
+router.get('/anlaesse/:id', (req, res) => {
+  const ev = db.prepare(`SELECT ${EVENT_COLS} FROM events WHERE id = ? AND date <= ?`).get(Number(req.params.id), today());
+  const isBoard = req.user && req.user.account_type === 'vorstand';
+  if (!ev || !(ev.recap_published || isBoard)) return res.redirect('/anlaesse');
+  res.render('public/rueckblick', {
+    title: ev.name, page: 'anlaesse', ev, photos: eventPhotos(ev.id), preview: !ev.recap_published,
   });
 });
 

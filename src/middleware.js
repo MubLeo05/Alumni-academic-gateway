@@ -84,6 +84,7 @@ const PUBLIC_PATHS = ['/', '/verein', '/anlaesse', '/mitglied-werden', '/kontakt
 function memberAccessGuard(req, res, next) {
   if (!req.user || req.user.account_type !== 'mitglied') return next();
   const p = req.path;
+  if (/^\/anlaesse\/\d+(\/anmelden)?$/.test(p) || /^\/fotos\/[\w.-]+$/.test(p)) return next();
   if (PUBLIC_PATHS.includes(p) || p === '/vorstand' || p === '/login' || p === '/logout'
     || p.startsWith('/konto') || p.startsWith('/ansicht')) return next();
   if (p === '/finanzen/neu') return next();

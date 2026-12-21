@@ -11,6 +11,7 @@ const { syncEventFees, eventFeeTx } = require('../fees');
 const { canApproveEventFees, isAdmin } = require('../permissions');
 const { budgetStats } = require('../budgets');
 const Q = require('../questions');
+const Photos = require('../photos');
 
 const router = express.Router();
 
@@ -114,6 +115,7 @@ router.get('/:id', (req, res) => {
   const answers = Q.answersFor(e.id);
   res.render('events/show', {
     answers, questions: Q.questionStats(e.id, answers),
+    isPast: e.date <= today(), recapPhotos: Photos.eventPhotos(e.id),
     title: e.name, e, guests, polls, money,
     budgets: budgetStats('WHERE b.event_id = ?', [e.id]),
     present: guests.filter((g) => g.checked_in_at).length,
@@ -316,17 +318,66 @@ router.post('/:id/loeschen', (req, res) => {
   if (!e) return;
   if (!canManageAllEvents(req.user)) return forbidden(res);
   const files = db.prepare('SELECT filename FROM event_files WHERE event_id = ?').all(e.id);
+  const photos = Photos.eventPhotos(e.id);
   tx(() => {
     db.prepare('DELETE FROM transactions WHERE source = ?').run(`eventfees:${e.id}`);
     db.prepare('DELETE FROM events WHERE id = ?').run(e.id);
   });
   files.forEach((f) => removeFile(path.join(UPLOAD_DIR, f.filename)));
+  Photos.removeEventPhotoFiles(photos);
   flash(req, 'success', `Event «${e.name}» gelöscht.`);
   res.redirect('/events');
 });
 
+// ---------- Rückblick (Beitrag mit Text und Fotos) ----------
+router.post('/:id/rueckblick', (req, res) => {
+  const e = loadManaged(req, res);
+  if (!e) return;
+  const text = str(req.body.recap_text, 6000).replace(/\r\n/g, '\n');
+  const wanted = req.body.publish === '1';
+  const error = !wanted ? null
+    : e.date > today() ? 'Den Rückblick kannst du erst nach dem Anlass veröffentlichen.'
+      : !text ? 'Bitte schreib noch einen Text, bevor du den Rückblick veröffentlichst.'
+        : !Photos.eventPhotos(e.id).length ? 'Bitte lade noch mindestens ein Foto hoch, bevor du den Rückblick veröffentlichst.' : null;
+  const publish = wanted && !error ? 1 : 0;
+  db.prepare('UPDATE events SET recap_text = ?, recap_published = ? WHERE id = ?').run(text || null, publish, e.id);
+  if (error) flash(req, 'error', `${error} Der Text ist gespeichert, aber nicht öffentlich.`);
+  else flash(req, 'success', publish ? 'Rückblick ist jetzt auf der öffentlichen Website.' : 'Rückblick gespeichert. Er ist nicht öffentlich.');
+  res.redirect(`/events/${e.id}#rueckblick`);
+});
+
+router.post('/:id/rueckblick/fotos', withUploads('files'), (req, res) => {
+  const cleanup = () => (req.files || []).forEach((f) => removeFile(f.path));
+  const e = loadManaged(req, res);
+  if (!e) return cleanup();
+  if (req.uploadError || !(req.files || []).length) {
+    cleanup();
+    flash(req, 'error', req.uploadError || 'Bitte wähle mindestens ein Foto aus.');
+  } else {
+    const { added, problems } = Photos.addEventPhotos(e, req.files, req.user.id);
+    if (added) flash(req, 'success', added === 1 ? 'Ein Foto hochgeladen.' : `${added} Fotos hochgeladen.`);
+    problems.slice(0, 5).forEach((p) => flash(req, 'error', p));
+  }
+  res.redirect(`/events/${e.id}#rueckblick`);
+});
+
+router.post('/:id/rueckblick/fotos/:pid/titelbild', (req, res) => {
+  const e = loadManaged(req, res);
+  if (!e) return;
+  Photos.setCover(e.id, Number(req.params.pid));
+  flash(req, 'success', 'Titelbild geändert.');
+  res.redirect(`/events/${e.id}#rueckblick`);
+});
+
+router.post('/:id/rueckblick/fotos/:pid/loeschen', (req, res) => {
+  const e = loadManaged(req, res);
+  if (!e) return;
+  if (Photos.deletePhoto(Number(req.params.pid), e.id)) flash(req, 'success', 'Foto entfernt.');
+  res.redirect(`/events/${e.id}#rueckblick`);
+});
+
 // ---------- Zusatzfragen für die Anmeldung über die Website ----------
-function manageQuestions(req, res) {
+function loadManaged(req, res) {
   const e = loadEvent(req, res);
   if (!e) return null;
   if (!canManage(req.user, e)) { forbidden(res); return null; }
@@ -334,7 +385,7 @@ function manageQuestions(req, res) {
 }
 
 router.post('/:id/fragen', (req, res) => {
-  const e = manageQuestions(req, res);
+  const e = loadManaged(req, res);
   if (!e) return;
   const q = Q.readQuestion(req.body);
   const error = q.error || (Q.questionsFor(e.id).length >= Q.MAX_QUESTIONS ? `Es sind höchstens ${Q.MAX_QUESTIONS} Fragen pro Event möglich.` : null);
@@ -347,7 +398,7 @@ router.post('/:id/fragen', (req, res) => {
 });
 
 router.post('/:id/fragen/:qid', (req, res) => {
-  const e = manageQuestions(req, res);
+  const e = loadManaged(req, res);
   if (!e) return;
   const q = Q.readQuestion(req.body);
   if (q.error) flash(req, 'error', q.error);
@@ -360,7 +411,7 @@ router.post('/:id/fragen/:qid', (req, res) => {
 });
 
 router.post('/:id/fragen/:qid/loeschen', (req, res) => {
-  const e = manageQuestions(req, res);
+  const e = loadManaged(req, res);
   if (!e) return;
   db.prepare('DELETE FROM event_questions WHERE id = ? AND event_id = ?').run(Number(req.params.qid), e.id);
   flash(req, 'success', 'Frage gelöscht.');

@@ -274,6 +274,12 @@ CREATE TABLE IF NOT EXISTS site_photos (
 );
 `);
 
+// v18: Rückblick auf vergangene Events (Beitrag mit Text und Fotos auf der öffentlichen Website)
+addColumn('events', 'recap_text', 'TEXT');
+addColumn('events', 'recap_published', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('site_photos', 'event_id', 'INTEGER REFERENCES events(id) ON DELETE CASCADE');
+addColumn('site_photos', 'uploaded_by', 'INTEGER REFERENCES users(id)');
+
 // v5: Dateiablage pro Event (Flyer, Präsentationen, Fotos …)
 db.exec(`
 CREATE TABLE IF NOT EXISTS event_files (

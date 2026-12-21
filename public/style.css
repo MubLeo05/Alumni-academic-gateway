@@ -387,6 +387,18 @@ body.public { background: #fff; }
 .pub-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
 .pub-gallery img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; object-position: 50% 35%; border-radius: 16px; background: var(--soft); }
 .pub-photos { padding-top: 0; }
+.pub-posts { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 22px; margin-bottom: 26px; }
+.pub-post-card { display: flex; flex-direction: column; padding: 0; margin: 0; overflow: hidden; color: inherit; transition: transform .15s; }
+.pub-post-card:hover { text-decoration: none; transform: translateY(-3px); }
+.pub-post-card img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: 50% 35%; }
+.pub-post-card > div { padding: 18px 22px 22px; }
+.pub-post-card p { margin: 0 0 8px; }
+.pub-post-card h3 { margin: 0 0 6px; font-size: 1.3rem; }
+.pub-more { color: var(--accent-dark); font-weight: 500; }
+.pub-post { max-width: 940px; }
+.pub-post-cover { display: block; width: 100%; max-height: 560px; object-fit: cover; object-position: 50% 35%; border-radius: 20px; margin: 22px 0 28px; }
+.pub-post-photos { columns: 2; column-gap: 14px; margin-top: 30px; }
+.pub-post-photos img { display: block; width: 100%; height: auto; border-radius: 16px; margin-bottom: 14px; break-inside: avoid; }
 .photo-admin { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
 .photo-admin img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 12px; margin-bottom: 8px; }
 
@@ -431,6 +443,8 @@ body.public { background: #fff; }
   .pub-hero.has-photo::after { background: linear-gradient(0deg, rgba(0, 15, 49, .95) 0%, rgba(0, 15, 49, .82) 55%, rgba(0, 15, 49, .25) 100%); }
   .pub-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .pub-gallery img:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+  .pub-post-photos { column-gap: 10px; }
+  .pub-post-photos img { margin-bottom: 10px; }
   .pub-hero-logo { width: 140px; height: 140px; order: -1; }
   .pub-cols, .pub-footer-inner { grid-template-columns: 1fr; }
   .pub-section { padding-top: 40px; padding-bottom: 40px; }
