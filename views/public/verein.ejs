@@ -4,6 +4,13 @@
   <h1>Der Verein</h1>
   <div class="prose pub-text"><%= site.about_text %></div>
 </section>
+<% if (photos.length) { %>
+<section class="wrap pub-section pub-photos" id="fotos">
+  <p class="eyebrow">Einblicke</p>
+  <h2 class="pub-h2">Von unseren Anlässen</h2>
+  <%- include('_gallery', { photos: photos }) %>
+</section>
+<% } %>
 <% if (board.length) { %>
 <section class="pub-band">
   <div class="wrap pub-section">

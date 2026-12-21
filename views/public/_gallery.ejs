@@ -1,0 +1,5 @@
+<div class="pub-gallery">
+  <% photos.forEach(function (p) { %>
+    <img src="/fotos/<%= p.filename %>" alt="<%= p.alt %>" loading="lazy">
+  <% }) %>
+</div>

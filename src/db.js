@@ -263,6 +263,17 @@ CREATE TABLE IF NOT EXISTS guest_answers (
 // v16: Anmeldefrist (letzter Tag, an dem man sich anmelden kann; NULL = bis zum Tag des Events)
 addColumn('events', 'signup_until', 'TEXT');
 
+// v17: Fotos der öffentlichen Website (Dateien in data/fotos)
+db.exec(`
+CREATE TABLE IF NOT EXISTS site_photos (
+  id       INTEGER PRIMARY KEY,
+  filename TEXT NOT NULL UNIQUE,
+  alt      TEXT NOT NULL DEFAULT '',
+  is_hero  INTEGER NOT NULL DEFAULT 0,
+  position INTEGER NOT NULL DEFAULT 0
+);
+`);
+
 // v5: Dateiablage pro Event (Flyer, Präsentationen, Fotos …)
 db.exec(`
 CREATE TABLE IF NOT EXISTS event_files (

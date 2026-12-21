@@ -4,6 +4,7 @@ const express = require('express');
 const { db, tx } = require('../db');
 const { questionsFor, readAnswers, saveAnswers } = require('../questions');
 const { siteContent } = require('../site');
+const { heroPhoto, galleryPhotos, sendPhoto } = require('../photos');
 const { POSITIONS, positionsOf } = require('../permissions');
 const { flash, str, today, fmtCHF } = require('../helpers');
 
@@ -49,13 +50,15 @@ function board() {
 }
 
 router.get('/', (req, res) => {
-  res.render('public/home', { title: 'Startseite', page: 'home', events: publicEvents(true, 3) });
+  res.render('public/home', { title: 'Startseite', page: 'home', events: publicEvents(true, 3), hero: heroPhoto(), photos: galleryPhotos() });
 });
 
 router.get('/verein', (req, res) => {
   const site = res.locals.site;
-  res.render('public/verein', { title: 'Verein', page: 'verein', board: site.show_board ? board() : [] });
+  res.render('public/verein', { title: 'Verein', page: 'verein', board: site.show_board ? board() : [], photos: galleryPhotos() });
 });
+
+router.get('/fotos/:name', sendPhoto);
 
 router.get('/anlaesse', (req, res) => {
   res.render('public/anlaesse', {

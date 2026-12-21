@@ -1,5 +1,6 @@
 <%- include('_header') %>
-<section class="pub-hero">
+<section class="pub-hero <%= hero ? 'has-photo' : '' %>">
+  <% if (hero) { %><img class="pub-hero-photo" src="/fotos/<%= hero.filename %>" alt="<%= hero.alt %>" fetchpriority="high"><% } %>
   <div class="wrap pub-hero-inner">
     <div>
       <p class="eyebrow pub-eyebrow-light">Docendo discimus · Turicum</p>
@@ -10,7 +11,7 @@
         <a class="btn pub-btn-light" href="/anlaesse">Unsere Anlässe</a>
       </div>
     </div>
-    <img class="pub-hero-logo" src="/static/logo-512.png" alt="Logo Alumni Academic Gateway" width="260" height="260">
+    <% if (!hero) { %><img class="pub-hero-logo" src="/static/logo-512.png" alt="Logo Alumni Academic Gateway" width="260" height="260"><% } %>
   </div>
 </section>
 
@@ -42,4 +43,12 @@
     </div>
   </div>
 </section>
+<% if (photos.length) { %>
+<section class="wrap pub-section">
+  <p class="eyebrow">Einblicke</p>
+  <h2 class="pub-h2">So ist es bei uns</h2>
+  <%- include('_gallery', { photos: photos.slice(0, 3) }) %>
+  <% if (photos.length > 3) { %><p><a href="/verein#fotos">Alle Fotos →</a></p><% } %>
+</section>
+<% } %>
 <%- include('_footer') %>

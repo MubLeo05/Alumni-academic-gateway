@@ -6,6 +6,7 @@ const { requireRole } = require('../middleware');
 const { flash, str, randomPassword, parseAmount, centsToInput, isIsoDate } = require('../helpers');
 const { POSITIONS, positionsOf, positionsValue } = require('../permissions');
 const { FIELDS, FLAGS, siteContent, saveSiteContent } = require('../site');
+const Photos = require('../photos');
 
 const router = express.Router();
 router.use(requireRole('admin'));
@@ -157,7 +158,18 @@ router.get('/einstellungen', (req, res) => {
 
 // ---------- Öffentliche Website: Texte und Einstellungen ----------
 router.get('/website', (req, res) => {
-  res.render('admin/website', { title: 'Öffentliche Website', c: siteContent(), FIELDS, FLAGS });
+  res.render('admin/website', { title: 'Öffentliche Website', c: siteContent(), FIELDS, FLAGS, photos: Photos.allPhotos() });
+});
+
+router.post('/website/fotos/:id/startbild', (req, res) => {
+  Photos.setHero(Number(req.params.id));
+  flash(req, 'success', 'Startbild geändert.');
+  res.redirect('/admin/website#fotos');
+});
+
+router.post('/website/fotos/:id/loeschen', (req, res) => {
+  if (Photos.deletePhoto(Number(req.params.id))) flash(req, 'success', 'Foto von der Website entfernt und gelöscht.');
+  res.redirect('/admin/website#fotos');
 });
 
 router.post('/website', (req, res) => {
