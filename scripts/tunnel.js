@@ -60,7 +60,7 @@ async function announceWhenReachable(host) {
   console.log(' Die Website ist jetzt öffentlich erreichbar:');
   console.log(`   https://${host}`);
   console.log(' Beenden mit Ctrl + C. Der Laptop muss an und online bleiben.');
-  if (getSetting('test_phase', '0') === '1') console.log(' Hinweis: Die Testphase ist eingeschaltet (Admin kann als andere bearbeiten).');
+  if (getSetting('test_phase', '0') === '1') console.log(' Hinweis: Die Testphase ist eingeschaltet (Admin kann als andere bearbeiten und Abstimmungen löschen).');
   console.log('========================================================\n');
 }
 

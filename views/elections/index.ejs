@@ -5,8 +5,8 @@
     <a href="/wahlen/<%= v.id %>"><strong><%= v.title %></strong></a>
     <span class="badge <%= STATE[v.state][1] %>"><%= STATE[v.state][0] %></span>
     <span class="muted small"><%= v.state === 'kandidatur' ? 'kandidieren bis ' + fmtDate(v.cand_until) : v.state === 'offen' && v.ends_on ? 'abstimmen bis ' + fmtDate(v.ends_on) : '' %></span>
-    <% if (v.state === 'offen' && v.mine === 'ja') { %><a class="btn btn-small btn-primary" href="/wahlen/<%= v.id %>">Jetzt abstimmen</a><% } %>
-    <% if (v.state === 'offen' && v.mine === 'schon') { %><span class="badge badge-ok">✓ abgestimmt</span><% } %>
+    <% if (v.state === 'offen' && v.mine === 'ja' && !impersonator) { %><a class="btn btn-small btn-primary" href="/wahlen/<%= v.id %>">Jetzt abstimmen</a><% } %>
+    <% if (v.state === 'offen' && v.mine === 'schon' && !impersonator) { %><span class="badge badge-ok">✓ abgestimmt</span><% } %>
   </li>
 <% }; %>
 <div class="page-head">

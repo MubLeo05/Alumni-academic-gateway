@@ -1,0 +1,10 @@
+<% if (siteTestPhase) { %>
+<details class="test-badge">
+  <summary>Testphase</summary>
+  <div class="test-info">
+    <p><strong>Diese Website ist noch in der Testphase.</strong></p>
+    <p>Wir probieren alles aus. Inhalte können sich noch ändern, und es kann Fehler geben.</p>
+    <% if (currentUser && currentUser.role === 'admin' && !impersonator) { %><p><a href="/admin/einstellungen#testphase">Testphase beenden →</a></p><% } %>
+  </div>
+</details>
+<% } %>

@@ -21,21 +21,20 @@
   <button class="btn btn-primary" type="submit">Speichern</button>
 </form>
 
-<form method="post" action="/admin/einstellungen/testphase" class="card stack narrow <%= s.test_phase ? 'highlight-card' : '' %>">
+<% if (s.test_phase) { %>
+<form method="post" action="/admin/testphase/beenden" class="card stack narrow highlight-card" id="testphase" data-confirm="Testphase endgültig beenden? Du kannst sie nicht wieder einschalten.">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
   <p class="eyebrow">Testphase</p>
-  <h2>Andere Konten bearbeiten</h2>
-  <p class="muted">Ist die Testphase eingeschaltet, kannst du als Admin in der «Ansicht als …» nicht nur schauen, sondern auch bearbeiten:
-    abstimmen, Quittungen erfassen, genehmigen, freigeben usw. – alles wird im Namen der angesehenen Person gespeichert.
-    <strong>Schalte das aus, bevor die Website richtig gebraucht wird</strong>, sonst sind Freigaben durch zwei Personen nicht mehr gesichert.</p>
-  <% if (s.test_phase) { %>
-    <p><span class="badge badge-warn">Testphase ist eingeschaltet</span></p>
-    <input type="hidden" name="test_phase" value="0">
-    <button class="btn btn-primary" type="submit">Testphase beenden (nur noch anschauen)</button>
-  <% } else { %>
-    <p><span class="badge badge-ok">Normalbetrieb – «Ansicht als …» ist nur zum Anschauen</span></p>
-    <input type="hidden" name="test_phase" value="1">
-    <button class="btn btn-outline" type="submit">Testphase einschalten</button>
-  <% } %>
+  <h2>Testphase läuft</h2>
+  <p>Alle sehen oben den Knopf «Testphase». Solange sie läuft, kannst du als Admin:</p>
+  <ul>
+    <li>in der «Ansicht als …» im Namen anderer bearbeiten</li>
+    <li>Wahlen und Abstimmungen jederzeit löschen</li>
+  </ul>
+  <p><strong>Nach dem Ende</strong> gibt es diese beiden Werkzeuge nicht mehr. Die «Ansicht als …» bleibt, aber nur zum Anschauen.</p>
+  <% if (s.votes || s.polls) { %><div class="flash flash-info">Noch vorhanden: <%= s.votes %> <%= s.votes === 1 ? 'Wahl' : 'Wahlen' %> der Mitglieder und <%= s.polls %> <%= s.polls === 1 ? 'Abstimmung' : 'Abstimmungen' %> des Vorstands. Lösche Tests vorher, danach geht es nicht mehr (ausser bei Entwürfen).</div><% } %>
+  <label class="check"><input type="checkbox" name="sicher" value="1" required> Ich habe die Testdaten gelöscht und will die Testphase endgültig beenden.</label>
+  <button class="btn btn-primary" type="submit">Testphase endgültig beenden</button>
 </form>
+<% } %>
 <%- include('../partials/footer') %>

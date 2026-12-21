@@ -33,7 +33,7 @@ Jedes Vorstandsmitglied hat ein eigenes Login.
 | **Events & Anwesenheit** | Events mit Teilnahmebeitrag anlegen, Gästeliste erfassen, Gäste am Eingang per Klick einchecken und Beitrag als bezahlt markieren (auch auf dem Handy, mit Suche), Anwesenheitsliste als CSV, **Dateiablage** pro Event (Flyer, Präsentationen, Fotos … mehrere Dateien auf einmal) |
 | **Event-Abrechnung** | Nach dem Event: abschliessen → Freigabe durch Präsidium **und** Quästor → Quästor überweist → jede Person bestätigt den Erhalt mit einem Häkchen |
 | **Passwort-Speicher** | Zugangsdaten für gemeinsame Konten (Instagram usw.), verschlüsselt gespeichert, nur nach erneuter Passworteingabe sichtbar, jedes Anzeigen wird protokolliert |
-| **Admin** | **Konto wechseln ohne Ab- und Anmelden** («Ansicht als …»: normalerweise nur lesen; in der **Testphase** – Schalter unter Admin → Einstellungen – kann der Admin im Namen der anderen Person auch bearbeiten), Benutzer anlegen, Ämter und Admin-Recht vergeben, Konten deaktivieren, Passwörter zurücksetzen, Vereinsname, Anfangsbestand und Kategorien einstellen, alles bearbeiten und löschen |
+| **Admin** | **Konto wechseln ohne Ab- und Anmelden** («Ansicht als …»: nur lesen; in der **Testphase** kann der Admin im Namen der anderen Person auch bearbeiten sowie Wahlen und Abstimmungen löschen. Das Ende der Testphase unter Admin → Einstellungen ist endgültig), Benutzer anlegen, Ämter und Admin-Recht vergeben, Konten deaktivieren, Passwörter zurücksetzen, Vereinsname, Anfangsbestand und Kategorien einstellen, alles bearbeiten und löschen |
 
 **Teilnahmebeiträge** werden erst dem Konto gutgeschrieben, wenn die Präsidentin oder der Vize-Präsident sie genehmigt (ändert sich der Betrag, braucht es eine neue Genehmigung).
 

@@ -8,6 +8,7 @@ const { POSITIONS, positionsOf, positionsValue } = require('../permissions');
 const { FIELDS, FLAGS, siteContent, saveSiteContent } = require('../site');
 const Photos = require('../photos');
 const { memberForNewUser } = require('../identity');
+const { isTestPhase, endTestPhase } = require('../testphase');
 
 const router = express.Router();
 router.use(requireRole('admin'));
@@ -166,7 +167,9 @@ router.get('/einstellungen', (req, res) => {
       opening_balance: centsToInput(getSetting('opening_balance_cents', '0')),
       opening_balance_date: getSetting('opening_balance_date', ''),
       categories: getSetting('categories', 'Event, Material, Verpflegung, Raummiete, Werbung, Mitgliederbeiträge, Sponsoring, Spesen, Diverses'),
-      test_phase: getSetting('test_phase', '0') === '1',
+      test_phase: isTestPhase(),
+      votes: db.prepare('SELECT COUNT(*) AS n FROM member_votes').get().n,
+      polls: db.prepare('SELECT COUNT(*) AS n FROM polls').get().n,
     },
   });
 });
@@ -197,14 +200,17 @@ router.post('/website', (req, res) => {
   res.redirect('/admin/website');
 });
 
-// Testphase: Admin darf in der «Ansicht als …» auch bearbeiten (im Namen der anderen Person)
-router.post('/einstellungen/testphase', (req, res) => {
-  const on = req.body.test_phase === '1';
-  setSetting('test_phase', on ? '1' : '0');
-  console.log(`[Testphase] ${on ? 'eingeschaltet' : 'ausgeschaltet'} von ${(req.impersonator || req.user).username} (${new Date().toISOString()})`);
-  flash(req, 'success', on
-    ? 'Testphase eingeschaltet: In der «Ansicht als …» kannst du jetzt auch bearbeiten.'
-    : 'Testphase ausgeschaltet: Die «Ansicht als …» ist wieder nur zum Anschauen.');
+// Testphase endgültig beenden: Die Test-Werkzeuge verschwinden, ein Wiedereinschalten gibt es nicht.
+router.post('/testphase/beenden', (req, res) => {
+  if (isTestPhase()) {
+    if (req.body.sicher !== '1') {
+      flash(req, 'error', 'Bitte bestätige zuerst, dass du die Testphase endgültig beenden willst.');
+      return res.redirect('/admin/einstellungen#testphase');
+    }
+    endTestPhase();
+    console.log(`[Testphase] endgültig beendet von ${(req.impersonator || req.user).username} (${new Date().toISOString()})`);
+    flash(req, 'success', 'Die Testphase ist beendet. Die «Ansicht als …» ist ab jetzt nur noch zum Anschauen.');
+  }
   res.redirect('/admin/einstellungen');
 });
 

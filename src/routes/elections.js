@@ -6,9 +6,11 @@ const { forbidden } = require('../middleware');
 const { canManageAllPolls: canManage } = require('../permissions');
 const { flash, str, today } = require('../helpers');
 const E = require('../elections');
+const { isTestPhase } = require('../testphase');
 
 const router = express.Router();
 
+const mayDeleteAny = (req) => req.user.role === 'admin' && isTestPhase();
 const isBoard = (u) => u.account_type === 'vorstand';
 
 function load(req, res) {
@@ -83,7 +85,7 @@ router.get('/:id', (req, res) => {
   const candidates = E.candidatesOf(v.id);
   const manage = canManage(req.user);
   res.render('elections/show', {
-    title: v.title, v, me, candidates, OFFICES: E.OFFICES, MODES: E.MODES, canManage: manage,
+    title: v.title, v, me, candidates, OFFICES: E.OFFICES, MODES: E.MODES, canManage: manage, canDeleteAny: mayDeleteAny(req),
     mine: E.voterStatus(v, me), turnout: E.turnout(v.id), result: E.resultOf(v),
     mayCandidate: E.mayCandidate(v, me), myCandidacy: me ? candidates.find((c) => c.member_id === me.id) || null : null,
     ready: manage && ['entwurf', 'kandidatur', 'bereit'].includes(v.state) ? E.readiness() : null,
@@ -181,9 +183,10 @@ router.post('/:id/abbrechen', (req, res) => {
 router.post('/:id/loeschen', (req, res) => {
   const v = loadManaged(req, res);
   if (!v) return;
-  if (v.state !== 'entwurf') { flash(req, 'error', 'Nur Entwürfe können gelöscht werden.'); return back(res, v); }
+  // In der Testphase darf der Admin alles löschen, danach gibt es nur noch das Löschen von Entwürfen
+  if (v.state !== 'entwurf' && !mayDeleteAny(req)) { flash(req, 'error', 'Nur Entwürfe können gelöscht werden.'); return back(res, v); }
   db.prepare('DELETE FROM member_votes WHERE id = ?').run(v.id);
-  flash(req, 'success', 'Entwurf gelöscht.');
+  flash(req, 'success', `«${v.title}» gelöscht.`);
   res.redirect('/wahlen');
 });
 

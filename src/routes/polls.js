@@ -5,6 +5,8 @@ const { db, UPLOAD_DIR } = require('../db');
 const { withUpload, forbidden } = require('../middleware');
 const { flash, str, removeFile, CHOICE_LABELS } = require('../helpers');
 
+const { isTestPhase } = require('../testphase');
+
 const router = express.Router();
 
 const { canManageAllPolls } = require('../permissions');
@@ -138,7 +140,8 @@ router.post('/:id/oeffnen', (req, res) => {
 router.post('/:id/loeschen', (req, res) => {
   const poll = loadPoll(req, res);
   if (!poll) return;
-  if (req.user.role !== 'admin') return forbidden(res);
+  // Nur in der Testphase: Danach bleiben Beschlüsse des Vorstands erhalten
+  if (req.user.role !== 'admin' || !isTestPhase()) return forbidden(res);
   db.prepare('DELETE FROM polls WHERE id = ?').run(poll.id);
   if (poll.attachment) removeFile(path.join(UPLOAD_DIR, poll.attachment));
   flash(req, 'success', 'Abstimmung gelöscht.');

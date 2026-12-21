@@ -1,8 +1,9 @@
 'use strict';
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const { db, getSetting } = require('../db');
+const { db } = require('../db');
 const { flash, str } = require('../helpers');
+const { isTestPhase } = require('../testphase');
 
 const router = express.Router();
 
@@ -98,8 +99,7 @@ router.post('/ansicht', (req, res) => {
   req.session.userId = target.id;
   delete req.session.vaultUntil; // Passwort-Speicher beim Wechsel immer sperren
   console.log(`[Ansicht] ${admin.username} sieht die Seite als «${target.display_name}» (${new Date().toISOString()})`);
-  const testPhase = getSetting('test_phase', '0') === '1';
-  flash(req, 'info', testPhase
+  flash(req, 'info', isTestPhase()
     ? `Testphase: Du arbeitest jetzt als ${target.display_name}. Alles, was du änderst, wird in ihrem/seinem Namen gespeichert.`
     : `Du siehst die Seite jetzt so wie ${target.display_name}. Ändern kannst du in diesem Modus nichts.`);
   res.redirect('/mitgliederbereich');

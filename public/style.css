@@ -79,6 +79,24 @@ code { background: var(--soft); color: var(--ink); padding: 2px 7px; border-radi
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Ansichtsmodus des Admins */
+.test-badge { position: relative; flex: none; }
+.test-badge summary { list-style: none; margin: 0; padding: 4px 12px; border-radius: 999px; background: var(--amber-bg); border: 1px solid #f0d9a8; color: var(--amber); font-size: .78rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.test-badge summary::-webkit-details-marker { display: none; }
+.test-info { position: absolute; top: calc(100% + 8px); left: 0; z-index: 50; width: min(280px, 80vw); padding: 14px 16px; border-radius: 14px; background: #fff; border: 1px solid var(--border); box-shadow: 0 10px 34px rgba(0, 15, 49, .18); font-size: .88rem; }
+.test-info p { margin: 0 0 8px; }
+.test-info p:last-child { margin: 0; }
+.test-corner { position: absolute; top: 14px; left: 14px; z-index: 5; }
+.brand + .test-badge { margin-right: auto; }
+#testphase > p, #testphase > ul, #testphase > h2, #testphase > .flash { margin-top: 0; margin-bottom: 0; }
+@media (max-width: 640px) {
+  .test-badge summary { padding: 3px 9px; font-size: .7rem; }
+  .test-info { position: fixed; top: 70px; left: 14px; right: 14px; width: auto; }
+  .topbar .switch-form select { width: 74px; max-width: 74px; padding: 6px 22px 6px 8px; }
+  .topbar:has(.test-badge[open]) { position: relative; z-index: 60; }
+  .topbar .userbox { gap: 8px; }
+  .topbar .user-link { flex: none; }
+  .topbar .topbar-inner { column-gap: 8px; }
+}
 .impersonation-bar { background: var(--amber-bg); border-bottom: 1px solid #f0d9a8; color: var(--amber); font-size: .9rem; }
 .impersonation-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 8px; padding-bottom: 8px; flex-wrap: wrap; }
 .impersonation-inner strong { color: var(--ink); }

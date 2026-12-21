@@ -38,6 +38,7 @@
       <img class="brand-logo" src="/static/logo-128.png" alt="" width="46" height="46">
       <span class="brand-text">Alumni Academic Gateway</span>
     </a>
+    <%- include('test-badge') %>
     <div class="userbox">
       <% if (switchUsers.length) { %>
         <form method="post" action="/ansicht" class="switch-form" title="Konto wechseln (Ansicht als …)">
@@ -83,7 +84,7 @@
     </nav>
   </div>
 </header>
-<% } %>
+<% } else { %><div class="test-corner"><%- include('test-badge') %></div><% } %>
 <main class="wrap main">
   <% flash.forEach(function (f) { %>
     <div class="flash flash-<%= f.type %>" role="<%= f.type === 'error' ? 'alert' : 'status' %>"><%= f.message %></div>

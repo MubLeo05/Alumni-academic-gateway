@@ -2,9 +2,10 @@
 const crypto = require('node:crypto');
 const path = require('node:path');
 const multer = require('multer');
-const { db, UPLOAD_DIR, getSetting } = require('./db');
+const { db, UPLOAD_DIR } = require('./db');
 const { removeFile } = require('./helpers');
 const { missingVotes } = require('./elections');
+const { isTestPhase } = require('./testphase');
 
 const USER_SQL = 'SELECT id, username, display_name, email, role, position, account_type, active, must_change_password FROM users WHERE id = ?';
 
@@ -43,7 +44,9 @@ function loadUser(req, res, next) {
   res.locals.openMessages = req.user && req.user.account_type === 'vorstand'
     ? db.prepare('SELECT COUNT(*) AS n FROM messages WHERE done_at IS NULL').get().n : 0;
   // Wahlen und Abstimmungen, bei denen die eigene Stimme noch fehlt
-  res.locals.openVotes = missingVotes(req.user);
+  // (in der «Ansicht als …» nicht zeigen, ob jemand schon abgestimmt hat)
+  res.locals.openVotes = req.impersonator ? 0 : missingVotes(req.user);
+  res.locals.siteTestPhase = isTestPhase();
   res.locals.impersonator = req.impersonator;
   res.locals.switchUsers = realAdmin
     ? db.prepare('SELECT id, display_name FROM users WHERE active = 1 ORDER BY display_name').all()
@@ -51,11 +54,10 @@ function loadUser(req, res, next) {
   next();
 }
 
-const isTestPhase = () => getSetting('test_phase', '0') === '1';
 
 /**
  * Im Ansichtsmodus sind nur Lesezugriffe erlaubt (plus Ansicht wechseln/beenden und Abmelden).
- * Ausnahme Testphase (Admin → Einstellungen): dann darf der Admin im Namen der anderen Person bearbeiten.
+ * Ausnahme Testphase (siehe src/testphase.js): dann darf der Admin im Namen der anderen Person bearbeiten.
  */
 function readOnlyWhileImpersonating(req, res, next) {
   res.locals.testPhase = req.impersonator ? isTestPhase() : false;

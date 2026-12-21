@@ -40,8 +40,8 @@
 <% if (v.state === 'offen') { %>
 <section class="card highlight-card" id="stimme">
   <p class="eyebrow">Abstimmung läuft<%= v.ends_on ? ' bis und mit ' + fmtDate(v.ends_on) : '' %></p>
-  <% if (mine === 'ja' && impersonator) { %>
-    <p class="muted">In der «Ansicht als …» kannst du nicht für andere abstimmen.</p>
+  <% if (impersonator) { %>
+    <p class="muted">In der «Ansicht als …» kannst du nicht für andere abstimmen. Ob diese Person schon abgestimmt hat, wird nicht angezeigt.</p>
   <% } else if (mine === 'ja') { %>
     <h2>Deine Stimme</h2>
     <form method="post" action="/wahlen/<%= v.id %>/stimme" class="stack" data-confirm="Stimme jetzt abgeben? Sie kann danach nicht mehr geändert werden.">
@@ -145,6 +145,15 @@
   <% if (v.state === 'entwurf') { %>
     <form method="post" action="/wahlen/<%= v.id %>/loeschen" class="top-gap" data-confirm="Entwurf löschen?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-ghost" type="submit">Entwurf löschen</button></form>
   <% } %>
+</section>
+<% } %>
+<% if (canDeleteAny && v.state !== 'entwurf') { %>
+<section class="card">
+  <p class="eyebrow">Nur in der Testphase</p>
+  <form method="post" action="/wahlen/<%= v.id %>/loeschen" data-confirm="«<%= v.title %>» mit allen Kandidaturen und Stimmen endgültig löschen?">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button class="btn btn-small btn-danger" type="submit">Endgültig löschen</button>
+  </form>
 </section>
 <% } %>
 <%- include('../partials/footer') %>
