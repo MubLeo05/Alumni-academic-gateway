@@ -39,7 +39,6 @@
               <span class="muted small"><%= t.submitter || '–' %> · <%= fmtDate(t.date) %></span>
               <span class="small">
                 <%= t.paid_by === 'privat' ? 'privat ausgelegt' : t.paid_by === 'schule' ? 'Rechnung, Schule zahlt direkt' : 'Vereinskonto' %>
-                <% if (t.own) { %><span class="badge badge-warn">deine eigene</span><% } %>
               </span>
             </label>
             <div class="review-side">

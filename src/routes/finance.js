@@ -135,7 +135,7 @@ router.get('/pruefen', (req, res) => {
   if (!canReviewReceipts(req.user)) return forbidden(res);
   const open = openReceipts();
   const mine = (t) => t.submitted_by === req.user.id || t.created_by === req.user.id;
-  const receipts = open.filter((t) => canApproveReceipt(req.user, t)).map((t) => ({ ...t, own: t.submitted_by === req.user.id }));
+  const receipts = open.filter((t) => canApproveReceipt(req.user, t));
   // Nach Event gruppieren; Quittungen ohne Event am Schluss
   const groups = [];
   for (const t of receipts) {
@@ -240,19 +240,28 @@ function readForm(req, existing) {
     submitted_by: fin && Number(req.body.submitted_by) ? Number(req.body.submitted_by) : existing ? existing.submitted_by : req.user.id,
   };
   if (existing && !fin) t.kind = existing.kind;
-  // Ausgaben (Quittungen) genehmigt man nie über dieses Formular, sondern über «Prüfung» – ausser der Admin.
-  if (t.kind === 'ausgabe' && !isAdmin(req.user)) t.status = existing ? existing.status : 'offen';
+  // Ausgaben (Quittungen) genehmigt man nie über dieses Formular, sondern nur über «Prüfung»
+  if (t.kind === 'ausgabe') {
+    t.status = existing && existing.kind === 'ausgabe' ? existing.status : 'offen';
+    // Wird eine genehmigte Quittung in wichtigen Punkten geändert, gilt die Genehmigung nicht mehr –
+    // ausser die bearbeitende Person dürfte sie selbst genehmigen.
+    const changed = existing && t.status === 'genehmigt' && (existing.amount_cents !== t.amount_cents || existing.paid_by !== t.paid_by
+      || existing.submitted_by !== t.submitted_by || !!req.file);
+    if (changed && !(canApproveReceipt(req.user, existing) && canApproveReceipt(req.user, { ...t, created_by: existing.created_by }))) t.reopened = true;
+  }
   // Vereinsmitglieder reichen nur private Auslagen ein (Rückerstattung legt der Quästor bei der Prüfung fest)
   if (req.user.account_type === 'mitglied') {
     t.paid_by = 'privat';
     t.budget_id = null;
   }
   if (t.kind === 'einnahme') t.paid_by = null;
-  // Admin genehmigt direkt im Formular: er legt dabei fest, wer zurückzahlt (wie bei «Prüfung»)
-  if (isAdmin(req.user) && ['verein', 'schule'].includes(req.body.refund_by)) t.refund_by = req.body.refund_by;
   if (t.paid_by !== 'privat') t.refund_by = null;
   t.reimburse = t.paid_by === 'privat' ? 1 : 0;
   let error = req.uploadError || null;
+  if (t.reopened) {
+    if (existing.reimbursed_at) error ||= 'Diese Quittung ist schon bezahlt. Betrag, Beleg und Person können nicht mehr geändert werden.';
+    else { t.status = 'offen'; t.refund_by = null; }
+  }
   if (!error && t.kind === 'ausgabe' && t.paid_by === 'privat' && t.status === 'genehmigt' && !t.refund_by) {
     error = 'Bitte wähle beim Genehmigen, wer das Geld zurückzahlt: der Verein oder die Schule.';
   }
@@ -273,7 +282,7 @@ function readForm(req, existing) {
   if (!error && t.budget_id && !db.prepare('SELECT 1 FROM budgets WHERE id = ?').get(t.budget_id)) t.budget_id = null;
   if (!error && !db.prepare('SELECT 1 FROM users WHERE id = ?').get(t.submitted_by)) t.submitted_by = req.user.id;
   if (!error && t.status === 'abgelehnt' && !fin) t.status = 'offen';
-  // Genehmigen/Ablehnen nur durch Quästor, Präsidentin, Vize – und nie die eigene Quittung (ausser Admin)
+  // Genehmigen/Ablehnen nur durch Quästor, Präsidentin, Vize – und nie die eigene Quittung
   t.created_by = existing ? existing.created_by : req.user.id;
   const prevStatus = existing ? existing.status : 'offen';
   if (!error && t.status !== prevStatus && t.status !== 'offen' && !canApproveReceipt(req.user, t)) {
@@ -351,7 +360,7 @@ router.get('/:id', (req, res) => {
     canApproveFees: isEventFees(t) && canApproveEventFees(req.user),
     payoutBlocker: directPayoutBlocker(t),
     fromList: req.query.von === 'liste',
-    isOwnReceipt: !isAdmin(req.user) && canReviewReceipts(req.user) && !canApproveReceipt(req.user, t),
+    isOwnReceipt: canReviewReceipts(req.user) && !canApproveReceipt(req.user, t),
   });
 });
 
@@ -389,7 +398,7 @@ router.post('/:id/bearbeiten', withUpload('receipt'), (req, res) => {
     existing.id
   );
   if (req.file && existing.receipt_file) removeFile(path.join(UPLOAD_DIR, existing.receipt_file));
-  flash(req, 'success', 'Buchung gespeichert.');
+  flash(req, 'success', t.reopened ? 'Gespeichert. Weil sich etwas Wichtiges geändert hat, muss jemand anderes die Quittung nochmals genehmigen.' : 'Buchung gespeichert.');
   res.redirect(`/finanzen/${existing.id}`);
 });
 

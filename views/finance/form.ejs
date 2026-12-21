@@ -74,20 +74,10 @@
   </fieldset>
   <% } %>
   <% if (isFinance) { %>
-    <%# Status: Der Admin darf ihn immer setzen. Der Quästor nur bei Einnahmen – Ausgaben (Quittungen) muss
-        immer jemand anderes genehmigen, darum gibt es dort keine Auswahl. %>
-    <% if (!isAdmin) { %>
-      <p class="muted small" data-show-for="ausgabe">Ausgaben werden als «offen» gespeichert. Genehmigen muss sie jemand anderes aus Präsidium oder Quästor – nie die Person, die sie erfasst oder ausgelegt hat.</p>
-    <% } %>
-    <% if (isAdmin) { %>
-      <fieldset class="segmented" data-show-for="ausgabe">
-        <legend class="small">Bei privat ausgelegt und Status «Genehmigt»: Wer zahlt zurück?</legend>
-        <label><input type="radio" name="refund_by" value="verein" <%= t.refund_by === 'verein' ? 'checked' : '' %>> der Verein</label>
-        <label><input type="radio" name="refund_by" value="schule" <%= t.refund_by === 'schule' ? 'checked' : '' %>> die Schule</label>
-      </fieldset>
-    <% } %>
+    <%# Status nur bei Einnahmen – Ausgaben (Quittungen) genehmigt immer jemand anderes über «Prüfung» %>
+    <p class="muted small" data-show-for="ausgabe">Neue Ausgaben werden als «offen» gespeichert. Genehmigen muss sie jemand anderes aus Präsidium oder Quästor – nie die Person, die sie erfasst oder ausgelegt hat.</p>
     <div class="row">
-      <label <%- isAdmin ? '' : 'data-show-for="einnahme"' %>>Status
+      <label data-show-for="einnahme">Status
         <select name="status">
           <% Object.keys(STATUS_LABELS).forEach(function (s) { %>
             <option value="<%= s %>" <%= t.status === s ? 'selected' : '' %>><%= STATUS_LABELS[s] %></option>
