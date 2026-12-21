@@ -280,6 +280,9 @@ addColumn('events', 'recap_published', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('site_photos', 'event_id', 'INTEGER REFERENCES events(id) ON DELETE CASCADE');
 addColumn('site_photos', 'uploaded_by', 'INTEGER REFERENCES users(id)');
 
+// v19: Titelbild für die Ankündigung eines Events (höchstens eines pro Event)
+addColumn('site_photos', 'is_teaser', 'INTEGER NOT NULL DEFAULT 0');
+
 // v5: Dateiablage pro Event (Flyer, Präsentationen, Fotos …)
 db.exec(`
 CREATE TABLE IF NOT EXISTS event_files (

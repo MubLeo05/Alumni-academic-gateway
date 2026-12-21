@@ -4,6 +4,7 @@
   <p class="eyebrow">Anmeldung</p>
   <h1><%= ev.name %></h1>
   <p class="muted"><%= fmtDate(ev.date) %><%= ev.location ? ' · ' + ev.location : '' %></p>
+  <% if (teaser) { %><img class="pub-post-cover pub-signup-cover" src="/fotos/<%= teaser.filename %>" alt="<%= teaser.alt %>"><% } %>
   <% if (sent) { %>
     <div class="card pub-thanks">
       <h2>Du bist angemeldet!</h2>

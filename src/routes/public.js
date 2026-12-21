@@ -4,7 +4,7 @@ const express = require('express');
 const { db, tx } = require('../db');
 const { questionsFor, readAnswers, saveAnswers } = require('../questions');
 const { siteContent, parsePillars } = require('../site');
-const { heroPhoto, galleryPhotos, eventPhotos, sendPhoto } = require('../photos');
+const { heroPhoto, galleryPhotos, eventPhotos, teaserPhoto, sendPhoto } = require('../photos');
 const { POSITIONS, positionsOf } = require('../permissions');
 const { flash, str, today, fmtCHF } = require('../helpers');
 
@@ -32,6 +32,7 @@ function publicEvents(upcoming, limit) {
       ...ev,
       canSignUp: signupOpen(ev),
       signupExpired: !!ev.signup_open && ev.date >= today() && deadlinePassed(ev),
+      teaser: teaserPhoto(ev.id),
       cover: !upcoming && ev.recap_published ? eventPhotos(ev.id)[0] || null : null,
     }));
 }
@@ -118,7 +119,7 @@ router.get('/anlaesse/:id/anmelden', (req, res) => {
   res.render('public/anmelden', {
     title: `Anmeldung ${ev.name}`, page: 'anlaesse', ev, f: {}, open: signupOpen(ev),
     expired: !!ev.signup_open && deadlinePassed(ev),
-    questions: questionsFor(ev.id), answers: {},
+    questions: questionsFor(ev.id), answers: {}, teaser: teaserPhoto(ev.id),
     sent: done && done.event_id === ev.id ? done : null,
   });
 });
@@ -148,7 +149,7 @@ router.post('/anlaesse/:id/anmelden', (req, res) => {
   else if (tooMany('event:' + req.ip, MAX_SIGNUPS_PER_HOUR)) error = 'Es kamen gerade sehr viele Anmeldungen. Bitte versuche es später nochmals.';
   if (error) {
     res.locals.flash = [{ type: 'error', message: error }];
-    return res.status(400).render('public/anmelden', { title: `Anmeldung ${ev.name}`, page: 'anlaesse', ev, f, open: true, expired: false, sent: null, questions, answers });
+    return res.status(400).render('public/anmelden', { title: `Anmeldung ${ev.name}`, page: 'anlaesse', ev, f, open: true, expired: false, sent: null, questions, answers, teaser: teaserPhoto(ev.id) });
   }
   recent.get('event:' + req.ip).push(Date.now());
   tx(() => {

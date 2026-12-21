@@ -37,7 +37,10 @@ function deletePhoto(id, eventId = null) {
 
 // ---------- Fotos zu einem Event (Rückblick) ----------
 /** Das erste Foto ist das Titelbild. */
-const eventPhotos = (eventId) => db.prepare('SELECT * FROM site_photos WHERE event_id = ? ORDER BY position, id').all(eventId);
+const eventPhotos = (eventId) => db.prepare('SELECT * FROM site_photos WHERE event_id = ? AND is_teaser = 0 ORDER BY position, id').all(eventId);
+/** Titelbild der Ankündigung (unabhängig vom Rückblick). */
+const teaserPhoto = (eventId) => db.prepare('SELECT * FROM site_photos WHERE event_id = ? AND is_teaser = 1').get(eventId) || null;
+const allEventPhotos = (eventId) => db.prepare('SELECT * FROM site_photos WHERE event_id = ?').all(eventId);
 
 /**
  * Entfernt versteckte Angaben (Aufnahmeort, Kamera, Vorschaubilder) aus einem JPEG.
@@ -64,23 +67,23 @@ function stripJpeg(buf) {
 }
 
 /** Übernimmt hochgeladene Dateien als Event-Fotos. Liefert { added, problems }. */
-function addEventPhotos(event, files, userId) {
+function addEventPhotos(event, files, userId, teaser = false) {
   const problems = [];
   let added = 0;
   let count = eventPhotos(event.id).length;
   const insert = db.prepare(
-    `INSERT INTO site_photos (filename, alt, position, event_id, uploaded_by)
-     VALUES (?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM site_photos WHERE event_id = ?), ?, ?)`
+    `INSERT INTO site_photos (filename, alt, position, event_id, uploaded_by, is_teaser)
+     VALUES (?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM site_photos WHERE event_id = ?), ?, ?, ?)`
   );
   for (const f of files) {
     try {
       const clean = f.size <= MAX_PHOTO_BYTES ? stripJpeg(fs.readFileSync(f.path)) : null;
-      if (count >= MAX_EVENT_PHOTOS) problems.push(`«${f.originalname}»: Es sind höchstens ${MAX_EVENT_PHOTOS} Fotos pro Event möglich.`);
+      if (!teaser && count >= MAX_EVENT_PHOTOS) problems.push(`«${f.originalname}»: Es sind höchstens ${MAX_EVENT_PHOTOS} Fotos pro Event möglich.`);
       else if (!clean) problems.push(`«${f.originalname}» konnte nicht übernommen werden. Bitte lade ein normales Foto (JPG) hoch.`);
       else {
         const name = `e${event.id}-${crypto.randomBytes(8).toString('hex')}.jpg`;
         fs.writeFileSync(path.join(PHOTO_DIR, name), clean);
-        insert.run(name, `Foto vom Anlass ${event.name}`.slice(0, 200), event.id, event.id, userId);
+        insert.run(name, `${teaser ? 'Titelbild zum' : 'Foto vom'} Anlass ${event.name}`.slice(0, 200), event.id, event.id, userId, teaser ? 1 : 0);
         added++;
         count++;
       }
@@ -91,9 +94,18 @@ function addEventPhotos(event, files, userId) {
   return { added, problems };
 }
 
+/** Setzt oder ersetzt das Titelbild der Ankündigung. Liefert eine Fehlermeldung oder null. */
+function setTeaser(event, file, userId) {
+  const old = teaserPhoto(event.id);
+  const { added, problems } = addEventPhotos(event, [file], userId, true);
+  if (!added) return problems[0];
+  if (old) deletePhoto(old.id, event.id);
+  return null;
+}
+
 function setCover(eventId, id) {
   db.prepare(
-    'UPDATE site_photos SET position = (SELECT MIN(position) - 1 FROM site_photos WHERE event_id = ?) WHERE id = ? AND event_id = ?'
+    'UPDATE site_photos SET position = (SELECT MIN(position) - 1 FROM site_photos WHERE event_id = ?) WHERE id = ? AND event_id = ? AND is_teaser = 0'
   ).run(eventId, id, eventId);
 }
 
@@ -102,14 +114,14 @@ const removeEventPhotoFiles = (photos) => photos.forEach((p) => removeFile(path.
 
 /**
  * Liefert nur Bilder aus, die auf der Website sind. Fotos zu einem noch nicht veröffentlichten
- * Rückblick sieht nur der Vorstand.
+ * Rückblick (oder das Titelbild eines internen Events) sieht nur der Vorstand.
  */
 function sendPhoto(req, res) {
   const p = db.prepare(
-    `SELECT p.filename, p.event_id, e.recap_published, e.date FROM site_photos p
+    `SELECT p.filename, p.event_id, p.is_teaser, e.is_public, e.recap_published, e.date FROM site_photos p
      LEFT JOIN events e ON e.id = p.event_id WHERE p.filename = ?`
   ).get(String(req.params.name));
-  const isPublic = p && (p.event_id === null || (p.recap_published && p.date <= today()));
+  const isPublic = p && (p.event_id === null || (p.is_teaser ? p.is_public : p.recap_published && p.date <= today()));
   const isBoard = req.user && req.user.account_type === 'vorstand';
   if (!p || !(isPublic || isBoard)) return res.status(404).end();
   if (!isPublic) res.set('Cache-Control', 'private, no-store');
@@ -120,5 +132,5 @@ function sendPhoto(req, res) {
 
 module.exports = {
   PHOTO_DIR, MAX_EVENT_PHOTOS, allPhotos, heroPhoto, galleryPhotos, setHero, deletePhoto,
-  eventPhotos, addEventPhotos, setCover, removeEventPhotoFiles, stripJpeg, sendPhoto,
+  eventPhotos, allEventPhotos, teaserPhoto, setTeaser, addEventPhotos, setCover, removeEventPhotoFiles, stripJpeg, sendPhoto,
 };

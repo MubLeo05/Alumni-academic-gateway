@@ -397,6 +397,7 @@ body.public { background: #fff; }
 .pub-more { color: var(--accent-dark); font-weight: 500; }
 .pub-post { max-width: 940px; }
 .pub-post-cover { display: block; width: 100%; max-height: 560px; object-fit: cover; object-position: 50% 35%; border-radius: 20px; margin: 22px 0 28px; }
+.pub-signup-cover { max-height: 340px; }
 .pub-post-photos { columns: 2; column-gap: 14px; margin-top: 30px; }
 .pub-post-photos img { display: block; width: 100%; height: auto; border-radius: 16px; margin-bottom: 14px; break-inside: avoid; }
 .photo-admin { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
@@ -412,6 +413,10 @@ body.public { background: #fff; }
 
 .pub-events { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; margin-bottom: 18px; }
 .pub-event { display: flex; gap: 18px; align-items: flex-start; margin: 0; }
+.pub-section > h1 + .pub-events { margin-top: 26px; }
+.pub-event.has-image { --card-pad: 24px; flex-wrap: wrap; overflow: hidden; padding-top: 0; }
+.pub-event.has-image > div:last-child { flex: 1; min-width: 0; }
+.pub-event-image { display: block; flex: none; width: calc(100% + 2 * var(--card-pad)); margin: 0 calc(-1 * var(--card-pad)); aspect-ratio: 16 / 9; object-fit: cover; object-position: 50% 40%; }
 .pub-event h3 { margin: 0 0 2px; font-size: 1.15rem; }
 .pub-date {
   flex: none; width: 64px; height: 68px; border-radius: 14px; background: var(--soft); color: var(--ink);
@@ -467,4 +472,5 @@ body.public { background: #fff; }
   .page-head .actions .btn { padding: 7px 14px; font-size: .85rem; }
   h1 { font-size: 1.55rem; }
   .card { padding: 18px; }
+  .pub-event.has-image { --card-pad: 18px; padding-top: 0; }
 }

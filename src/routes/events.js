@@ -115,7 +115,7 @@ router.get('/:id', (req, res) => {
   const answers = Q.answersFor(e.id);
   res.render('events/show', {
     answers, questions: Q.questionStats(e.id, answers),
-    isPast: e.date <= today(), recapPhotos: Photos.eventPhotos(e.id),
+    isPast: e.date <= today(), recapPhotos: Photos.eventPhotos(e.id), teaser: Photos.teaserPhoto(e.id),
     title: e.name, e, guests, polls, money,
     budgets: budgetStats('WHERE b.event_id = ?', [e.id]),
     present: guests.filter((g) => g.checked_in_at).length,
@@ -318,7 +318,7 @@ router.post('/:id/loeschen', (req, res) => {
   if (!e) return;
   if (!canManageAllEvents(req.user)) return forbidden(res);
   const files = db.prepare('SELECT filename FROM event_files WHERE event_id = ?').all(e.id);
-  const photos = Photos.eventPhotos(e.id);
+  const photos = Photos.allEventPhotos(e.id);
   tx(() => {
     db.prepare('DELETE FROM transactions WHERE source = ?').run(`eventfees:${e.id}`);
     db.prepare('DELETE FROM events WHERE id = ?').run(e.id);
@@ -327,6 +327,26 @@ router.post('/:id/loeschen', (req, res) => {
   Photos.removeEventPhotoFiles(photos);
   flash(req, 'success', `Event «${e.name}» gelöscht.`);
   res.redirect('/events');
+});
+
+// ---------- Titelbild der Ankündigung ----------
+router.post('/:id/titelbild', withUploads('files'), (req, res) => {
+  const cleanup = () => (req.files || []).forEach((f) => removeFile(f.path));
+  const e = loadManaged(req, res);
+  if (!e) return cleanup();
+  let error = req.uploadError || (!(req.files || []).length ? 'Bitte wähle ein Bild aus.' : null);
+  if (!error) error = Photos.setTeaser(e, req.files[0], req.user.id);
+  cleanup();
+  flash(req, error ? 'error' : 'success', error || 'Titelbild gespeichert.');
+  res.redirect(`/events/${e.id}#titelbild`);
+});
+
+router.post('/:id/titelbild/loeschen', (req, res) => {
+  const e = loadManaged(req, res);
+  if (!e) return;
+  const t = Photos.teaserPhoto(e.id);
+  if (t && Photos.deletePhoto(t.id, e.id)) flash(req, 'success', 'Titelbild entfernt.');
+  res.redirect(`/events/${e.id}#titelbild`);
 });
 
 // ---------- Rückblick (Beitrag mit Text und Fotos) ----------

@@ -1,4 +1,5 @@
-<article class="card pub-event">
+<article class="card pub-event <%= ev.teaser ? 'has-image' : '' %>">
+  <% if (ev.teaser) { %><img class="pub-event-image" src="/fotos/<%= ev.teaser.filename %>" alt="<%= ev.teaser.alt %>" loading="lazy"><% } %>
   <div class="pub-date" aria-hidden="true">
     <span class="pub-day"><%= ev.date.slice(8, 10) %></span>
     <span class="pub-month"><%= ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'][Number(ev.date.slice(5, 7)) - 1] %></span>
