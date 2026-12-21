@@ -32,19 +32,24 @@ function recordFailure(key) {
 // Damit ein unbekannter Benutzername gleich lange dauert wie ein falsches Passwort.
 const DUMMY_HASH = bcrypt.hashSync('dummy-password-for-timing', 12);
 
+// Nach dem Login zurück zur Event-Anmeldung. Nur diese Adressen sind erlaubt (keine fremden Websites).
+const nextPath = (v) => (typeof v === 'string' && /^\/anlaesse\/\d{1,9}\/anmelden$/.test(v) ? v : '');
+
 router.get('/login', (req, res) => {
-  if (req.user) return res.redirect('/mitgliederbereich');
-  res.render('login', { title: 'Login', username: '' });
+  const next = nextPath(req.query.weiter);
+  if (req.user) return res.redirect(next || '/mitgliederbereich');
+  res.render('login', { title: 'Login', username: '', next });
 });
 
 router.post('/login', (req, res, next) => {
   const username = str(req.body.username, 100);
   const password = typeof req.body.password === 'string' ? req.body.password : '';
   const key = attemptKey(req, username);
+  const target = nextPath(req.body.weiter);
 
   if (isLocked(key)) {
     flash(req, 'error', 'Zu viele Fehlversuche. Bitte warte 15 Minuten.');
-    return res.redirect('/login');
+    return res.redirect(target ? `/login?weiter=${encodeURIComponent(target)}` : '/login');
   }
 
   const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
@@ -52,7 +57,7 @@ router.post('/login', (req, res, next) => {
   if (!user || !ok || !user.active) {
     recordFailure(key);
     res.locals.flash = [{ type: 'error', message: 'Benutzername oder Passwort ist falsch.' }];
-    return res.status(401).render('login', { title: 'Login', username });
+    return res.status(401).render('login', { title: 'Login', username, next: target });
   }
 
   attempts.delete(key);
@@ -61,7 +66,8 @@ router.post('/login', (req, res, next) => {
     if (err) return next(err);
     req.session.userId = user.id;
     db.prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ?").run(user.id);
-    res.redirect(user.must_change_password ? '/konto' : '/mitgliederbereich');
+    if (user.must_change_password && target) req.session.afterPassword = target; // zuerst eigenes Passwort wählen
+    res.redirect(user.must_change_password ? '/konto' : target || '/mitgliederbereich');
   });
 });
 
@@ -161,7 +167,9 @@ router.post('/konto/passwort', requireUser, (req, res) => {
     } catch { /* ignorieren */ }
   }
   flash(req, 'success', 'Passwort geändert.');
-  res.redirect('/mitgliederbereich');
+  const target = nextPath(req.session.afterPassword);
+  delete req.session.afterPassword;
+  res.redirect(target || '/mitgliederbereich');
 });
 
 module.exports = router;

@@ -3,7 +3,7 @@
   <div>
     <p class="eyebrow"><%= clubName %></p>
     <h1>Hallo <%= currentUser.display_name %></h1>
-    <p class="muted">Hier reichst du Quittungen ein, wenn du für den Verein etwas bezahlt hast, und siehst, ob du dein Geld schon zurückbekommen hast.</p>
+    <p class="muted">Hier siehst du deine Anlässe. Hast du für den Verein etwas bezahlt, reichst du hier die Quittung ein und siehst, ob du dein Geld schon zurückbekommen hast.</p>
   </div>
   <a class="btn btn-primary" href="/finanzen/neu">+ Quittung einreichen</a>
 </div>
@@ -32,6 +32,8 @@
   </div>
 </section>
 <% } %>
+
+<%- include('partials/my-events') %>
 
 <section class="card">
   <div class="card-head">

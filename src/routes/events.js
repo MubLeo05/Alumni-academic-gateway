@@ -13,6 +13,7 @@ const { canApproveEventFees, isAdmin } = require('../permissions');
 const { budgetStats } = require('../budgets');
 const Q = require('../questions');
 const Photos = require('../photos');
+const { guestMembers } = require('../identity');
 
 const router = express.Router();
 
@@ -124,6 +125,7 @@ router.get('/:id', (req, res) => {
     signupExpired: !!e.signup_until && e.signup_until < today(),
     committedCount: guests.filter((g) => g.committed_at).length,
     // Gleicher Name mehrmals auf der Liste (z.B. doppelt angemeldet) – nur ein Hinweis, gelöscht wird nichts
+    memberOf: guestMembers(guests),
     duplicates: new Set(guests.map((g) => g.name.trim().toLowerCase()).filter((n, i, all) => all.indexOf(n) !== i)),
     paidCount: guests.filter((g) => g.paid_at).length,
     paidSum: guests.reduce((s, g) => s + (g.paid_at ? g.paid_cents : 0), 0),
@@ -583,11 +585,13 @@ router.get('/:id/anwesenheit.csv', (req, res) => {
     .all(e.id);
   const questions = Q.questionsFor(e.id);
   const answers = Q.answersFor(e.id);
+  const memberOf = guestMembers(guests);
   const csv = toCsv(
-    ['Name', 'E-Mail', 'Anwesend', 'Eingecheckt um', 'Eingecheckt von', 'Verbindlich angemeldet am', 'Zugesagt CHF', 'Bezahlt CHF', ...questions.map((q) => q.label)],
+    ['Name', 'E-Mail', 'Anwesend', 'Eingecheckt um', 'Eingecheckt von', 'Verbindlich angemeldet am', 'Zugesagt CHF', 'Bezahlt CHF', 'Mitglied', ...questions.map((q) => q.label)],
     guests.map((g) => [g.name, g.email || '', g.checked_in_at ? 'ja' : 'nein', fmtDateTime(g.checked_in_at), g.checker || '',
       fmtDateTime(g.committed_at), g.committed_at ? centsToInput(g.committed_cents) : '',
-      g.paid_at ? centsToInput(g.paid_cents) : '', ...questions.map((q) => (answers.get(g.id) || {})[q.id] || '')])
+      g.paid_at ? centsToInput(g.paid_cents) : '',
+      { login: 'ja (mit Login)', name: 'Name stimmt überein', denied: 'nein, laut Mitglied falsch' }[memberOf.get(g.id)] || '', ...questions.map((q) => (answers.get(g.id) || {})[q.id] || '')])
   );
   const slug = e.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'event';
   res.set('Content-Type', 'text/csv; charset=utf-8');

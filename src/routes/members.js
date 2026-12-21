@@ -256,8 +256,13 @@ router.post('/:id/zahlung', requireManage, (req, res) => {
   const p = db.prepare('SELECT * FROM fee_periods WHERE id = ?').get(Number(req.body.period_id));
   if (!m || !p) return res.status(404).render('error', { title: 'Nicht gefunden', message: 'Mitglied oder Periode nicht gefunden.' });
   const paid = req.body.present === '1';
-  // Abweichender Betrag möglich (z.B. reduzierter Beitrag); sonst Standardbetrag der Periode
-  const amount = parseAmount(str(req.body.amount, 30)) || p.amount_cents;
+  // Abweichender Betrag möglich (z.B. reduzierter Beitrag); leer = Standardbetrag der Periode
+  const amountText = str(req.body.amount, 30);
+  const amount = amountText ? parseAmount(amountText) : p.amount_cents;
+  if (paid && !amount) {
+    flash(req, 'error', 'Ungültiger Betrag (Beispiel: 10 oder 12.50).');
+    return res.redirect(`/mitglieder/${m.id}`);
+  }
   tx(() => {
     if (paid) {
       db.prepare(
@@ -269,25 +274,20 @@ router.post('/:id/zahlung', requireManage, (req, res) => {
     }
     syncMemberFees(p.id);
   });
-  if (req.get('Accept') === 'application/json') {
-    const s = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(amount_cents), 0) AS sum FROM member_payments mp JOIN members m ON m.id = mp.member_id WHERE mp.period_id = ? AND m.active = 1').get(p.id);
-    const row = db.prepare('SELECT paid_at FROM member_payments WHERE member_id = ? AND period_id = ?').get(m.id, p.id);
-    return res.json({
-      ok: true, on: paid, meta: paid ? `${fmtCHF(amount)} · ${fmtDateTime(row.paid_at)}` : '',
-      counters: { 'paid-count': s.n, 'paid-meter': s.n, 'paid-sum': fmtCHF(s.sum) },
-    });
-  }
-  res.redirect(`/mitglieder?periode=${p.id}#mitglied-${m.id}`);
+  flash(req, 'success', paid ? `Zahlung von ${m.name} erfasst: ${fmtCHF(amount)} für ${p.label}.` : `Zahlung von ${m.name} für ${p.label} zurückgenommen.`);
+  res.redirect(`/mitglieder/${m.id}#beitrag-${p.id}`);
 });
 
 // ---------- Mitglied bearbeiten ----------
 router.get('/:id', requireManage, (req, res) => {
   const m = db.prepare('SELECT * FROM members WHERE id = ?').get(Number(req.params.id));
   if (!m) return res.status(404).render('error', { title: 'Nicht gefunden', message: 'Mitglied nicht gefunden.' });
+  // Alle Beitragsperioden mit der Zahlung dieses Mitglieds (falls vorhanden)
   const payments = db
     .prepare(
-      `SELECT p.label, mp.amount_cents, mp.paid_at FROM member_payments mp JOIN fee_periods p ON p.id = mp.period_id
-       WHERE mp.member_id = ? ORDER BY mp.paid_at DESC`
+      `SELECT p.id, p.label, p.amount_cents, mp.amount_cents AS paid_cents, mp.paid_at, u.display_name AS recorder
+       FROM fee_periods p LEFT JOIN member_payments mp ON mp.period_id = p.id AND mp.member_id = ?
+       LEFT JOIN users u ON u.id = mp.recorded_by ORDER BY p.created_at DESC, p.id DESC`
     )
     .all(m.id);
   res.render('members/form', { title: m.name, m, payments });

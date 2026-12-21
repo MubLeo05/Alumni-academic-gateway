@@ -7,6 +7,7 @@ const { flash, str, randomPassword, parseAmount, centsToInput, isIsoDate } = req
 const { POSITIONS, positionsOf, positionsValue } = require('../permissions');
 const { FIELDS, FLAGS, siteContent, saveSiteContent } = require('../site');
 const Photos = require('../photos');
+const { memberForNewUser } = require('../identity');
 
 const router = express.Router();
 router.use(requireRole('admin'));
@@ -43,6 +44,18 @@ function readPositionFields(req, selfId) {
   return { position, role, accountType, error };
 }
 
+/** Mitglieder für die Auswahl «gehört zu» (schon verknüpfte ausgeblendet, ausser das eigene) */
+const memberChoices = (userId = 0) => db.prepare(
+  `SELECT id, name FROM members WHERE id NOT IN (SELECT member_id FROM users WHERE member_id IS NOT NULL AND id != ?)
+   ORDER BY last_name COLLATE NOCASE, first_name COLLATE NOCASE`
+).all(userId);
+/** Auswahl lesen: undefined = nicht im Formular, null = keines */
+function readMemberId(req, userId = 0) {
+  if (req.body.member_id === undefined) return undefined;
+  const id = Number(req.body.member_id);
+  return memberChoices(userId).some((m) => m.id === id) ? id : null;
+}
+
 router.get('/', (req, res) => res.redirect('/admin/benutzer'));
 
 router.get('/benutzer', (req, res) => {
@@ -58,7 +71,7 @@ router.get('/benutzer', (req, res) => {
 router.get('/benutzer/neu', (req, res) => {
   const accountType = req.query.typ === 'mitglied' ? 'mitglied' : 'vorstand';
   res.render('admin/user-form', {
-    title: 'Neuer Benutzer', u: { role: 'vorstand', position: null, account_type: accountType, active: 1 }, isNew: true,
+    title: 'Neuer Benutzer', u: { role: 'vorstand', position: null, account_type: accountType, active: 1 }, isNew: true, members: memberChoices(),
   });
 });
 
@@ -77,14 +90,14 @@ router.post('/benutzer/neu', (req, res) => {
     : null;
   if (error) {
     res.locals.flash = [{ type: 'error', message: error }];
-    return res.status(400).render('admin/user-form', { title: 'Neuer Benutzer', u: form, isNew: true });
+    return res.status(400).render('admin/user-form', { title: 'Neuer Benutzer', u: form, isNew: true, members: memberChoices() });
   }
 
   const password = randomPassword();
   db.prepare(
-    `INSERT INTO users (username, display_name, email, password_hash, role, position, account_type, must_change_password)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 1)`
-  ).run(username, displayName, email || null, bcrypt.hashSync(password, 12), role, position, accountType);
+    `INSERT INTO users (username, display_name, email, password_hash, role, position, account_type, member_id, must_change_password)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`
+  ).run(username, displayName, email || null, bcrypt.hashSync(password, 12), role, position, accountType, readMemberId(req) || memberForNewUser(displayName));
   flash(
     req,
     'success',
@@ -102,7 +115,7 @@ function loadTarget(req, res) {
 router.get('/benutzer/:id', (req, res) => {
   const u = loadTarget(req, res);
   if (!u) return;
-  res.render('admin/user-form', { title: `Benutzer: ${u.display_name}`, u, isNew: false });
+  res.render('admin/user-form', { title: `Benutzer: ${u.display_name}`, u, isNew: false, members: memberChoices(u.id) });
 });
 
 router.post('/benutzer/:id', (req, res) => {
@@ -127,6 +140,8 @@ router.post('/benutzer/:id', (req, res) => {
   db.prepare('UPDATE users SET display_name = ?, email = ?, role = ?, position = ?, account_type = ?, active = ? WHERE id = ?').run(
     displayName, email || null, role, active ? position : null, accountType, active, u.id
   );
+  const memberId = readMemberId(req, u.id);
+  if (memberId !== undefined) db.prepare('UPDATE users SET member_id = ? WHERE id = ?').run(memberId, u.id);
   if (!active) db.prepare("DELETE FROM sessions WHERE json_extract(sess, '$.userId') = ?").run(u.id);
   flash(req, 'success', 'Benutzer gespeichert.');
   res.redirect('/admin/benutzer');

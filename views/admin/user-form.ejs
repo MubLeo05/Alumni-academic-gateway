@@ -16,6 +16,12 @@
   <label>E-Mail <span class="muted small">(optional)</span>
     <input type="email" name="email" value="<%= u.email || '' %>" maxlength="200">
   </label>
+  <label>Gehört zu diesem Eintrag in der Mitgliederliste <span class="muted small">(damit die Person ihre Anlässe sieht)</span>
+    <select name="member_id">
+      <option value=""><%= isNew ? 'automatisch nach Namen' : 'keinem' %></option>
+      <% members.forEach(function (m) { %><option value="<%= m.id %>" <%= u.member_id === m.id ? 'selected' : '' %>><%= m.name %></option><% }) %>
+    </select>
+  </label>
   <fieldset class="paid-by">
     <legend>Kontotyp</legend>
     <label class="choice">
@@ -24,7 +30,7 @@
     </label>
     <label class="choice">
       <input type="radio" name="account_type" value="mitglied" <%= u.account_type === 'mitglied' ? 'checked' : '' %>>
-      <span><strong>Vereinsmitglied (eingeschränkt)</strong><br><span class="muted small">Kann nur eigene Quittungen einreichen und sehen, ob das Geld zurückbezahlt wurde. Keine Ämter, kein Admin.</span></span>
+      <span><strong>Vereinsmitglied (eingeschränkt)</strong><br><span class="muted small">Sieht die eigenen Anlässe, reicht eigene Quittungen ein und sieht, ob das Geld zurückbezahlt wurde. Keine Ämter, kein Admin.</span></span>
     </label>
   </fieldset>
   <fieldset class="checks" data-account="vorstand">

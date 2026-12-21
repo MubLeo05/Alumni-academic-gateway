@@ -1,0 +1,44 @@
+<%# Meine Anlässe: Anmeldungen der eingeloggten Person %>
+<section class="card" id="anlaesse">
+  <div class="card-head"><h2>Meine Anlässe</h2><a href="/anlaesse">Alle Anlässe</a></div>
+
+  <% my.maybe.forEach(function (g) { %>
+    <div class="match-box">
+      <p><strong>Warst du das?</strong> Beim Anlass «<%= g.event_name %>» vom <%= fmtDate(g.date) %> steht der Name <strong><%= g.name %></strong> auf der Gästeliste.</p>
+      <div class="actions">
+        <form method="post" action="/mitgliederbereich/anmeldung/<%= g.id %>/ja" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-primary" type="submit">Ja, das bin ich</button></form>
+        <form method="post" action="/mitgliederbereich/anmeldung/<%= g.id %>/nein" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-outline" type="submit">Nein, das war ich nicht</button></form>
+      </div>
+    </div>
+  <% }) %>
+
+  <% if (!my.mine.length) { %>
+    <p class="muted">Du bist noch für keinen Anlass angemeldet.</p>
+  <% } else { %>
+    <ul class="list">
+      <% my.mine.forEach(function (g) { var due = g.committed_at ? g.committed_cents : g.fee_cents; var past = g.date < my.today; %>
+        <li>
+          <% if (g.recap_published && past) { %><a href="/anlaesse/<%= g.event_id %>"><%= g.event_name %></a><% } else { %><strong><%= g.event_name %></strong><% } %>
+          <span class="muted small"><%= fmtDate(g.date) %><%= g.location ? ' · ' + g.location : '' %></span>
+          <% if (past) { %><span class="badge"><%= g.checked_in_at ? 'dabei gewesen' : 'vorbei' %></span>
+          <% } else { %><span class="badge badge-ok"><%= g.committed_at ? 'verbindlich angemeldet' : 'auf der Gästeliste' %></span><% } %>
+          <% if (g.paid_at) { %><span class="badge badge-ok">bezahlt <%= fmtCHF(g.paid_cents) %></span>
+          <% } else if (due) { %><span class="badge badge-warn"><%= fmtCHF(due) %> noch offen</span><% } %>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+
+  <% if (my.open.length) { %>
+    <h3 class="top-gap">Hier kannst du dich noch anmelden</h3>
+    <ul class="list">
+      <% my.open.forEach(function (e) { %>
+        <li>
+          <strong><%= e.name %></strong>
+          <span class="muted small"><%= fmtDate(e.date) %><%= e.location ? ' · ' + e.location : '' %><%= e.fee_cents ? ' · ' + fmtCHF(e.fee_cents) : ' · gratis' %><%= e.signup_until ? ' · anmelden bis ' + fmtDate(e.signup_until) : '' %></span>
+          <a class="btn btn-small btn-primary" href="/anlaesse/<%= e.id %>/anmelden">Anmelden</a>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>

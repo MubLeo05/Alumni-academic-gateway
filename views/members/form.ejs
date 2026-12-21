@@ -29,12 +29,30 @@
     <div class="actions"><button class="btn btn-primary" type="submit">Speichern</button></div>
   </form>
   <section class="card">
-    <h2>Bezahlte Beiträge</h2>
-    <% if (!payments.length) { %><p class="muted">Noch keine Zahlungen erfasst.</p><% } else { %>
-      <ul class="list compact">
-        <% payments.forEach(function (p) { %><li><strong><%= p.label %></strong> <%= fmtCHF(p.amount_cents) %> <span class="muted small"><%= fmtDateTime(p.paid_at) %></span></li><% }) %>
-      </ul>
-    <% } %>
+    <h2>Mitgliederbeiträge</h2>
+    <% if (!payments.length) { %><p class="muted">Es gibt noch keine Beitragsperiode.</p><% } %>
+    <% payments.forEach(function (p) { %>
+      <div class="fee-row" id="beitrag-<%= p.id %>">
+        <p><strong><%= p.label %></strong> <span class="badge <%= p.paid_at ? 'badge-ok' : 'badge-warn' %>"><%= p.paid_at ? 'bezahlt' : 'offen' %></span>
+          <span class="muted small"><% if (p.paid_at) { %><%= fmtCHF(p.paid_cents) %> · <%= fmtDateTime(p.paid_at) %><%= p.recorder ? ' · erfasst von ' + p.recorder : '' %><% } else { %>Beitrag <%= fmtCHF(p.amount_cents) %><% } %></span></p>
+        <% if (p.paid_at) { %>
+          <form method="post" action="/mitglieder/<%= m.id %>/zahlung" data-confirm="Zahlung von <%= m.first_name %> <%= m.last_name %> für <%= p.label %> (<%= fmtCHF(p.paid_cents) %>) wirklich zurücknehmen?">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input type="hidden" name="period_id" value="<%= p.id %>">
+            <input type="hidden" name="present" value="0">
+            <button class="btn btn-small btn-ghost" type="submit">Zahlung zurücknehmen</button>
+          </form>
+        <% } else if (m.active) { %>
+          <form method="post" action="/mitglieder/<%= m.id %>/zahlung" class="accept-form" data-confirm="Hat <%= m.first_name %> <%= m.last_name %> den Beitrag <%= p.label %> bezahlt?">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input type="hidden" name="period_id" value="<%= p.id %>">
+            <input type="hidden" name="present" value="1">
+            <label class="fee-amount">CHF <input name="amount" value="<%= centsToInput(p.amount_cents) %>" inputmode="decimal" required maxlength="12" aria-label="Bezahlter Betrag in CHF"></label>
+            <button class="btn btn-small btn-primary" type="submit">Als bezahlt erfassen</button>
+          </form>
+        <% } %>
+      </div>
+    <% }) %>
     <hr>
     <form method="post" action="/mitglieder/<%= m.id %>/loeschen" data-confirm="<%= m.first_name %> <%= m.last_name %> endgültig löschen? Bezahlte Beiträge werden aus den Einnahmen entfernt. Tipp: Bei einem Austritt lieber auf «nicht aktiv» setzen.">
       <input type="hidden" name="_csrf" value="<%= csrf %>">

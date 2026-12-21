@@ -90,6 +90,7 @@ function memberAccessGuard(req, res, next) {
   if (/^\/anlaesse\/\d+(\/anmelden)?$/.test(p) || /^\/fotos\/[\w.-]+$/.test(p)) return next();
   if (PUBLIC_PATHS.includes(p) || p === '/mitgliederbereich' || p === '/vorstand' || p === '/login' || p === '/logout'
     || p.startsWith('/konto') || p.startsWith('/ansicht')) return next();
+  if (/^\/mitgliederbereich\/anmeldung\/\d+\/(ja|nein)$/.test(p)) return next();
   if (p === '/finanzen/neu') return next();
   let m = /^\/finanzen\/(\d+)(?:\/(?:bearbeiten|loeschen))?$/.exec(p);
   if (m) {

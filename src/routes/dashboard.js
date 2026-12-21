@@ -6,8 +6,20 @@ const { today } = require('../helpers');
 const { POSITIONS, positionsOf, canApproveEventFees, canManageMembers } = require('../permissions');
 const S = require('../settlement');
 const { countToReview } = require('../receipts');
+const { myEvents, answerMatch } = require('../identity');
+const { flash } = require('../helpers');
 
 const router = express.Router();
+
+// «Warst du das?» bei Anmeldungen, die über den Namen erkannt wurden
+router.post('/anmeldung/:gid/:antwort', (req, res) => {
+  const yes = req.params.antwort === 'ja';
+  if (!yes && req.params.antwort !== 'nein') return res.redirect('/mitgliederbereich');
+  const ok = answerMatch(req.user, Number(req.params.gid), yes);
+  flash(req, ok ? 'success' : 'error', !ok ? 'Diese Anmeldung gibt es nicht mehr oder sie ist schon beantwortet.'
+    : yes ? 'Danke! Die Anmeldung gehört jetzt zu deinem Konto.' : 'Danke für den Hinweis. Der Vorstand sieht, dass du das nicht warst.');
+  res.redirect('/mitgliederbereich#anlaesse');
+});
 
 router.get('/', (req, res) => {
   // Vereinsmitglieder sehen nur ihre eigenen Quittungen und Rückerstattungen
@@ -22,6 +34,7 @@ router.get('/', (req, res) => {
       title: 'Übersicht',
       clubName: getSetting('club_name', 'Alumni Academic Gateway'),
       receipts,
+      my: myEvents(req.user),
       mySettlements: S.settlementsForUser(req.user.id),
       openSum: receipts.filter((t) => t.status === 'genehmigt' && !t.reimbursed_at).reduce((s, t) => s + t.amount_cents, 0),
     });
@@ -70,6 +83,7 @@ router.get('/', (req, res) => {
     board,
     mySettlements: S.settlementsForUser(req.user.id),
     toReview: countToReview(req.user),
+    my: myEvents(req.user),
     newApplications: canManageMembers(req.user)
       ? db.prepare("SELECT COUNT(*) AS n FROM applications WHERE status = 'neu'").get().n : 0,
     // Teilnahmebeiträge, die auf Genehmigung durch das Präsidium warten

@@ -89,6 +89,7 @@
                 <% if (g.email) { %><span class="muted small"><%= g.email %></span><% } %>
                 <% if (g.committed_at) { %><span class="badge badge-info" title="Angemeldet am <%= fmtDateTime(g.committed_at) %>">verbindlich<%= g.committed_cents ? ' · ' + fmtCHF(g.committed_cents) : '' %></span><% } %>
                 <% if (e.share_with_school && g.school_ok !== 1) { %><span class="badge"><%= g.school_ok === 0 ? 'nicht an die Schule' : 'Schule: nicht informiert' %></span><% } %>
+                <% var mo = memberOf.get(g.id); if (mo) { %><span class="badge <%= mo === 'login' ? 'badge-ok' : mo === 'denied' ? 'badge-bad' : '' %>" title="<%= mo === 'login' ? 'Mit Login angemeldet oder vom Mitglied bestätigt' : mo === 'denied' ? 'Das Mitglied mit diesem Namen sagt, es habe sich nicht angemeldet' : 'Der Name steht in der Mitgliederliste, ist aber nicht bestätigt' %>"><%= mo === 'login' ? '✓ Mitglied' : mo === 'denied' ? 'Mitglied sagt: war ich nicht' : 'Mitglied (Name)' %></span><% } %>
                 <% if (duplicates.has(g.name.trim().toLowerCase())) { %><span class="badge badge-warn">Name doppelt</span><% } %>
                 <% var given = answers.get(g.id); if (given) { %><span class="member-contact guest-answers muted small"><%= questions.filter(function (q) { return given[q.id]; }).map(function (q) { return q.label + ' ' + given[q.id]; }).join(' · ') %></span><% } %>
               </button>

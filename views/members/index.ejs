@@ -21,7 +21,7 @@
           <% if (a.message) { %><span class="small prose">«<%= a.message %>»</span><% } %>
         </div>
         <div class="actions">
-          <form method="post" action="/mitglieder/anmeldungen/<%= a.id %>/uebernehmen" class="inline">
+          <form method="post" action="/mitglieder/anmeldungen/<%= a.id %>/uebernehmen" class="accept-form">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
             <select name="member_type" aria-label="Mitgliedstyp für <%= a.first_name %> <%= a.last_name %>">
               <% Object.entries(MEMBER_TYPES).forEach(function ([key, label]) { %><option value="<%= key %>"><%= label %></option><% }) %>
@@ -80,6 +80,7 @@
     <% if (!members.length) { %>
       <p class="muted">Noch keine Mitglieder erfasst.</p>
     <% } else { %>
+      <% if (period && canManageMembers) { %><p class="muted small">✓ = Beitrag <%= period.label %> bezahlt. Eine Zahlung erfasst du beim Mitglied selbst (Stift ✎).</p><% } %>
       <ul class="guest-list" id="guest-list">
         <% members.forEach(function (m) { %>
           <% var memberLabel = function () { %>
@@ -93,18 +94,7 @@
                   <% if (!m.active) { %><span class="badge">ausgetreten</span><% } %>
           <% }; %>
           <li id="mitglied-<%= m.id %>" class="guest <%= m.paid_at ? 'is-present' : '' %> <%= m.active ? '' : 'dim' %>" data-name="<%= [m.first_name, m.last_name, m.email, MEMBER_TYPES[m.member_type], m.phone, (m.phone || '').replace(/\s/g, '')].filter(Boolean).join(' ').toLowerCase() %>">
-            <% if (period && canManageMembers && m.active) { %>
-              <form method="post" action="/mitglieder/<%= m.id %>/zahlung" class="checkin-form toggle-form" data-on-class="is-present" data-meta=".guest-meta">
-                <input type="hidden" name="_csrf" value="<%= csrf %>">
-                <input type="hidden" name="period_id" value="<%= period.id %>">
-                <input type="hidden" name="present" value="<%= m.paid_at ? '0' : '1' %>">
-                <button type="submit" class="checkin-btn" aria-pressed="<%= m.paid_at ? 'true' : 'false' %>" title="Beitrag bezahlt umschalten">
-                  <% memberLabel(); %>
-                </button>
-              </form>
-            <% } else { %>
-              <div class="checkin-btn static"><% memberLabel(); %></div>
-            <% } %>
+            <div class="checkin-btn static"><% memberLabel(); %></div>
             <span class="guest-meta muted small"><% if (m.paid_at) { %><%= fmtCHF(m.paid_cents) %> · <%= fmtDateTime(m.paid_at) %><% } %></span>
             <% if (m.phone) { %><a class="btn-icon" href="tel:<%= m.phone.replace(/[^\d+]/g, '') %>" title="Anrufen" aria-label="<%= m.first_name %> <%= m.last_name %> anrufen">📞</a><% } %>
             <% if (canManageMembers) { %><a class="btn-icon" href="/mitglieder/<%= m.id %>" title="Bearbeiten" aria-label="<%= m.first_name %> <%= m.last_name %> bearbeiten">✎</a><% } %>

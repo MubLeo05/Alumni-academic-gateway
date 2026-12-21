@@ -305,6 +305,19 @@ addColumn('applications', 'is_minor', 'INTEGER');
 addColumn('events', 'share_with_school', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('guests', 'school_ok', 'INTEGER');
 
+// v22: Anmeldungen gehören zu Mitgliedern (siehe src/identity.js)
+addColumn('users', 'member_id', 'INTEGER REFERENCES members(id) ON DELETE SET NULL');
+addColumn('guests', 'user_id', 'INTEGER REFERENCES users(id) ON DELETE SET NULL');
+addColumn('guests', 'match_denied', 'INTEGER NOT NULL DEFAULT 0');
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_member ON users(member_id) WHERE member_id IS NOT NULL');
+// Bestehende Konten einmalig über den Namen verknüpfen (danach nur noch der Admin, weil Anzeigenamen änderbar sind)
+if (getSettingRaw('migration_link_users') !== '1') {
+  db.exec(`UPDATE users SET member_id = (SELECT m.id FROM members m WHERE m.name = users.display_name COLLATE NOCASE)
+    WHERE member_id IS NULL AND (SELECT COUNT(*) FROM members m WHERE m.name = users.display_name COLLATE NOCASE) = 1
+      AND (SELECT COUNT(*) FROM users u WHERE u.display_name = users.display_name COLLATE NOCASE) = 1`);
+  db.prepare("INSERT INTO settings (key, value) VALUES ('migration_link_users', '1') ON CONFLICT(key) DO UPDATE SET value = '1'").run();
+}
+
 // v5: Dateiablage pro Event (Flyer, Präsentationen, Fotos …)
 db.exec(`
 CREATE TABLE IF NOT EXISTS event_files (

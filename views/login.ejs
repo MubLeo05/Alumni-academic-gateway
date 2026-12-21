@@ -7,6 +7,7 @@
   </div>
   <form method="post" action="/login" class="stack">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <% if (next) { %><input type="hidden" name="weiter" value="<%= next %>"><p class="muted small center">Nach dem Login geht es direkt weiter zur Anmeldung.</p><% } %>
     <label>Benutzername
       <input name="username" value="<%= username %>" autocomplete="username" required autofocus>
     </label>

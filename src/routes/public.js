@@ -3,6 +3,7 @@
 const express = require('express');
 const { db, tx } = require('../db');
 const { questionsFor, readAnswers, saveAnswers } = require('../questions');
+const { profileOf, rememberEmail, registrationsFor } = require('../identity');
 const { siteContent, parsePillars, parseSections } = require('../site');
 const { heroPhoto, galleryPhotos, eventPhotos, teaserPhoto, sendPhoto } = require('../photos');
 const { POSITIONS, positionsOf } = require('../permissions');
@@ -134,6 +135,13 @@ function loadPublicEvent(req, res) {
   return ev;
 }
 
+/** Eingeloggte Personen melden sich mit ihrem Konto an – ausser sie wählen «jemand anderen anmelden». */
+function signupIdentity(req, ev, asGuest) {
+  if (!req.user) return { me: null, already: null, maybe: null };
+  const { mine, maybe } = registrationsFor(req.user, ev.id);
+  return { me: asGuest ? null : profileOf(req.user), already: mine[0] || null, maybe: maybe[0] || null };
+}
+
 router.get('/anlaesse/:id/anmelden', (req, res) => {
   const ev = loadPublicEvent(req, res);
   if (!ev) return;
@@ -143,7 +151,7 @@ router.get('/anlaesse/:id/anmelden', (req, res) => {
   res.render('public/anmelden', {
     title: `Anmeldung ${ev.name}`, page: 'anlaesse', ev, f: {}, open: signupOpen(ev),
     expired: !!ev.signup_open && deadlinePassed(ev),
-    questions: questionsFor(ev.id), answers: {}, teaser: teaserPhoto(ev.id),
+    questions: questionsFor(ev.id), answers: {}, teaser: teaserPhoto(ev.id), ...signupIdentity(req, ev, req.query.als === 'gast'),
     sent: done && done.event_id === ev.id ? done : null,
   });
 });
@@ -156,6 +164,10 @@ router.post('/anlaesse/:id/anmelden', (req, res) => {
   const f = {
     first_name: str(req.body.first_name, 90), last_name: str(req.body.last_name, 90), email: str(req.body.email, 200),
   };
+  // Mit Login: Name kommt aus dem Konto, nicht aus dem Formular
+  const who = signupIdentity(req, ev, req.body.als !== 'mitglied');
+  if (req.body.als === 'mitglied' && !who.me) return res.redirect(`/login?weiter=${encodeURIComponent(back)}`);
+  if (who.me && (who.already || who.maybe)) return res.redirect(back);
   const questions = questionsFor(ev.id);
   const { answers, error: answerError } = readAnswers(questions, req.body);
   // Teilnehmerliste an die Schule nur, wenn der Hinweis im Formular stand und nicht widersprochen wurde (Art. 34 Abs. 4)
@@ -167,7 +179,7 @@ router.post('/anlaesse/:id/anmelden', (req, res) => {
     return res.redirect(back);
   }
   let error = null;
-  if (!f.first_name || !f.last_name) error = 'Bitte gib deinen Vor- und Nachnamen an.';
+  if (!who.me && (!f.first_name || !f.last_name)) error = 'Bitte gib deinen Vor- und Nachnamen an.';
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) error = 'Bitte gib eine gültige E-Mail-Adresse an.';
   else if (answerError) error = answerError;
   // Zugesagt wird genau der Betrag, der auf der Seite stand
@@ -176,13 +188,14 @@ router.post('/anlaesse/:id/anmelden', (req, res) => {
   else if (tooMany('event:' + req.ip, MAX_SIGNUPS_PER_HOUR)) error = 'Es kamen gerade sehr viele Anmeldungen. Bitte versuche es später nochmals.';
   if (error) {
     res.locals.flash = [{ type: 'error', message: error }];
-    return res.status(400).render('public/anmelden', { title: `Anmeldung ${ev.name}`, page: 'anlaesse', ev, f, open: true, expired: false, sent: null, questions, answers, teaser: teaserPhoto(ev.id) });
+    return res.status(400).render('public/anmelden', { title: `Anmeldung ${ev.name}`, page: 'anlaesse', ev, f, open: true, expired: false, sent: null, questions, answers, teaser: teaserPhoto(ev.id), ...who });
   }
   recent.get('event:' + req.ip).push(Date.now());
   tx(() => {
-    const info = db.prepare("INSERT INTO guests (event_id, name, email, committed_at, committed_cents, school_ok) VALUES (?, ?, ?, datetime('now'), ?, ?)")
-      .run(ev.id, `${f.first_name} ${f.last_name}`, f.email, ev.fee_cents, schoolOk);
+    const info = db.prepare("INSERT INTO guests (event_id, name, email, committed_at, committed_cents, school_ok, user_id) VALUES (?, ?, ?, datetime('now'), ?, ?, ?)")
+      .run(ev.id, who.me ? who.me.name : `${f.first_name} ${f.last_name}`, f.email, ev.fee_cents, schoolOk, who.me ? req.user.id : null);
     saveAnswers(info.lastInsertRowid, answers);
+    if (who.me) rememberEmail(req.user, f.email);
   });
   req.session.signupDone = done;
   res.redirect(back);

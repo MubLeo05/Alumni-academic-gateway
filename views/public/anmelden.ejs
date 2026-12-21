@@ -14,17 +14,42 @@
     </div>
   <% } else if (!open) { %>
     <div class="card pub-thanks"><p><%= expired ? 'Die Anmeldefrist für diesen Anlass ist am ' + fmtDate(ev.signup_until) + ' abgelaufen.' : 'Für diesen Anlass ist keine Anmeldung über die Website möglich.' %></p></div>
+  <% } else if (already && me) { %>
+    <div class="card pub-thanks">
+      <h2>Du bist schon angemeldet</h2>
+      <p>Diesen Anlass findest du auch in deinem <a href="/mitgliederbereich#anlaesse">Mitgliederbereich</a>.</p>
+      <p><a href="/anlaesse/<%= ev.id %>/anmelden?als=gast">Jemand anderen anmelden</a></p>
+    </div>
+  <% } else if (maybe && me) { %>
+    <div class="card pub-thanks">
+      <h2>Bist du das?</h2>
+      <p>Der Name <strong><%= maybe.name %></strong> steht schon auf der Gästeliste.</p>
+      <p>Bestätige es bitte zuerst in deinem Mitgliederbereich.</p>
+      <p><a class="btn btn-primary" href="/mitgliederbereich#anlaesse">Zum Mitgliederbereich</a></p>
+    </div>
   <% } else { %>
     <% if (ev.public_text) { %><p class="prose pub-text"><%= ev.public_text %></p><% } %>
     <p class="pub-fee">Teilnahmebeitrag: <strong><%= ev.fee_cents ? fmtCHF(ev.fee_cents) + ' pro Person' : 'gratis' %></strong><% if (ev.signup_until) { %><br>Anmelden bis: <strong><%= fmtDate(ev.signup_until) %></strong><% } %></p>
+    <% if (!currentUser) { %>
+      <div class="login-hint">
+        <p><strong>Hast du ein Mitglieder-Login?</strong> Dann geht es schneller, und du siehst die Anmeldung in deinem Bereich.</p>
+        <a class="btn btn-outline" href="/login?weiter=/anlaesse/<%= ev.id %>/anmelden">Mit Login anmelden</a>
+      </div>
+    <% } %>
     <form method="post" action="/anlaesse/<%= ev.id %>/anmelden" class="card stack">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <input type="hidden" name="fee_cents" value="<%= ev.fee_cents %>">
+      <% if (me) { %>
+        <input type="hidden" name="als" value="mitglied">
+        <p class="signup-me">Du meldest dich an als <strong><%= me.name %></strong><br><a class="small" href="/anlaesse/<%= ev.id %>/anmelden?als=gast">Jemand anderen anmelden</a></p>
+      <% } else { %>
+      <% if (currentUser) { %><p class="muted small">Du meldest jemand anderen an. <a href="/anlaesse/<%= ev.id %>/anmelden">Mich selbst anmelden</a></p><% } %>
       <div class="row">
         <label>Vorname<input name="first_name" value="<%= f.first_name || '' %>" required maxlength="90" autocomplete="given-name"></label>
         <label>Nachname<input name="last_name" value="<%= f.last_name || '' %>" required maxlength="90" autocomplete="family-name"></label>
       </div>
-      <label>E-Mail <span class="muted small">(für Rückfragen)</span><input type="email" name="email" value="<%= f.email || '' %>" required maxlength="200" autocomplete="email"></label>
+      <% } %>
+      <label>E-Mail <span class="muted small">(für Rückfragen<%= me && !me.email ? ' – wir speichern sie auch in deinem Profil' : '' %>)</span><input type="email" name="email" value="<%= f.email || (me ? me.email : '') %>" required maxlength="200" autocomplete="email"></label>
       <% questions.forEach(function (q) { %>
         <label><%= q.label %><% if (!q.required) { %> <span class="muted small">(optional)</span><% } %>
           <% if (q.options.length) { %>

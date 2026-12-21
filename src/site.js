@@ -66,6 +66,7 @@ const FIELDS = {
       '',
       '## Anlässe',
       'Wenn du dich zu einem Anlass anmeldest, speichern wir deinen Namen, deine E-Mail, deine Antworten auf Zusatzfragen (z.B. zum Essen), den Zeitpunkt der Anmeldung und den zugesagten Teilnahmebeitrag. Beim Anlass halten wir fest, wer anwesend war und wer bezahlt hat. Das brauchen wir, um den Anlass zu organisieren und abzurechnen.',
+      'Meldest du dich ohne Login an, vergleichen wir deinen Namen mit der Mitgliederliste. Stimmt er überein, zeigen wir dem Mitglied in seinem Bereich den Anlass und den Namen, damit es die Anmeldung bestätigen kann.',
       'Finanziert die Schule einen Anlass, geben wir ihr die Teilnehmerliste nur bekannt, wenn wir dich bei der Anmeldung darüber informiert haben und du nicht widersprochen hast.',
       '',
       '## Kontaktformular',
