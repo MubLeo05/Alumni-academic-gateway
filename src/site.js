@@ -10,6 +10,12 @@ const FIELDS = {
     default: 'Der Verein für Ehemalige der Academic Gateway in Zürich.',
     max: 600, multiline: true,
   },
+  slogan: { label: 'Spruch auf der Startseite (leer = nicht anzeigen)', default: 'Docendo discimus. Und manchmal auch feiern.', max: 160 },
+  pillars: {
+    label: 'Punkte unter dem Spruch (einer pro Zeile: «Titel: Text»)',
+    default: 'Vernetzen: Generationen vereinen\nAustauschen: Erfahrungen aus Studium und Beruf\nWeitergeben: Den Weg für die Nächsten ebnen',
+    max: 1000, multiline: true,
+  },
   about_text: {
     label: 'Text «Über den Verein»',
     default: 'Hier stellen wir uns bald ausführlicher vor: wer wir sind, was wir machen und wie du dabei sein kannst.',
@@ -45,6 +51,14 @@ const FLAGS = {
   show_fee: { label: 'Mitgliederbeitrag der aktuellen Periode bei «Mitglied werden» zeigen', default: '1' },
 };
 
+/** «Titel: Text» pro Zeile -> [{ title, text }] (höchstens 6) */
+function parsePillars(text) {
+  return text.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 6).map((l) => {
+    const i = l.indexOf(':');
+    return i < 0 ? { title: l, text: '' } : { title: l.slice(0, i).trim(), text: l.slice(i + 1).trim() };
+  });
+}
+
 function siteContent() {
   const c = {};
   for (const [k, f] of Object.entries(FIELDS)) c[k] = getSetting(`site_${k}`, f.default);
@@ -67,4 +81,4 @@ function saveSiteContent(body) {
   return null;
 }
 
-module.exports = { FIELDS, FLAGS, siteContent, saveSiteContent };
+module.exports = { parsePillars, FIELDS, FLAGS, siteContent, saveSiteContent };

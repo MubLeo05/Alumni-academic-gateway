@@ -3,7 +3,7 @@
 const express = require('express');
 const { db, tx } = require('../db');
 const { questionsFor, readAnswers, saveAnswers } = require('../questions');
-const { siteContent } = require('../site');
+const { siteContent, parsePillars } = require('../site');
 const { heroPhoto, galleryPhotos, sendPhoto } = require('../photos');
 const { POSITIONS, positionsOf } = require('../permissions');
 const { flash, str, today, fmtCHF } = require('../helpers');
@@ -50,7 +50,7 @@ function board() {
 }
 
 router.get('/', (req, res) => {
-  res.render('public/home', { title: 'Startseite', page: 'home', events: publicEvents(true, 3), hero: heroPhoto(), photos: galleryPhotos() });
+  res.render('public/home', { title: 'Startseite', page: 'home', events: publicEvents(true, 3), hero: heroPhoto(), photos: galleryPhotos(), pillars: parsePillars(res.locals.site.pillars) });
 });
 
 router.get('/verein', (req, res) => {

@@ -381,6 +381,9 @@ body.public { background: #fff; }
 .pub-hero-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; z-index: -2; }
 .pub-hero.has-photo::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(0, 15, 49, .93) 0%, rgba(0, 15, 49, .8) 42%, rgba(0, 15, 49, .2) 100%); }
 .pub-hero.has-photo .pub-hero-inner { min-height: 500px; }
+.pub-pillars { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 28px; }
+.pub-pillars li { border-top: 3px solid var(--accent); padding-top: 14px; display: flex; flex-direction: column; gap: 4px; }
+.pub-pillars strong { font-family: var(--serif); font-size: 1.2rem; font-weight: 600; color: var(--ink); line-height: 1.35; }
 .pub-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
 .pub-gallery img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; object-position: 50% 35%; border-radius: 16px; background: var(--soft); }
 .pub-photos { padding-top: 0; }

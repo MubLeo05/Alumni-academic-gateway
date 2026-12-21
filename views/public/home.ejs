@@ -15,6 +15,20 @@
   </div>
 </section>
 
+<% if (site.slogan || pillars.length) { %>
+<section class="pub-band">
+  <div class="wrap pub-section">
+    <p class="eyebrow">Von damals bis heute</p>
+    <% if (site.slogan) { %><h2 class="pub-h2"><%= site.slogan %></h2><% } %>
+    <% if (pillars.length) { %>
+      <ul class="pub-pillars">
+        <% pillars.forEach(function (p) { %><li><span class="eyebrow"><%= p.title %></span><% if (p.text) { %><strong><%= p.text %></strong><% } %></li><% }) %>
+      </ul>
+    <% } %>
+  </div>
+</section>
+<% } %>
+
 <section class="wrap pub-section">
   <p class="eyebrow">Nächste Anlässe</p>
   <h2 class="pub-h2">Wir sehen uns!</h2>
