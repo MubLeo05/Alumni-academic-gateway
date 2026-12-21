@@ -18,6 +18,7 @@
         <label><input type="radio" name="member_type" value="<%= key %>" required <%= m.member_type === key ? 'checked' : '' %>> <%= label %></label>
       <% }) %>
     </fieldset>
+    <label>Eintritt <span class="muted small">(Stimmrecht nach 30 Tagen)</span><input type="date" name="joined_at" value="<%= m.joined_at || '' %>"></label>
     <label>Notiz <span class="muted small">(optional, z.B. Studiengang, reduzierter Beitrag)</span>
       <textarea name="note" rows="3" maxlength="2000"><%= m.note || '' %></textarea>
     </label>

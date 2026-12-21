@@ -12,6 +12,7 @@ Website des Alumni-Vereins: eine **öffentliche Vereinswebsite** (`/`) und der *
 | `/anlaesse/:id` | Rückblick auf einen vergangenen Anlass (Text und Fotos), auf der Event-Seite im Mitgliederbereich erfasst |
 | `/anlaesse/:id/anmelden` | Verbindliche Anmeldung zu einem Anlass (Name, E-Mail und Zusage zum Teilnahmebeitrag); landet in der Gästeliste. Pro Event unter «Bearbeiten» einschaltbar, mit Anmeldefrist, eigene Zusatzfragen auf der Event-Seite |
 | `/kontakt` | Kontaktformular; Nachrichten erscheinen im Mitgliederbereich unter «Nachrichten» |
+| `/wahlen` | Geheime Wahlen und Abstimmungen der Mitglieder nach den Statuten (Art. 14, 15, 17), mit Login |
 | `/mitglied-werden` | Anmeldeformular; Anmeldungen erscheinen im Mitgliederbereich unter Mitglieder und können übernommen oder abgelehnt werden |
 | `/kontakt`, `/datenschutz` | Kontaktangaben und Datenschutzerklärung |
 

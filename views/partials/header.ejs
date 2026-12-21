@@ -67,8 +67,10 @@
       <a href="/mitgliederbereich" class="<%= originalUrl === '/mitgliederbereich' ? 'active' : '' %>">Übersicht</a>
       <% if (isMemberOnly) { %>
         <a href="/finanzen/neu" class="<%= originalUrl.startsWith('/finanzen') ? 'active' : '' %>">Quittung einreichen</a>
+        <a href="/wahlen" class="<%= originalUrl.startsWith('/wahlen') ? 'active' : '' %>">Wahlen<% if (openVotes) { %> <span class="nav-count"><%= openVotes %></span><% } %></a>
       <% } else { %>
       <a href="/abstimmungen" class="<%= originalUrl.startsWith('/abstimmungen') ? 'active' : '' %>">Abstimmungen</a>
+      <a href="/wahlen" class="<%= originalUrl.startsWith('/wahlen') ? 'active' : '' %>">Wahlen<% if (openVotes) { %> <span class="nav-count"><%= openVotes %></span><% } %></a>
       <a href="/finanzen" class="<%= originalUrl.startsWith('/finanzen') ? 'active' : '' %>">Finanzen</a>
       <a href="/events" class="<%= originalUrl.startsWith('/events') ? 'active' : '' %>">Events</a>
       <a href="/mitglieder" class="<%= originalUrl.startsWith('/mitglieder') ? 'active' : '' %>">Mitglieder</a>

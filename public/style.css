@@ -296,6 +296,11 @@ details summary { cursor: pointer; color: var(--accent-dark); margin: 10px 0 6px
 .fee-row p { margin: 0 0 8px; }
 .fee-amount { display: flex; align-items: center; gap: 8px; margin: 0; }
 .fee-amount input { width: 96px; padding: 7px 12px; }
+.vote-hint { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+.vote-hint p { margin: 0; }
+.accept-form .date-input { width: auto; padding: 7px 12px; }
+[data-kind][hidden] { display: none !important; }
+
 .match-box { background: var(--amber-bg); border-radius: 14px; padding: 14px 18px; margin-bottom: 14px; }
 .match-box p { margin: 0 0 10px; }
 

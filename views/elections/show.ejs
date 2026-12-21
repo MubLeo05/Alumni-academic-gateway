@@ -1,0 +1,150 @@
+<%- include('../partials/header') %>
+<% var prep = ['entwurf', 'kandidatur', 'bereit'].indexOf(v.state) !== -1; %>
+<p class="crumbs"><a href="/wahlen">← Wahlen &amp; Abstimmungen</a></p>
+<div class="page-head">
+  <div>
+    <h1><%= v.title %></h1>
+    <p class="muted"><%= v.kind === 'wahl' ? 'Wahl · ' + OFFICES[v.office] + (v.seats > 1 ? ' · ' + v.seats + ' Sitze' : '') : 'Abstimmung' + (v.majority === 'statuten' ? ' · Statutenänderung' : '') %> · <%= v.mode === 'ura' ? 'Urabstimmung' : 'Vereinsversammlung' + (v.kind === 'wahl' ? ', ' + v.round + '. Wahlgang' : '') %></p>
+  </div>
+  <% if (canManage && v.state === 'entwurf') { %><a class="btn" href="/wahlen/<%= v.id %>/bearbeiten">Bearbeiten</a><% } %>
+</div>
+<% if (v.state === 'entwurf') { %><div class="flash flash-info">Entwurf: Die Mitglieder sehen das noch nicht.</div><% } %>
+<% if (v.state === 'abgebrochen') { %><div class="flash flash-error">Abgebrochen. Es wurde nichts ausgezählt.</div><% } %>
+<% if (v.body) { %><div class="card prose"><%= v.body %></div><% } %>
+
+<% if (result) { %>
+<section class="card" id="ergebnis">
+  <p class="eyebrow">Ergebnis</p>
+  <% if (v.kind === 'sach') { %>
+    <h2><%= { angenommen: 'Angenommen', abgelehnt: 'Abgelehnt', gleich: 'Stimmengleichheit', quorum: 'Nicht zustande gekommen', keine: 'Keine gültigen Stimmen' }[result.outcome] %></h2>
+    <% if (result.outcome === 'gleich') { %><p class="muted">Bei Stimmengleichheit fällt die Versammlungsleitung den Stichentscheid (Art. 14 Abs. 4).</p><% } %>
+    <% if (result.outcome === 'quorum') { %><p class="muted">Bei einer Statutenänderung muss mindestens ein Drittel der Stimmberechtigten teilnehmen (Art. 15 Abs. 5).</p><% } %>
+    <ul class="refund-persons">
+      <li><span>Ja</span><strong><%= result.yes %></strong></li>
+      <li><span>Nein</span><strong><%= result.no %></strong></li>
+      <li><span>Enthaltungen</span><strong><%= result.abstain %></strong></li>
+    </ul>
+  <% } else { var won = result.rows.filter(function (r) { return r.elected; }); %>
+    <h2><%= won.length ? 'Gewählt: ' + won.map(function (r) { return r.name; }).join(', ') : 'Niemand gewählt' %></h2>
+    <% if (result.tie) { %><div class="flash flash-info">Stimmengleichheit: Zwischen den markierten Personen entscheidet das Los (Statuten Art. 14 und 15).</div><% } %>
+    <% if (result.absolute && result.open && !result.tie) { %><p class="muted">Nötig war das absolute Mehr von <%= result.absolute %> Stimmen. Für <%= result.open === 1 ? 'den offenen Sitz' : 'die offenen Sitze' %> braucht es einen zweiten Wahlgang.</p><% } %>
+    <ul class="refund-persons">
+      <% result.rows.forEach(function (r) { %><li><span><%= r.name %> <% if (r.elected) { %><span class="badge badge-ok">gewählt</span><% } %><% if (r.tied) { %><span class="badge badge-warn">Los</span><% } %></span><strong><%= r.votes %></strong></li><% }) %>
+      <li><span class="muted">Leere Stimmen</span><strong><%= result.empty %></strong></li>
+    </ul>
+  <% } %>
+  <p class="muted small"><%= result.voted %> von <%= result.eligible %> Stimmberechtigten haben abgestimmt (<%= result.percent %> %).</p>
+</section>
+<% } %>
+
+<% if (v.state === 'offen') { %>
+<section class="card highlight-card" id="stimme">
+  <p class="eyebrow">Abstimmung läuft<%= v.ends_on ? ' bis und mit ' + fmtDate(v.ends_on) : '' %></p>
+  <% if (mine === 'ja' && impersonator) { %>
+    <p class="muted">In der «Ansicht als …» kannst du nicht für andere abstimmen.</p>
+  <% } else if (mine === 'ja') { %>
+    <h2>Deine Stimme</h2>
+    <form method="post" action="/wahlen/<%= v.id %>/stimme" class="stack" data-confirm="Stimme jetzt abgeben? Sie kann danach nicht mehr geändert werden.">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <% if (v.kind === 'sach') { %>
+        <% [['ja', 'Ja'], ['nein', 'Nein'], ['enthaltung', 'Enthaltung']].forEach(function (o) { %>
+          <label class="choice"><input type="radio" name="choice" value="<%= o[0] %>" required> <strong><%= o[1] %></strong></label>
+        <% }) %>
+      <% } else { %>
+        <% if (v.seats > 1) { %><p class="muted">Du kannst bis zu <%= v.seats %> Personen wählen.</p><% } %>
+        <% candidates.forEach(function (c) { %>
+          <label class="choice"><input type="<%= v.seats > 1 ? 'checkbox' : 'radio' %>" name="choice" value="<%= c.id %>" <%= v.seats > 1 ? '' : 'required' %>>
+            <span><strong><%= c.name %></strong><% if (c.statement) { %><br><span class="muted small prose"><%= c.statement %></span><% } %></span></label>
+        <% }) %>
+        <label class="choice"><input type="<%= v.seats > 1 ? 'checkbox' : 'radio' %>" name="choice" value="leer"> <span><strong>Leer</strong><br><span class="muted small">Ich nehme teil, wähle aber niemanden.</span></span></label>
+      <% } %>
+      <div class="actions"><button class="btn btn-primary" type="submit">Stimme abgeben</button></div>
+      <p class="muted small">Geheim: Gespeichert wird, dass du abgestimmt hast, aber nicht wie. Auch der Vorstand und der Admin sehen deine Stimme nicht.</p>
+    </form>
+  <% } else if (mine === 'schon') { %>
+    <h2>✓ Du hast abgestimmt</h2>
+    <p class="muted">Das Ergebnis siehst du hier, sobald die Abstimmung zu Ende ist. Hast du selbst gar nicht abgestimmt? Dann melde dich sofort beim Vorstand.</p>
+  <% } else { %>
+    <p class="muted">Du bist bei dieser Abstimmung nicht stimmberechtigt. Stimmen können ordentliche und ausserordentliche Mitglieder, die bei der Eröffnung mindestens 30 Tage dabei waren.</p>
+  <% } %>
+  <p class="muted small">Bisher haben <%= turnout.voted %> von <%= turnout.eligible %> abgestimmt. Zwischenstände werden niemandem gezeigt.</p>
+</section>
+<% } %>
+
+<% if (v.kind === 'wahl' && !result && !(v.state === 'offen' && mine === 'ja' && !impersonator)) { %>
+<section class="card" id="kandidaturen">
+  <h2>Kandidaturen</h2>
+  <% if (v.state === 'kandidatur') { %><p class="muted">Kandidieren kannst du bis und mit <%= fmtDate(v.cand_until) %>.</p><% } %>
+  <% if (!candidates.length) { %><p class="muted">Noch keine Kandidaturen.</p><% } %>
+  <% candidates.forEach(function (c) { %>
+    <div class="fee-row">
+      <p><strong><%= c.name %></strong></p>
+      <% if (c.statement) { %><p class="prose small"><%= c.statement %></p><% } %>
+      <% if (canManage && prep) { %><form method="post" action="/wahlen/<%= v.id %>/kandidaturen/<%= c.id %>/entfernen" class="inline" data-confirm="Kandidatur von <%= c.name %> entfernen? Fristgerechte und gültige Kandidaturen müssen auf der Liste bleiben (Art. 15 Abs. 7)."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-ghost" type="submit">Entfernen</button></form><% } %>
+    </div>
+  <% }) %>
+  <% if (myCandidacy && ['kandidatur', 'bereit'].indexOf(v.state) !== -1 && !impersonator) { %>
+    <form method="post" action="/wahlen/<%= v.id %>/kandidatur-zurueck" class="top-gap" data-confirm="Deine Kandidatur zurückziehen?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-outline" type="submit">Meine Kandidatur zurückziehen</button></form>
+  <% } else if (mayCandidate && !impersonator) { %>
+    <details class="top-gap"><summary>Ich möchte kandidieren</summary>
+      <form method="post" action="/wahlen/<%= v.id %>/kandidatur" class="stack">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label>Stell dich kurz vor <span class="muted small">(freiwillig, für alle Mitglieder sichtbar)</span><textarea name="statement" rows="4" maxlength="3000"></textarea></label>
+        <label class="check"><input type="checkbox" name="confirm" value="1" required> <span><%= v.office === 'rechnungspruefung' ? 'Ich gehöre nicht dem Vorstand an und arbeite nicht für die Schule.' : 'Ich bin volljährig und arbeite nicht für die Schule (kein Arbeits- oder Auftragsverhältnis).' %></span></label>
+        <div class="actions"><button class="btn btn-primary" type="submit">Kandidatur einreichen</button></div>
+      </form>
+    </details>
+  <% } %>
+  <% if (canManage && prep && members.length) { %>
+    <details class="top-gap"><summary>Kandidatur für jemanden eintragen</summary>
+      <form method="post" action="/wahlen/<%= v.id %>/kandidaturen" class="stack">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <p class="muted small">Nur, wenn die Person einverstanden, volljährig und nicht bei der Schule angestellt ist.</p>
+        <label>Mitglied<select name="member_id" required><option value="">Bitte wählen</option><% members.forEach(function (m) { %><option value="<%= m.id %>"><%= m.name %></option><% }) %></select></label>
+        <label>Vorstellung <span class="muted small">(freiwillig)</span><textarea name="statement" rows="3" maxlength="3000"></textarea></label>
+        <div class="actions"><button class="btn btn-small btn-primary" type="submit">Eintragen</button></div>
+      </form>
+    </details>
+  <% } %>
+</section>
+<% } %>
+
+<% if (canManage && !result && v.state !== 'abgebrochen') { %>
+<section class="card" id="leitung">
+  <p class="eyebrow">Nur für Präsidium und Admin</p>
+  <h2>Nächster Schritt</h2>
+  <% if (ready) { %>
+    <p><strong><%= ready.count %></strong> Mitglieder wären heute stimmberechtigt.</p>
+    <% if (ready.noLogin.length) { %><div class="flash flash-error"><%= ready.noLogin.length %> davon haben kein Login und könnten nicht abstimmen: <%= ready.noLogin.join(', ') %></div><% } %>
+    <% if (ready.noDate) { %><div class="flash flash-error">Bei <%= ready.noDate %> Mitgliedern fehlt das Eintrittsdatum. Sie gelten darum nicht als stimmberechtigt.</div><% } %>
+    <% if (ready.noEmail && v.mode === 'ura') { %><div class="flash flash-info">Bei <%= ready.noEmail %> Stimmberechtigten fehlt die E-Mail. Die Website verschickt keine Einladungen: Informiere alle selbst (Art. 34 der Statuten).</div><% } %>
+  <% } %>
+  <% if (v.kind === 'wahl' && v.state === 'entwurf') { %>
+    <form method="post" action="/wahlen/<%= v.id %>/ausschreiben" class="accept-form" data-confirm="Kandidaturen jetzt ausschreiben? Danach sehen alle Mitglieder diese Wahl, und sie kann nicht mehr bearbeitet werden.">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label class="fee-amount">Kandidieren bis <input type="date" name="until" class="date-input" value="<%= minCand %>" <%= v.mode === 'ura' ? 'min=' + minCand : '' %> required></label>
+      <button class="btn btn-primary btn-small" type="submit">Kandidaturen ausschreiben</button>
+    </form>
+  <% } %>
+  <% if (v.kind === 'wahl' && v.mode === 'ura' && v.state === 'kandidatur') { %><p class="muted">Eröffnen kannst du die Wahl, sobald die Frist für Kandidaturen am <%= fmtDate(v.cand_until) %> abgelaufen ist.</p><% } %>
+  <% if ((v.kind === 'sach' && v.state === 'entwurf') || v.state === 'bereit' || (v.kind === 'wahl' && v.mode === 'versammlung' && prep)) { %>
+    <form method="post" action="/wahlen/<%= v.id %>/eroeffnen" class="accept-form top-gap" data-confirm="Jetzt eröffnen? Danach kann nichts mehr geändert werden.">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <% if (v.mode === 'ura') { %><label class="fee-amount">Abstimmen bis <input type="date" name="ends_on" class="date-input" value="<%= minEnd %>" min="<%= minEnd %>" required></label><% } %>
+      <button class="btn btn-primary btn-small" type="submit">Abstimmung eröffnen</button>
+      <% if (v.mode === 'ura') { %><span class="muted small">mindestens <%= minDays %> Tage</span><% } %>
+    </form>
+  <% } %>
+  <% if (v.state === 'offen' && v.mode === 'versammlung') { %>
+    <form method="post" action="/wahlen/<%= v.id %>/schliessen" class="inline" data-confirm="Abstimmung schliessen und auszählen? <%= turnout.voted %> von <%= turnout.eligible %> haben abgestimmt."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-primary" type="submit">Schliessen und auszählen</button></form>
+  <% } %>
+  <% if (v.state === 'offen' && v.mode === 'ura') { %><p class="muted">Die Abstimmung endet von selbst nach dem <%= fmtDate(v.ends_on) %>. Vorher auszählen geht nicht.</p><% } %>
+  <% if (['kandidatur', 'bereit', 'offen'].indexOf(v.state) !== -1) { %>
+    <form method="post" action="/wahlen/<%= v.id %>/abbrechen" class="top-gap" data-confirm="Wirklich abbrechen? Abgegebene Stimmen werden gelöscht und nicht ausgezählt. Das lässt sich nicht rückgängig machen."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-ghost" type="submit">Abbrechen</button></form>
+  <% } %>
+  <% if (v.state === 'entwurf') { %>
+    <form method="post" action="/wahlen/<%= v.id %>/loeschen" class="top-gap" data-confirm="Entwurf löschen?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-ghost" type="submit">Entwurf löschen</button></form>
+  <% } %>
+</section>
+<% } %>
+<%- include('../partials/footer') %>

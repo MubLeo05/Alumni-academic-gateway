@@ -4,6 +4,7 @@ const path = require('node:path');
 const multer = require('multer');
 const { db, UPLOAD_DIR, getSetting } = require('./db');
 const { removeFile } = require('./helpers');
+const { missingVotes } = require('./elections');
 
 const USER_SQL = 'SELECT id, username, display_name, email, role, position, account_type, active, must_change_password FROM users WHERE id = ?';
 
@@ -41,6 +42,8 @@ function loadUser(req, res, next) {
   // Offene Nachrichten aus dem Kontaktformular (Zahl in der Navigation des Vorstands)
   res.locals.openMessages = req.user && req.user.account_type === 'vorstand'
     ? db.prepare('SELECT COUNT(*) AS n FROM messages WHERE done_at IS NULL').get().n : 0;
+  // Wahlen und Abstimmungen, bei denen die eigene Stimme noch fehlt
+  res.locals.openVotes = missingVotes(req.user);
   res.locals.impersonator = req.impersonator;
   res.locals.switchUsers = realAdmin
     ? db.prepare('SELECT id, display_name FROM users WHERE active = 1 ORDER BY display_name').all()
@@ -91,6 +94,7 @@ function memberAccessGuard(req, res, next) {
   if (PUBLIC_PATHS.includes(p) || p === '/mitgliederbereich' || p === '/vorstand' || p === '/login' || p === '/logout'
     || p.startsWith('/konto') || p.startsWith('/ansicht')) return next();
   if (/^\/mitgliederbereich\/anmeldung\/\d+\/(ja|nein)$/.test(p)) return next();
+  if (/^\/wahlen(\/\d+(\/(stimme|kandidatur|kandidatur-zurueck))?)?$/.test(p)) return next();
   if (p === '/finanzen/neu') return next();
   let m = /^\/finanzen\/(\d+)(?:\/(?:bearbeiten|loeschen))?$/.exec(p);
   if (m) {

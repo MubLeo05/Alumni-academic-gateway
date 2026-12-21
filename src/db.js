@@ -318,6 +318,36 @@ if (getSettingRaw('migration_link_users') !== '1') {
   db.prepare("INSERT INTO settings (key, value) VALUES ('migration_link_users', '1') ON CONFLICT(key) DO UPDATE SET value = '1'").run();
 }
 
+// v23: Eintrittsdatum (Statuten Art. 7 Abs. 6) – nötig für das Stimmrecht. Aus der importierten Notiz übernehmen.
+addColumn('members', 'joined_at', 'TEXT');
+if (getSettingRaw('migration_joined_at') !== '1') {
+  for (const m of db.prepare('SELECT id, note, created_at FROM members WHERE joined_at IS NULL').all()) {
+    const d = /Beitritt (\d\d)\.(\d\d)\.(\d{4})/.exec(m.note || '');
+    db.prepare('UPDATE members SET joined_at = ? WHERE id = ?').run(d ? `${d[3]}-${d[2]}-${d[1]}` : m.created_at.slice(0, 10), m.id);
+  }
+  db.prepare("INSERT INTO settings (key, value) VALUES ('migration_joined_at', '1') ON CONFLICT(key) DO UPDATE SET value = '1'").run();
+}
+// Wahlen und Abstimmungen der Mitglieder (siehe src/elections.js). Stimmen und Namen sind bewusst nicht verbunden.
+db.exec(`
+CREATE TABLE IF NOT EXISTS member_votes (
+  id INTEGER PRIMARY KEY, kind TEXT NOT NULL, office TEXT, mode TEXT NOT NULL, title TEXT NOT NULL, body TEXT,
+  seats INTEGER NOT NULL DEFAULT 1, majority TEXT NOT NULL DEFAULT 'einfach', round INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL DEFAULT 'entwurf', cand_until TEXT, ends_on TEXT, opened_at TEXT, closed_at TEXT,
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL, created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS vote_candidates (
+  id INTEGER PRIMARY KEY, vote_id INTEGER NOT NULL REFERENCES member_votes(id) ON DELETE CASCADE,
+  member_id INTEGER, name TEXT NOT NULL, statement TEXT, UNIQUE (vote_id, member_id)
+);
+CREATE TABLE IF NOT EXISTS vote_voters (
+  vote_id INTEGER NOT NULL REFERENCES member_votes(id) ON DELETE CASCADE, member_id INTEGER NOT NULL,
+  voted INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (vote_id, member_id)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS vote_ballots (
+  id TEXT PRIMARY KEY, vote_id INTEGER NOT NULL REFERENCES member_votes(id) ON DELETE CASCADE, choice TEXT NOT NULL
+) WITHOUT ROWID;
+`);
+
 // v5: Dateiablage pro Event (Flyer, Präsentationen, Fotos …)
 db.exec(`
 CREATE TABLE IF NOT EXISTS event_files (

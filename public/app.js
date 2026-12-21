@@ -227,6 +227,18 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  // Wahl-Formular: nur die passenden Felder zeigen
+  const voteRadios = document.querySelectorAll('[data-toggle-kind], [data-toggle-mode]');
+  if (voteRadios.length) {
+    const updateVote = () => {
+      const kind = document.querySelector('[data-toggle-kind]:checked')?.value;
+      const mode = document.querySelector('[data-toggle-mode]:checked')?.value;
+      document.querySelectorAll('[data-kind]').forEach((el) => { el.hidden = el.dataset.kind !== kind || (el.dataset.mode && el.dataset.mode !== mode); });
+    };
+    voteRadios.forEach((r) => r.addEventListener('change', updateVote));
+    updateVote();
+  }
+
   // Budget-Formular: Event- oder Semesterfeld je nach Auswahl zeigen
   const scopeRadios = document.querySelectorAll('input[name="scope"]');
   if (scopeRadios.length) {

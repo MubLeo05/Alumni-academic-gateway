@@ -11,6 +11,13 @@
   </div>
 </div>
 
+<% if (openVotes) { %>
+<section class="card highlight-card vote-hint">
+  <div><p class="eyebrow">Deine Stimme zählt</p><p><strong><%= openVotes === 1 ? 'Eine Wahl oder Abstimmung wartet' : openVotes + ' Wahlen oder Abstimmungen warten' %> auf deine Stimme.</strong></p></div>
+  <a class="btn btn-primary" href="/wahlen">Jetzt abstimmen</a>
+</section>
+<% } %>
+
 <div class="stats">
   <a class="stat card" href="/finanzen">
     <span class="stat-label">Kontostand</span>

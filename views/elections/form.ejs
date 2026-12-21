@@ -1,0 +1,48 @@
+<%- include('../partials/header') %>
+<p class="crumbs"><a href="<%= isNew ? '/wahlen' : '/wahlen/' + v.id %>">← zurück</a></p>
+<h1><%= title %></h1>
+<form method="post" action="<%= isNew ? '/wahlen/neu' : '/wahlen/' + v.id + '/bearbeiten' %>" class="card stack narrow">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <fieldset class="segmented">
+    <legend>Worum geht es?</legend>
+    <label><input type="radio" name="kind" value="wahl" data-toggle-kind <%= v.kind !== 'sach' ? 'checked' : '' %>> Wahl von Personen</label>
+    <label><input type="radio" name="kind" value="sach" data-toggle-kind <%= v.kind === 'sach' ? 'checked' : '' %>> Abstimmung mit Ja oder Nein</label>
+  </fieldset>
+  <fieldset class="segmented">
+    <legend>Wie wird abgestimmt?</legend>
+    <% Object.keys(MODES).forEach(function (k) { %><label><input type="radio" name="mode" value="<%= k %>" data-toggle-mode <%= v.mode === k ? 'checked' : '' %>> <%= MODES[k] %></label><% }) %>
+  </fieldset>
+  <div class="row" data-kind="wahl">
+    <label>Amt
+      <select name="office">
+        <option value="">Bitte wählen</option>
+        <% Object.keys(OFFICES).forEach(function (k) { %><option value="<%= k %>" <%= v.office === k ? 'selected' : '' %>><%= OFFICES[k] %></option><% }) %>
+      </select>
+    </label>
+    <label>Anzahl Sitze <span class="muted small">(nur bei weiteren Vorstandsmitgliedern und Rechnungsprüfung)</span>
+      <input type="number" name="seats" min="1" max="7" value="<%= v.seats || 1 %>">
+    </label>
+  </div>
+  <p class="muted small" data-kind="wahl">Präsidium, Vizepräsidium und Quästorat werden je einzeln gewählt (Art. 17 der Statuten). Lege dafür je eine eigene Wahl an.</p>
+  <label data-kind="wahl" data-mode="versammlung">Wahlgang
+    <select name="round">
+      <option value="1" <%= v.round !== 2 ? 'selected' : '' %>>Erster Wahlgang (absolutes Mehr)</option>
+      <option value="2" <%= v.round === 2 ? 'selected' : '' %>>Zweiter Wahlgang (am meisten Stimmen)</option>
+    </select>
+  </label>
+  <label data-kind="sach">Nötige Mehrheit
+    <select name="majority">
+      <option value="einfach" <%= v.majority !== 'statuten' ? 'selected' : '' %>>Einfache Mehrheit</option>
+      <option value="statuten" <%= v.majority === 'statuten' ? 'selected' : '' %>>Statutenänderung: zwei Drittel, und ein Drittel muss teilnehmen</option>
+    </select>
+  </label>
+  <p class="muted small" data-kind="sach">Statutenänderungen sind per Urabstimmung nur in dringenden Fällen erlaubt. Zweckänderung, Fusion und Auflösung gehören immer an eine Vereinsversammlung (Art. 15) und brauchen drei Viertel der Stimmen. Dafür ist diese Funktion nicht gedacht.</p>
+  <label>Titel <span class="muted small">(bei Wahlen freiwillig)</span>
+    <input name="title" value="<%= v.title || '' %>" maxlength="200" placeholder="z.B. Genehmigung der Jahresrechnung 2026">
+  </label>
+  <label>Text für die Mitglieder <span class="muted small">(bei Abstimmungen: Antrag und Begründung)</span>
+    <textarea name="body" rows="7" maxlength="8000"><%= v.body || '' %></textarea>
+  </label>
+  <div class="actions"><button class="btn btn-primary" type="submit">Als Entwurf speichern</button></div>
+</form>
+<%- include('../partials/footer') %>

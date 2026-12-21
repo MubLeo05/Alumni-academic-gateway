@@ -5,7 +5,7 @@ const { db, tx } = require('../db');
 const { forbidden } = require('../middleware');
 const { canManageMembers } = require('../permissions');
 const { syncMemberFees } = require('../fees');
-const { flash, str, parseAmount, centsToInput, toCsv, fmtDateTime, fmtCHF } = require('../helpers');
+const { flash, str, parseAmount, centsToInput, toCsv, fmtDateTime, fmtCHF, today, isIsoDate, fmtDate } = require('../helpers');
 
 const router = express.Router();
 
@@ -66,8 +66,8 @@ router.get('/export.csv', (req, res) => {
   const period = selectedPeriod(req, periodsList());
   const rows = memberRows(period, true);
   const csv = toCsv(
-    ['Nachname', 'Vorname', 'Telefon', 'E-Mail', 'Mitgliedstyp', 'Aktiv', `Beitrag ${period ? period.label : ''} bezahlt`, 'Betrag CHF', 'Bezahlt am', 'Notiz'],
-    rows.map((m) => [m.last_name || '', m.first_name || '', m.phone || '', m.email || '', MEMBER_TYPES[m.member_type], m.active ? 'ja' : 'nein',
+    ['Nachname', 'Vorname', 'Telefon', 'E-Mail', 'Mitgliedstyp', 'Eintritt', 'Aktiv', `Beitrag ${period ? period.label : ''} bezahlt`, 'Betrag CHF', 'Bezahlt am', 'Notiz'],
+    rows.map((m) => [m.last_name || '', m.first_name || '', m.phone || '', m.email || '', MEMBER_TYPES[m.member_type], fmtDate(m.joined_at), m.active ? 'ja' : 'nein',
       m.paid_at ? 'ja' : 'nein', m.paid_at ? centsToInput(m.paid_cents) : '', fmtDateTime(m.paid_at), m.note || ''])
   );
   res.set('Content-Type', 'text/csv; charset=utf-8');
@@ -93,6 +93,7 @@ function readMember(body, { phoneOptional = false } = {}) {
     email: str(body.email, 200),
     note: str(body.note, 2000),
     member_type: memberType(body.member_type),
+    joined_at: str(body.joined_at, 10) || today(),
   };
   let error = null;
   if (!m.first_name || !m.last_name) error = 'Bitte gib Vorname und Nachname an.';
@@ -100,6 +101,7 @@ function readMember(body, { phoneOptional = false } = {}) {
   else if (!m.phone && !phoneOptional) error = 'Bitte gib die Telefonnummer an.';
   else if (m.phone && !isPhone(m.phone)) error = 'Die Telefonnummer sieht ungültig aus (Beispiel: +41 79 123 45 67).';
   else if (m.email && !EMAIL_RE.test(m.email)) error = 'Die E-Mail-Adresse ist ungültig.';
+  else if (!isIsoDate(m.joined_at)) error = 'Das Eintrittsdatum ist ungültig.';
   return { m, error };
 }
 
@@ -146,8 +148,8 @@ router.post('/neu', requireManage, (req, res) => {
     flash(req, 'error', error);
     return res.redirect(backTo(req));
   }
-  db.prepare('INSERT INTO members (name, first_name, last_name, phone, email, note, member_type) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .run(fullName(m.first_name, m.last_name), m.first_name, m.last_name, m.phone, m.email || null, m.note || null, m.member_type);
+  db.prepare('INSERT INTO members (name, first_name, last_name, phone, email, note, member_type, joined_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .run(fullName(m.first_name, m.last_name), m.first_name, m.last_name, m.phone, m.email || null, m.note || null, m.member_type, m.joined_at);
   flash(req, 'success', `${fullName(m.first_name, m.last_name)} hinzugefügt.`);
   res.redirect(backTo(req));
 });
@@ -159,8 +161,8 @@ router.post('/import', requireManage, (req, res) => {
     flash(req, 'error', 'Bitte gib mindestens eine Person ein.');
     return res.redirect(backTo(req));
   }
-  const insert = db.prepare('INSERT INTO members (name, first_name, last_name, phone, email, member_type) VALUES (?, ?, ?, ?, ?, ?)');
-  tx(() => list.forEach((m) => insert.run(fullName(m.first_name, m.last_name), m.first_name, m.last_name, m.phone, m.email, m.member_type)));
+  const insert = db.prepare('INSERT INTO members (name, first_name, last_name, phone, email, member_type, joined_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
+  tx(() => list.forEach((m) => insert.run(fullName(m.first_name, m.last_name), m.first_name, m.last_name, m.phone, m.email, m.member_type, today())));
   const noPhone = list.filter((m) => !m.phone).length;
   flash(req, 'success', `${list.length} Mitglied(er) hinzugefügt.${noPhone ? ` Bei ${noPhone} fehlt noch die Telefonnummer – sie sind in der Liste markiert.` : ''}`);
   res.redirect(backTo(req));
@@ -185,8 +187,8 @@ router.post('/anmeldungen/:aid/uebernehmen', requireManage, (req, res) => {
   }
   const note = [a.background, a.message, a.is_minor ? 'Unter 18 bei der Aufnahme, Zustimmung der gesetzlichen Vertretung liegt vor' : null].filter(Boolean).join(' – ').slice(0, 2000) || null;
   tx(() => {
-    const info = db.prepare('INSERT INTO members (name, first_name, last_name, phone, email, note, member_type) VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .run(fullName(a.first_name, a.last_name), a.first_name, a.last_name, a.phone, a.email, note, memberType(req.body.member_type) || 'ordentlich');
+    const info = db.prepare('INSERT INTO members (name, first_name, last_name, phone, email, note, member_type, joined_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(fullName(a.first_name, a.last_name), a.first_name, a.last_name, a.phone, a.email, note, memberType(req.body.member_type) || 'ordentlich', today());
     db.prepare("UPDATE applications SET status = 'uebernommen', handled_by = ?, handled_at = datetime('now'), member_id = ? WHERE id = ?")
       .run(req.user.id, info.lastInsertRowid, a.id);
   });
@@ -302,8 +304,8 @@ router.post('/:id', requireManage, (req, res) => {
     return res.redirect(`/mitglieder/${m.id}`);
   }
   const active = [].concat(req.body.active).includes('1') ? 1 : 0;
-  db.prepare('UPDATE members SET name = ?, first_name = ?, last_name = ?, phone = ?, email = ?, note = ?, member_type = ?, active = ? WHERE id = ?')
-    .run(fullName(f.first_name, f.last_name), f.first_name, f.last_name, f.phone || null, f.email || null, f.note || null, f.member_type, active, m.id);
+  db.prepare('UPDATE members SET name = ?, first_name = ?, last_name = ?, phone = ?, email = ?, note = ?, member_type = ?, active = ?, joined_at = ? WHERE id = ?')
+    .run(fullName(f.first_name, f.last_name), f.first_name, f.last_name, f.phone || null, f.email || null, f.note || null, f.member_type, active, req.body.joined_at ? f.joined_at : m.joined_at, m.id);
   flash(req, 'success', `${fullName(f.first_name, f.last_name)} gespeichert.`);
   res.redirect('/mitglieder');
 });
