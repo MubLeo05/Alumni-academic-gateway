@@ -134,7 +134,6 @@ function reviewReceipt(user, t, { status, comment, refundBy: wanted }) {
 router.get('/pruefen', (req, res) => {
   if (!canReviewReceipts(req.user)) return forbidden(res);
   const open = openReceipts();
-  const mine = (t) => t.submitted_by === req.user.id || t.created_by === req.user.id;
   const receipts = open.filter((t) => canApproveReceipt(req.user, t));
   // Nach Event gruppieren; Quittungen ohne Event am Schluss
   const groups = [];
@@ -147,7 +146,7 @@ router.get('/pruefen', (req, res) => {
   res.render('finance/review', {
     title: 'Quittungen prüfen', groups, count: receipts.length,
     hasPrivate: receipts.some((t) => t.paid_by === 'privat'),
-    blockedOwn: open.filter((t) => mine(t) && !canApproveReceipt(req.user, t)),
+    blockedOwn: open.filter((t) => !canApproveReceipt(req.user, t)),
   });
 });
 
@@ -247,7 +246,7 @@ function readForm(req, existing) {
     // ausser die bearbeitende Person dürfte sie selbst genehmigen.
     const changed = existing && t.status === 'genehmigt' && (existing.amount_cents !== t.amount_cents || existing.paid_by !== t.paid_by
       || existing.submitted_by !== t.submitted_by || !!req.file);
-    if (changed && !(canApproveReceipt(req.user, existing) && canApproveReceipt(req.user, { ...t, created_by: existing.created_by }))) t.reopened = true;
+    if (changed && !(canApproveReceipt(req.user, existing) && canApproveReceipt(req.user, t))) t.reopened = true;
   }
   // Vereinsmitglieder reichen nur private Auslagen ein (Rückerstattung legt der Quästor bei der Prüfung fest)
   if (req.user.account_type === 'mitglied') {
@@ -331,6 +330,7 @@ router.post('/neu', withUpload('receipt'), (req, res) => {
     );
   flash(req, 'success',
     t.status !== 'offen' ? 'Buchung erfasst.'
+      : canApproveReceipt(req.user, t) ? 'Quittung erfasst. Du kannst sie jetzt prüfen und genehmigen.'
       : canReviewReceipts(req.user) ? 'Quittung eingereicht. Genehmigen muss sie jemand anderes aus Präsidium oder Quästor.'
         : 'Quittung eingereicht. Sie wird vom Quästor oder vom Präsidium geprüft.');
   res.redirect(`/finanzen/${info.lastInsertRowid}`);
@@ -341,7 +341,7 @@ function canEdit(user, t) {
   if (t.source) return false; // automatische Sammelbuchung, wird aus den Zahlungen berechnet
   if (isAdmin(user)) return true;
   // Eine eigene, bereits geprüfte Quittung darf man nicht nachträglich ändern (sonst wäre die Prüfung wertlos)
-  const own = t.submitted_by === user.id || t.created_by === user.id;
+  const own = t.submitted_by === user.id;
   if (own && t.kind === 'ausgabe' && t.status !== 'offen') return false;
   return isFinance(user) || (t.submitted_by === user.id && t.status === 'offen');
 }

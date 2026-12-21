@@ -176,7 +176,7 @@ db.exec(`UPDATE transactions SET paid_by = CASE WHEN reimburse = 1 THEN 'privat'
 addColumn('events', 'closed_at', 'TEXT');
 addColumn('events', 'closed_by', 'INTEGER REFERENCES users(id)');
 // v7: Wer eine Buchung erfasst hat (kann vom «eingereicht von» abweichen). Für die Regel
-// «niemand genehmigt seine eigene Quittung» zählen beide.
+// «niemand genehmigt seine eigene Quittung» zählt nur, wer eingereicht (ausgelegt) hat.
 addColumn('transactions', 'created_by', 'INTEGER REFERENCES users(id)');
 db.exec('UPDATE transactions SET created_by = submitted_by WHERE created_by IS NULL');
 

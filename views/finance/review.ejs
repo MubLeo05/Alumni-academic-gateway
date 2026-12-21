@@ -8,7 +8,7 @@
 </div>
 
 <% if (blockedOwn.length) { %>
-  <div class="flash flash-info"><%= blockedOwn.length === 1 ? 'Eine offene Quittung hast du selbst erfasst oder ausgelegt' : blockedOwn.length + ' offene Quittungen hast du selbst erfasst oder ausgelegt' %> – die muss jemand anderes prüfen.</div>
+  <div class="flash flash-info"><%= blockedOwn.length === 1 ? 'Eine offene Quittung ist deine eigene' : blockedOwn.length + ' offene Quittungen sind deine eigenen' %> – die muss jemand anderes prüfen.</div>
 <% } %>
 
 <% if (!count) { %>

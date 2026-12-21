@@ -74,7 +74,7 @@ Ein Konto kann mehrere Ämter haben; jedes Amt kann aber nur von einem aktiven K
 | **Quästor** | Quittungen genehmigen/ablehnen (nie die eigenen), Buchungen bearbeiten, Budgets erfassen, Rückerstattungen markieren, Mitgliederbeiträge erfassen |
 | **Mitgliederverantwortlicher** | Mitgliederliste und Mitgliederbeiträge führen |
 
-Niemand genehmigt seine eigene Quittung – auch nicht eine, die er selbst für jemand anderen erfasst hat. Das gilt auch für den Admin (Ausstand nach Art. 21 der Statuten).
+Niemand genehmigt seine eigene Quittung. Entscheidend ist, wer das Geld ausgelegt hat, nicht wer die Quittung erfasst. Das gilt auch für den Admin (Ausstand nach Art. 21 der Statuten).
 
 **Admin** ist unabhängig vom Amt ein Häkchen beim Benutzer und darf alles (Benutzer, Einstellungen, alles bearbeiten und löschen), ausser eigene Quittungen genehmigen.
 Abstimmungen und Events kann zusätzlich die Person verwalten, die sie erstellt hat.
