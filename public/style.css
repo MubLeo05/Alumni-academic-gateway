@@ -265,6 +265,7 @@ details summary { cursor: pointer; color: var(--accent-dark); margin: 10px 0 6px
 .guest.is-paid .pay-btn { background: var(--accent); border-color: var(--accent); color: #fff; }
 .pay-meta { white-space: nowrap; min-width: 0; }
 .member-name { color: var(--ink); }
+.checkin-btn .member-name { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
 .member-contact { flex-basis: 100%; padding-left: 40px; margin-top: -6px; }
 .guest.is-present .member-name { color: var(--green); }
 

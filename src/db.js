@@ -202,6 +202,9 @@ if (getSettingRaw('migration_refund_by_on_approval') !== '1') {
   db.prepare("INSERT INTO settings (key, value) VALUES ('migration_refund_by_on_approval', '1') ON CONFLICT(key) DO UPDATE SET value = '1'").run();
 }
 
+// v13: Mitgliedstyp: 'ordentlich' oder 'assoziiert'
+addColumn('members', 'member_type', "TEXT NOT NULL DEFAULT 'ordentlich'");
+
 // v10: Kontotyp. 'vorstand' = volles Vorstandskonto, 'mitglied' = Vereinsmitglied mit stark eingeschränktem
 // Zugang (nur eigene Quittungen einreichen und Rückerstattungen sehen/bestätigen).
 addColumn('users', 'account_type', "TEXT NOT NULL DEFAULT 'vorstand'");

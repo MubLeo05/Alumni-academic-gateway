@@ -9,9 +9,15 @@
       <label>Nachname<input name="last_name" value="<%= m.last_name || '' %>" required maxlength="100"></label>
     </div>
     <div class="row">
-      <label>Telefon<input type="tel" name="phone" value="<%= m.phone || '' %>" required maxlength="40" placeholder="+41 79 123 45 67"></label>
+      <label>Telefon<input type="tel" name="phone" value="<%= m.phone || '' %>" <%= m.phone ? 'required' : '' %> maxlength="40" placeholder="+41 79 123 45 67"></label>
       <label>E-Mail <span class="muted small">(optional)</span><input type="email" name="email" value="<%= m.email || '' %>" maxlength="200"></label>
     </div>
+    <fieldset class="segmented">
+      <legend>Mitgliedstyp</legend>
+      <% Object.entries(MEMBER_TYPES).forEach(function ([key, label]) { %>
+        <label><input type="radio" name="member_type" value="<%= key %>" required <%= m.member_type === key ? 'checked' : '' %>> <%= label %></label>
+      <% }) %>
+    </fieldset>
     <label>Notiz <span class="muted small">(optional, z.B. Studiengang, reduzierter Beitrag)</span>
       <textarea name="note" rows="3" maxlength="2000"><%= m.note || '' %></textarea>
     </label>

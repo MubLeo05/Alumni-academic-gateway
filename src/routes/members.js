@@ -9,6 +9,10 @@ const { flash, str, parseAmount, centsToInput, toCsv, fmtDateTime, fmtCHF } = re
 
 const router = express.Router();
 
+const MEMBER_TYPES = { ordentlich: 'Ordentliches Mitglied', assoziiert: 'Assoziiertes Mitglied' };
+const memberType = (v) => (Object.hasOwn(MEMBER_TYPES, String(v)) ? String(v) : null);
+router.use((req, res, next) => { res.locals.MEMBER_TYPES = MEMBER_TYPES; next(); });
+
 function requireManage(req, res, next) {
   if (!canManageMembers(req.user)) return forbidden(res);
   next();
@@ -50,6 +54,7 @@ router.get('/', (req, res) => {
       total: active.length,
       paid: paid.length,
       paidSum: paid.reduce((s, m) => s + m.paid_cents, 0),
+      associated: active.filter((m) => m.member_type === 'assoziiert').length,
       openSum: period ? (active.length - paid.length) * period.amount_cents : 0,
     },
   });
@@ -59,8 +64,8 @@ router.get('/export.csv', (req, res) => {
   const period = selectedPeriod(req, periodsList());
   const rows = memberRows(period, true);
   const csv = toCsv(
-    ['Nachname', 'Vorname', 'Telefon', 'E-Mail', 'Aktiv', `Beitrag ${period ? period.label : ''} bezahlt`, 'Betrag CHF', 'Bezahlt am', 'Notiz'],
-    rows.map((m) => [m.last_name || '', m.first_name || '', m.phone || '', m.email || '', m.active ? 'ja' : 'nein',
+    ['Nachname', 'Vorname', 'Telefon', 'E-Mail', 'Mitgliedstyp', 'Aktiv', `Beitrag ${period ? period.label : ''} bezahlt`, 'Betrag CHF', 'Bezahlt am', 'Notiz'],
+    rows.map((m) => [m.last_name || '', m.first_name || '', m.phone || '', m.email || '', MEMBER_TYPES[m.member_type], m.active ? 'ja' : 'nein',
       m.paid_at ? 'ja' : 'nein', m.paid_at ? centsToInput(m.paid_cents) : '', fmtDateTime(m.paid_at), m.note || ''])
   );
   res.set('Content-Type', 'text/csv; charset=utf-8');
@@ -74,19 +79,24 @@ const isPhone = (s) => /^\+?[\d\s/().-]+$/.test(s) && (s.match(/\d/g) || []).len
 const cleanPhone = (s) => String(s || '').trim().replace(/\s+/g, ' ').slice(0, 40);
 const fullName = (first, last) => [first, last].filter(Boolean).join(' ').slice(0, 200);
 
-/** Liest Vorname, Nachname, Telefon, E-Mail, Notiz aus einem Formular und prüft sie. */
-function readMember(body) {
+/**
+ * Liest Vorname, Nachname, Telefon, E-Mail, Typ, Notiz aus einem Formular und prüft sie.
+ * phoneOptional: bei bestehenden Mitgliedern, deren Nummer noch fehlt.
+ */
+function readMember(body, { phoneOptional = false } = {}) {
   const m = {
     first_name: str(body.first_name, 100),
     last_name: str(body.last_name, 100),
     phone: cleanPhone(body.phone),
     email: str(body.email, 200),
     note: str(body.note, 2000),
+    member_type: memberType(body.member_type),
   };
   let error = null;
   if (!m.first_name || !m.last_name) error = 'Bitte gib Vorname und Nachname an.';
-  else if (!m.phone) error = 'Bitte gib die Telefonnummer an.';
-  else if (!isPhone(m.phone)) error = 'Die Telefonnummer sieht ungültig aus (Beispiel: +41 79 123 45 67).';
+  else if (!m.member_type) error = 'Bitte wähle, ob es ein ordentliches oder assoziiertes Mitglied ist.';
+  else if (!m.phone && !phoneOptional) error = 'Bitte gib die Telefonnummer an.';
+  else if (m.phone && !isPhone(m.phone)) error = 'Die Telefonnummer sieht ungültig aus (Beispiel: +41 79 123 45 67).';
   else if (m.email && !EMAIL_RE.test(m.email)) error = 'Die E-Mail-Adresse ist ungültig.';
   return { m, error };
 }
@@ -94,13 +104,17 @@ function readMember(body) {
 /**
  * Liste einfügen, eine Person pro Zeile, Teile getrennt mit ; oder Tab (z.B. aus Excel kopiert):
  *   «Vorname; Nachname; Telefon; E-Mail»  – Reihenfolge von Telefon/E-Mail egal, beide optional.
+ *   Steht irgendwo «assoziiert», wird es ein assoziiertes Mitglied, sonst ein ordentliches.
  *   Ohne Trennzeichen («Anna Maria Muster») gilt das letzte Wort als Nachname.
  */
 function parseLines(text) {
   return String(text || '')
     .split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 2000)
     .map((line) => {
-      const parts = line.split(/[;\t]/).map((p) => p.trim()).filter(Boolean);
+      const all = line.split(/[;\t]/).map((p) => p.trim()).filter(Boolean);
+      const isType = (p) => /^(ordentlich|assoz)\S*(\s+mitglied)?$/i.test(p);
+      const typeText = all.length > 1 ? all.find(isType) : null;
+      const parts = all.filter((p) => p !== typeText);
       const email = parts.find((p) => EMAIL_RE.test(p)) || null;
       const phone = parts.find((p) => p !== email && isPhone(p)) || null;
       const names = parts.filter((p) => p !== email && p !== phone);
@@ -115,6 +129,7 @@ function parseLines(text) {
       return {
         first_name: first.slice(0, 100), last_name: last.slice(0, 100),
         phone: phone ? cleanPhone(phone) : null, email,
+        member_type: /^assoz/i.test(typeText || '') ? 'assoziiert' : 'ordentlich',
       };
     })
     .filter((m) => m.first_name || m.last_name);
@@ -129,8 +144,8 @@ router.post('/neu', requireManage, (req, res) => {
     flash(req, 'error', error);
     return res.redirect(backTo(req));
   }
-  db.prepare('INSERT INTO members (name, first_name, last_name, phone, email, note) VALUES (?, ?, ?, ?, ?, ?)')
-    .run(fullName(m.first_name, m.last_name), m.first_name, m.last_name, m.phone, m.email || null, m.note || null);
+  db.prepare('INSERT INTO members (name, first_name, last_name, phone, email, note, member_type) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .run(fullName(m.first_name, m.last_name), m.first_name, m.last_name, m.phone, m.email || null, m.note || null, m.member_type);
   flash(req, 'success', `${fullName(m.first_name, m.last_name)} hinzugefügt.`);
   res.redirect(backTo(req));
 });
@@ -142,8 +157,8 @@ router.post('/import', requireManage, (req, res) => {
     flash(req, 'error', 'Bitte gib mindestens eine Person ein.');
     return res.redirect(backTo(req));
   }
-  const insert = db.prepare('INSERT INTO members (name, first_name, last_name, phone, email) VALUES (?, ?, ?, ?, ?)');
-  tx(() => list.forEach((m) => insert.run(fullName(m.first_name, m.last_name), m.first_name, m.last_name, m.phone, m.email)));
+  const insert = db.prepare('INSERT INTO members (name, first_name, last_name, phone, email, member_type) VALUES (?, ?, ?, ?, ?, ?)');
+  tx(() => list.forEach((m) => insert.run(fullName(m.first_name, m.last_name), m.first_name, m.last_name, m.phone, m.email, m.member_type)));
   const noPhone = list.filter((m) => !m.phone).length;
   flash(req, 'success', `${list.length} Mitglied(er) hinzugefügt.${noPhone ? ` Bei ${noPhone} fehlt noch die Telefonnummer – sie sind in der Liste markiert.` : ''}`);
   res.redirect(backTo(req));
@@ -164,8 +179,8 @@ router.post('/anmeldungen/:aid/uebernehmen', requireManage, (req, res) => {
   if (!a) return;
   const note = [a.background, a.message].filter(Boolean).join(' – ').slice(0, 2000) || null;
   tx(() => {
-    const info = db.prepare('INSERT INTO members (name, first_name, last_name, phone, email, note) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(fullName(a.first_name, a.last_name), a.first_name, a.last_name, a.phone, a.email, note);
+    const info = db.prepare('INSERT INTO members (name, first_name, last_name, phone, email, note, member_type) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(fullName(a.first_name, a.last_name), a.first_name, a.last_name, a.phone, a.email, note, memberType(req.body.member_type) || 'ordentlich');
     db.prepare("UPDATE applications SET status = 'uebernommen', handled_by = ?, handled_at = datetime('now'), member_id = ? WHERE id = ?")
       .run(req.user.id, info.lastInsertRowid, a.id);
   });
@@ -275,14 +290,14 @@ router.get('/:id', requireManage, (req, res) => {
 router.post('/:id', requireManage, (req, res) => {
   const m = db.prepare('SELECT * FROM members WHERE id = ?').get(Number(req.params.id));
   if (!m) return res.status(404).render('error', { title: 'Nicht gefunden', message: 'Mitglied nicht gefunden.' });
-  const { m: f, error } = readMember(req.body);
+  const { m: f, error } = readMember(req.body, { phoneOptional: !m.phone });
   if (error) {
     flash(req, 'error', error);
     return res.redirect(`/mitglieder/${m.id}`);
   }
   const active = [].concat(req.body.active).includes('1') ? 1 : 0;
-  db.prepare('UPDATE members SET name = ?, first_name = ?, last_name = ?, phone = ?, email = ?, note = ?, active = ? WHERE id = ?')
-    .run(fullName(f.first_name, f.last_name), f.first_name, f.last_name, f.phone, f.email || null, f.note || null, active, m.id);
+  db.prepare('UPDATE members SET name = ?, first_name = ?, last_name = ?, phone = ?, email = ?, note = ?, member_type = ?, active = ? WHERE id = ?')
+    .run(fullName(f.first_name, f.last_name), f.first_name, f.last_name, f.phone || null, f.email || null, f.note || null, f.member_type, active, m.id);
   flash(req, 'success', `${fullName(f.first_name, f.last_name)} gespeichert.`);
   res.redirect('/mitglieder');
 });

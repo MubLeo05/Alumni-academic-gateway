@@ -23,6 +23,9 @@
         <div class="actions">
           <form method="post" action="/mitglieder/anmeldungen/<%= a.id %>/uebernehmen" class="inline">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <select name="member_type" aria-label="Mitgliedstyp für <%= a.first_name %> <%= a.last_name %>">
+              <% Object.entries(MEMBER_TYPES).forEach(function ([key, label]) { %><option value="<%= key %>"><%= label %></option><% }) %>
+            </select>
             <button class="btn btn-small btn-primary" type="submit">Als Mitglied übernehmen</button>
           </form>
           <form method="post" action="/mitglieder/anmeldungen/<%= a.id %>/ablehnen" class="inline" data-confirm="Anmeldung von <%= a.first_name %> <%= a.last_name %> ablehnen und löschen?">
@@ -67,7 +70,7 @@
 <div class="grid-2 wide-left">
   <section class="card">
     <div class="card-head">
-      <h2>Mitgliederliste</h2>
+      <h2>Mitgliederliste <span class="muted small"><%= stats.total - stats.associated %> ordentliche · <%= stats.associated %> assoziierte</span></h2>
       <input type="search" id="guest-search" placeholder="Mitglied suchen …" aria-label="Mitglied suchen" autocomplete="off">
     </div>
     <% if (!period) { %>
@@ -84,10 +87,11 @@
                   <span class="member-contact muted small">
                     <% if (m.phone) { %>📞 <%= m.phone %><% } else { %><span class="badge badge-warn">Telefon fehlt</span><% } %>
                     <% if (m.email) { %> · <%= m.email %><% } %>
+                    <% if (m.member_type === 'assoziiert') { %><span class="badge badge-info">assoziiert</span><% } %>
                   </span>
                   <% if (!m.active) { %><span class="badge">ausgetreten</span><% } %>
           <% }; %>
-          <li id="mitglied-<%= m.id %>" class="guest <%= m.paid_at ? 'is-present' : '' %> <%= m.active ? '' : 'dim' %>" data-name="<%= [m.first_name, m.last_name, m.email, m.phone, (m.phone || '').replace(/\s/g, '')].filter(Boolean).join(' ').toLowerCase() %>">
+          <li id="mitglied-<%= m.id %>" class="guest <%= m.paid_at ? 'is-present' : '' %> <%= m.active ? '' : 'dim' %>" data-name="<%= [m.first_name, m.last_name, m.email, MEMBER_TYPES[m.member_type], m.phone, (m.phone || '').replace(/\s/g, '')].filter(Boolean).join(' ').toLowerCase() %>">
             <% if (period && canManageMembers && m.active) { %>
               <form method="post" action="/mitglieder/<%= m.id %>/zahlung" class="checkin-form toggle-form" data-on-class="is-present" data-meta=".guest-meta">
                 <input type="hidden" name="_csrf" value="<%= csrf %>">
@@ -128,6 +132,12 @@
           <label>Telefon<input type="tel" name="phone" required maxlength="40" placeholder="+41 79 123 45 67" autocomplete="off"></label>
           <label>E-Mail <span class="muted small">(optional)</span><input type="email" name="email" maxlength="200" autocomplete="off"></label>
         </div>
+        <fieldset class="segmented">
+          <legend>Mitgliedstyp</legend>
+          <% Object.entries(MEMBER_TYPES).forEach(function ([key, label]) { %>
+            <label><input type="radio" name="member_type" value="<%= key %>" required <%= 'ordentlich' === key ? 'checked' : '' %>> <%= label %></label>
+          <% }) %>
+        </fieldset>
         <button class="btn btn-primary" type="submit">Hinzufügen</button>
       </form>
       <details class="top-gap">
@@ -135,7 +145,7 @@
         <form method="post" action="/mitglieder/import" class="stack top-gap">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <% if (period) { %><input type="hidden" name="periode" value="<%= period.id %>"><% } %>
-          <label>Eine Person pro Zeile: <span class="muted small">«Vorname; Nachname; Telefon; E-Mail» – aus Excel kopierte Spalten gehen auch</span>
+          <label>Eine Person pro Zeile: <span class="muted small">«Vorname; Nachname; Telefon; E-Mail», bei assoziierten Mitgliedern zusätzlich «; assoziiert» – aus Excel kopierte Spalten gehen auch</span>
             <textarea name="members" rows="6" placeholder="Anna; Muster; +41 79 123 45 67; anna@example.ch&#10;Beat; Beispiel; 044 123 45 67" required></textarea>
           </label>
           <button class="btn btn-outline" type="submit">Alle hinzufügen</button>
