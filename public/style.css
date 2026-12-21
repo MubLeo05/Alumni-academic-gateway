@@ -256,6 +256,23 @@ dl.details dd { margin: 0; }
 .bar-num { text-align: right; font-weight: 600; }
 meter { width: 100%; height: 12px; }
 meter.bar { height: 16px; }
+/* Anwesenheit in der Eventliste: Balken mit fester Breite, damit die Zahl daneben Platz hat */
+.table td.attendance meter { width: 90px; vertical-align: middle; margin-right: 6px; }
+/* Eventliste: Ort steht am Handy unter dem Namen statt in einer eigenen Spalte – so passt die Tabelle ohne seitliches Schieben */
+.event-list .place-under, .event-list .att-short { display: none; }
+@media (max-width: 640px) {
+  .event-list .col-place { display: none; }
+  .event-list .place-under { display: block; margin-top: 2px; }
+  .event-list th, .event-list td { padding: 10px 10px; }
+  .event-list td.attendance meter { display: none; }
+  .event-list { table-layout: fixed; }
+  .event-list th { letter-spacing: .04em; font-size: .66rem; }
+  .event-list th:first-child { width: 96px; }
+  .event-list .col-att { width: 78px; }
+  .event-list .att-long { display: none; }
+  .event-list .att-short { display: inline; }
+  .event-list td { overflow-wrap: anywhere; }
+}
 details summary { cursor: pointer; color: var(--accent-dark); margin: 10px 0 6px; }
 
 /* ---------- Gästeliste / Check-in / Mitglieder ---------- */

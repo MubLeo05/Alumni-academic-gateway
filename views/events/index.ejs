@@ -9,15 +9,15 @@
 
 <% function eventTable(list) { %>
   <div class="table-wrap card">
-  <table class="table">
-    <thead><tr><th>Datum</th><th>Event</th><th>Ort</th><th>Anwesenheit</th></tr></thead>
+  <table class="table event-list">
+    <thead><tr><th>Datum</th><th>Event</th><th class="col-place">Ort</th><th class="col-att"><span class="att-long">Anwesenheit</span><span class="att-short">Anwesend</span></th></tr></thead>
     <tbody>
     <% list.forEach(function (e) { %>
       <tr>
         <td class="nowrap"><%= fmtDate(e.date) %></td>
-        <td><a href="/events/<%= e.id %>"><strong><%= e.name %></strong></a></td>
-        <td><%= e.location || '–' %></td>
-        <td class="nowrap">
+        <td><a href="/events/<%= e.id %>"><strong><%= e.name %></strong></a><% if (e.location) { %><div class="muted small place-under"><%= e.location %></div><% } %></td>
+        <td class="col-place"><%= e.location || '–' %></td>
+        <td class="nowrap attendance">
           <meter min="0" max="<%= Math.max(e.guest_count, 1) %>" value="<%= e.present_count %>"></meter>
           <%= e.present_count %> / <%= e.guest_count %>
         </td>

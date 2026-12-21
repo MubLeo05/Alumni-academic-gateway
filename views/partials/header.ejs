@@ -74,7 +74,7 @@
       <a href="/wahlen" class="<%= originalUrl.startsWith('/wahlen') ? 'active' : '' %>">Wahlen<% if (openVotes) { %> <span class="nav-count"><%= openVotes %></span><% } %></a>
       <a href="/finanzen" class="<%= originalUrl.startsWith('/finanzen') ? 'active' : '' %>">Finanzen</a>
       <a href="/events" class="<%= originalUrl.startsWith('/events') ? 'active' : '' %>">Events</a>
-      <a href="/mitglieder" class="<%= originalUrl.startsWith('/mitglieder') ? 'active' : '' %>">Mitglieder</a>
+      <a href="/mitglieder" class="<%= /^\/mitglieder(\/|\?|$)/.test(originalUrl) ? 'active' : '' %>">Mitglieder</a>
       <a href="/nachrichten" class="<%= originalUrl.startsWith('/nachrichten') ? 'active' : '' %>">Nachrichten<% if (openMessages) { %> <span class="nav-count"><%= openMessages %></span><% } %></a>
       <a href="/passwoerter" class="<%= originalUrl.startsWith('/passwoerter') ? 'active' : '' %>">Passwörter</a>
       <% if (isAdmin) { %>
