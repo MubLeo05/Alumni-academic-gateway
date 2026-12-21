@@ -108,16 +108,18 @@ code { background: var(--soft); color: var(--ink); padding: 2px 7px; border-radi
 
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 22px; align-items: start; }
 .grid-2.wide-left { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin-bottom: 22px; }
-.stats .card { margin: 0; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; margin-bottom: 22px; }
+.stats .card { margin: 0; padding: 20px; }
 .stat { display: flex; flex-direction: column; gap: 4px; color: inherit; }
 a.stat:hover { text-decoration: none; border-color: var(--accent); color: inherit; }
 .stat-label { color: var(--eyebrow); font-size: .74rem; text-transform: uppercase; letter-spacing: .14em; font-weight: 500; }
 .stat-value { font-family: var(--sans); font-size: 1.7rem; font-weight: 600; color: var(--ink); line-height: 1.25; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.stats .stat-value { font-size: 1.5rem; white-space: nowrap; }
 .stat-value.pos { color: var(--green); }
 .stat-value.neg { color: var(--red); }
 .stat-sub { color: var(--muted); font-size: .86rem; }
-.stat .badge { align-self: flex-start; }
+.stat .badge { align-self: flex-start; max-width: 100%; white-space: normal; border-radius: 12px; }
+.stat-note { margin-top: 6px; padding: 8px 12px; border-radius: 10px; background: var(--amber-bg); color: var(--amber); font-size: .82rem; line-height: 1.4; }
 
 .list { list-style: none; padding: 0; margin: 0; }
 .list li { padding: 11px 0; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
@@ -218,6 +220,8 @@ a.btn-icon:hover, .copy-btn:hover { background: var(--soft); color: var(--ink); 
 .table tbody tr:hover { background: #f7f9fc; }
 .table tr:last-child td { border-bottom: 0; }
 .table .num { text-align: right; font-variant-numeric: tabular-nums; }
+/* Breite Tabellen lassen sich auf dem Handy seitlich schieben, statt die ganze Seite zu verbreitern */
+.card:has(> .table) { overflow-x: auto; }
 .table.compact th, .table.compact td { padding: 8px 10px; }
 .card > .table.compact { margin: 0 -10px; width: calc(100% + 20px); }
 
@@ -364,7 +368,7 @@ label.review-main strong { font-size: 1rem; font-weight: 500; }
   .review-sum { margin-left: 0; }
 }
 
-/* ---------- Anmeldungen (Vorstandsbereich) ---------- */
+/* ---------- Anmeldungen (Mitgliederbereich) ---------- */
 .application { justify-content: space-between; }
 .application-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 fieldset.pub-settings { padding: 16px 18px; margin: 0; box-shadow: none; display: grid; gap: 12px; }

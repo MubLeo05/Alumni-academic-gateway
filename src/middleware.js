@@ -71,7 +71,7 @@ function readOnlyWhileImpersonating(req, res, next) {
     });
   }
   const back = req.get('Referer');
-  let target = '/vorstand';
+  let target = '/mitgliederbereich';
   try { const u = new URL(back); if (u.host === req.get('host')) target = u.pathname + u.search; } catch { /* ignorieren */ }
   return req.get('Accept') === 'application/json' ? res.status(403).json({ error: 'Ansichtsmodus' }) : res.redirect(target);
 }
@@ -88,7 +88,7 @@ function memberAccessGuard(req, res, next) {
   if (!req.user || req.user.account_type !== 'mitglied') return next();
   const p = req.path;
   if (/^\/anlaesse\/\d+(\/anmelden)?$/.test(p) || /^\/fotos\/[\w.-]+$/.test(p)) return next();
-  if (PUBLIC_PATHS.includes(p) || p === '/vorstand' || p === '/login' || p === '/logout'
+  if (PUBLIC_PATHS.includes(p) || p === '/mitgliederbereich' || p === '/vorstand' || p === '/login' || p === '/logout'
     || p.startsWith('/konto') || p.startsWith('/ansicht')) return next();
   if (p === '/finanzen/neu') return next();
   let m = /^\/finanzen\/(\d+)(?:\/(?:bearbeiten|loeschen))?$/.exec(p);

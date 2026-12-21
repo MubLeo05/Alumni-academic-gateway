@@ -33,7 +33,7 @@ function recordFailure(key) {
 const DUMMY_HASH = bcrypt.hashSync('dummy-password-for-timing', 12);
 
 router.get('/login', (req, res) => {
-  if (req.user) return res.redirect('/vorstand');
+  if (req.user) return res.redirect('/mitgliederbereich');
   res.render('login', { title: 'Login', username: '' });
 });
 
@@ -61,7 +61,7 @@ router.post('/login', (req, res, next) => {
     if (err) return next(err);
     req.session.userId = user.id;
     db.prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ?").run(user.id);
-    res.redirect(user.must_change_password ? '/konto' : '/vorstand');
+    res.redirect(user.must_change_password ? '/konto' : '/mitgliederbereich');
   });
 });
 
@@ -75,18 +75,18 @@ router.post('/logout', (req, res) => {
 // ---------- «Ansicht als …» (nur Admin) ----------
 router.post('/ansicht', (req, res) => {
   const admin = req.impersonator || req.user;
-  if (!admin || admin.role !== 'admin') return res.redirect('/vorstand');
+  if (!admin || admin.role !== 'admin') return res.redirect('/mitgliederbereich');
   const targetId = Number(req.body.user_id);
   if (!targetId || targetId === admin.id) {
     // Zurück zum eigenen Konto
     req.session.userId = admin.id;
     delete req.session.impersonatorId;
-    return res.redirect('/vorstand');
+    return res.redirect('/mitgliederbereich');
   }
   const target = db.prepare('SELECT id, display_name, active FROM users WHERE id = ?').get(targetId);
   if (!target || !target.active) {
     flash(req, 'error', 'Dieses Konto gibt es nicht oder es ist deaktiviert.');
-    return res.redirect('/vorstand');
+    return res.redirect('/mitgliederbereich');
   }
   req.session.impersonatorId = admin.id;
   req.session.userId = target.id;
@@ -96,7 +96,7 @@ router.post('/ansicht', (req, res) => {
   flash(req, 'info', testPhase
     ? `Testphase: Du arbeitest jetzt als ${target.display_name}. Alles, was du änderst, wird in ihrem/seinem Namen gespeichert.`
     : `Du siehst die Seite jetzt so wie ${target.display_name}. Ändern kannst du in diesem Modus nichts.`);
-  res.redirect('/vorstand');
+  res.redirect('/mitgliederbereich');
 });
 
 router.post('/ansicht/beenden', (req, res) => {
@@ -104,7 +104,7 @@ router.post('/ansicht/beenden', (req, res) => {
     req.session.userId = req.impersonator.id;
     delete req.session.impersonatorId;
   }
-  res.redirect('/vorstand');
+  res.redirect('/mitgliederbereich');
 });
 
 // ---------- Eigenes Konto ----------
@@ -161,7 +161,7 @@ router.post('/konto/passwort', requireUser, (req, res) => {
     } catch { /* ignorieren */ }
   }
   flash(req, 'success', 'Passwort geändert.');
-  res.redirect('/vorstand');
+  res.redirect('/mitgliederbereich');
 });
 
 module.exports = router;

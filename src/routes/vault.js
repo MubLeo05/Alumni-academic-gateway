@@ -48,7 +48,7 @@ router.post('/entsperren', (req, res) => {
 
 router.post('/sperren', (req, res) => {
   delete req.session.vaultUntil;
-  res.redirect('/vorstand');
+  res.redirect('/mitgliederbereich');
 });
 
 router.use(requireUnlock);

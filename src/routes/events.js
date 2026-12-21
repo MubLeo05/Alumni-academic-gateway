@@ -261,11 +261,11 @@ router.post('/:id/abrechnung/:uid/bestaetigen', (req, res) => {
   if (s.user_id !== req.user.id) return forbidden(res); // nur die Person selbst
   if (!s.paid_out_at) {
     flash(req, 'error', 'Der Betrag wurde noch nicht als überwiesen markiert.');
-    return res.redirect(req.body.back === 'start' ? '/vorstand' : `/events/${e.id}#abrechnung`);
+    return res.redirect(req.body.back === 'start' ? '/mitgliederbereich' : `/events/${e.id}#abrechnung`);
   }
   db.prepare("UPDATE event_settlements SET confirmed_at = datetime('now') WHERE event_id = ? AND user_id = ?").run(e.id, s.user_id);
   flash(req, 'success', 'Danke! Du hast den Erhalt bestätigt.');
-  res.redirect(req.body.back === 'start' ? '/vorstand' : `/events/${e.id}#abrechnung`);
+  res.redirect(req.body.back === 'start' ? '/mitgliederbereich' : `/events/${e.id}#abrechnung`);
 });
 
 // ---------- Dateiablage ----------

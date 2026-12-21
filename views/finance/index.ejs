@@ -13,7 +13,7 @@
 
 <div class="stats">
   <div class="stat card">
-    <span class="stat-label">Kontostand aktuell</span>
+    <span class="stat-label">Kontostand</span>
     <span class="stat-value <%= summary.balance < 0 ? 'neg' : '' %>"><%= fmtCHF(summary.balance) %></span>
     <span class="stat-sub">Anfangsbestand <%= fmtCHF(summary.opening) %></span>
   </div>
@@ -30,11 +30,12 @@
   <div class="stat card">
     <span class="stat-label">In Prüfung</span>
     <span class="stat-value"><%= summary.pendingCount %></span>
-    <span class="stat-sub"><%= fmtCHF(summary.pending) %> · Rückerstattung offen: <%= fmtCHF(summary.toReimburse) %></span>
-    <% if (summary.feesPendingCount) { %><span class="badge badge-warn"><%= fmtCHF(summary.feesPending) %> Teilnahmebeiträge warten auf Präsidium</span><% } %>
+    <span class="stat-sub"><%= summary.pendingCount === 1 ? 'Quittung' : 'Quittungen' %> <span class="nowrap">· <%= fmtCHF(summary.pending) %></span></span>
+    <% if (summary.toReimburse) { %><span class="stat-sub">Verein zahlt noch zurück: <%= fmtCHF(summary.toReimburse) %></span><% } %>
+    <% if (summary.feesPendingCount) { %><span class="stat-note">Dazu <strong><%= fmtCHF(summary.feesPending) %></strong> Teilnahmebeiträge, die das Präsidium noch genehmigen muss</span><% } %>
   </div>
   <div class="stat card">
-    <span class="stat-label">Von der Schule getragen</span>
+    <span class="stat-label">Zahlt die Schule</span>
     <span class="stat-value"><%= fmtCHF(summary.schoolPaid) %></span>
     <span class="stat-sub"><%= summary.schoolOpenCount ? summary.schoolOpenCount + ' noch nicht bezahlt (' + fmtCHF(summary.schoolOpen) + ')' : 'alle bezahlt' %> · nicht im Kontostand</span>
   </div>

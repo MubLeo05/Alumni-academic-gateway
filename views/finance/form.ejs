@@ -1,5 +1,5 @@
 <%- include('../partials/header') %>
-<p class="crumbs"><a href="<%= isMemberOnly ? '/vorstand' : '/finanzen' %>">← <%= isMemberOnly ? 'Übersicht' : 'Finanzen' %></a></p>
+<p class="crumbs"><a href="<%= isMemberOnly ? '/mitgliederbereich' : '/finanzen' %>">← <%= isMemberOnly ? 'Übersicht' : 'Finanzen' %></a></p>
 <h1><%= title %></h1>
 <form method="post" action="<%= isNew ? '/finanzen/neu' : '/finanzen/' + t.id + '/bearbeiten' %>" enctype="multipart/form-data" class="card stack narrow">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
@@ -95,7 +95,7 @@
   <% } %>
   <div class="actions">
     <button class="btn btn-primary" type="submit"><%= isNew ? (isFinance ? 'Buchung speichern' : 'Quittung einreichen') : 'Speichern' %></button>
-    <a class="btn btn-ghost" href="<%= isNew ? (isMemberOnly ? '/vorstand' : '/finanzen') : '/finanzen/' + t.id %>">Abbrechen</a>
+    <a class="btn btn-ghost" href="<%= isNew ? (isMemberOnly ? '/mitgliederbereich' : '/finanzen') : '/finanzen/' + t.id %>">Abbrechen</a>
   </div>
 </form>
 <%- include('../partials/footer') %>

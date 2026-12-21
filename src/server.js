@@ -94,9 +94,10 @@ app.use(memberAccessGuard);
 // ---------- Routen ----------
 // Öffentliche Vereinswebsite (ohne Login)
 app.use('/', require('./routes/public'));
-// Vorstandsbereich (mit Login)
+// Mitgliederbereich (mit Login); die alte Adresse /vorstand funktioniert weiterhin
+app.get('/vorstand', (req, res) => res.redirect('/mitgliederbereich'));
 app.use('/', require('./routes/auth'));
-app.use('/vorstand', requireLogin, require('./routes/dashboard'));
+app.use('/mitgliederbereich', requireLogin, require('./routes/dashboard'));
 app.use('/abstimmungen', requireLogin, require('./routes/polls'));
 app.use('/finanzen/budgets', requireLogin, require('./routes/budgets'));
 app.use('/finanzen', requireLogin, require('./routes/finance'));
