@@ -1,0 +1,75 @@
+<%- include('../partials/header') %>
+<p class="crumbs"><a href="/finanzen">← Finanzen</a></p>
+<div class="page-head">
+  <div>
+    <h1>Quittungen prüfen</h1>
+    <p class="muted">Beleg anschauen, auswählen, unten gemeinsam genehmigen. Zum Ablehnen oder Bearbeiten auf «Details» tippen.</p>
+  </div>
+</div>
+
+<% if (blockedOwn.length) { %>
+  <div class="flash flash-info"><%= blockedOwn.length === 1 ? 'Eine offene Quittung hast du selbst erfasst oder ausgelegt' : blockedOwn.length + ' offene Quittungen hast du selbst erfasst oder ausgelegt' %> – die muss jemand anderes prüfen.</div>
+<% } %>
+
+<% if (!count) { %>
+  <div class="card empty"><p>Alles erledigt – es warten keine Quittungen auf dich.</p></div>
+<% } else { %>
+<form method="post" action="/finanzen/pruefen" id="review-form">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <% groups.forEach(function (g, gi) { %>
+    <section class="card review-group">
+      <div class="card-head">
+        <h2><%= g.name %> <span class="muted small"><%= g.items.length %> · <%= fmtCHF(g.items.reduce(function (s, t) { return s + t.amount_cents; }, 0)) %></span></h2>
+        <button type="button" class="btn btn-small btn-outline review-all" hidden>Alle auswählen</button>
+      </div>
+      <% if (g.closed) { %><p class="muted small">Dieses Event ist abgeschlossen: Private Auslagen kann hier nur noch die Schule zurückzahlen.</p><% } %>
+      <ul class="review-list">
+        <% g.items.forEach(function (t) { var isImg = /\.(jpe?g|png|webp)$/i.test(t.receipt_file || ''); %>
+          <li class="review-item">
+            <input type="checkbox" name="ids" value="<%= t.id %>" id="r<%= t.id %>" data-cents="<%= t.amount_cents %>" data-private="<%= t.paid_by === 'privat' ? '1' : '0' %>">
+            <% if (t.receipt_file) { %>
+              <a class="review-thumb" href="/dateien/<%= t.receipt_file %>" target="_blank" rel="noopener" title="Beleg gross ansehen">
+                <% if (isImg) { %><img src="/dateien/<%= t.receipt_file %>" alt="Beleg <%= t.description %>" loading="lazy"><% } else { %><span><%= t.receipt_file.split('.').pop().toUpperCase() %></span><% } %>
+              </a>
+            <% } else { %>
+              <span class="review-thumb review-nothumb">kein Beleg</span>
+            <% } %>
+            <label class="review-main" for="r<%= t.id %>">
+              <strong><%= t.description %></strong>
+              <span class="muted small"><%= t.submitter || '–' %> · <%= fmtDate(t.date) %></span>
+              <span class="small">
+                <%= t.paid_by === 'privat' ? 'privat ausgelegt' : t.paid_by === 'schule' ? 'Rechnung, Schule zahlt direkt' : 'Vereinskonto' %>
+                <% if (t.own) { %><span class="badge badge-warn">deine eigene</span><% } %>
+              </span>
+            </label>
+            <div class="review-side">
+              <strong class="nowrap"><%= fmtCHF(t.amount_cents) %></strong>
+              <% if (t.paid_by === 'privat') { %>
+                <select name="refund_<%= t.id %>" aria-label="Wer zahlt «<%= t.description %>» zurück?">
+                  <option value="">zurück: wie unten</option>
+                  <% if (!g.closed) { %><option value="verein">zurück: Verein</option><% } %>
+                  <option value="schule">zurück: Schule</option>
+                </select>
+              <% } %>
+              <a class="small" href="/finanzen/<%= t.id %>?von=liste">Details</a>
+            </div>
+          </li>
+        <% }) %>
+      </ul>
+    </section>
+  <% }) %>
+
+  <div class="review-bar">
+    <% if (hasPrivate) { %>
+      <fieldset class="segmented">
+        <legend>Private Auslagen zahlt zurück:</legend>
+        <label><input type="radio" name="refund_all" value="verein"> der Verein</label>
+        <label><input type="radio" name="refund_all" value="schule"> die Schule</label>
+      </fieldset>
+    <% } %>
+    <span class="review-sum" id="review-sum" aria-live="polite"></span>
+    <button class="btn btn-primary" type="submit" id="review-submit">Ausgewählte genehmigen</button>
+  </div>
+</form>
+<% } %>
+<%- include('../partials/footer') %>

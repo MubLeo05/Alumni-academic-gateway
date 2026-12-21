@@ -1,7 +1,7 @@
 'use strict';
 const express = require('express');
 const path = require('node:path');
-const { db, getSetting, UPLOAD_DIR } = require('../db');
+const { db, tx, getSetting, UPLOAD_DIR } = require('../db');
 const { withUpload, forbidden } = require('../middleware');
 const { financeSummary } = require('../finance-summary');
 const {
@@ -33,6 +33,7 @@ function directPayoutBlocker(t) {
 const { budgetStats } = require('../budgets');
 const { sourceInfo } = require('../fees');
 const { pendingSettlements } = require('../settlement');
+const { openReceipts, countToReview } = require('../receipts');
 const {
   flash, str, parseAmount, isIsoDate, today, removeFile, toCsv, centsToInput, fmtDate, fmtCHF, STATUS_LABELS, PAID_BY,
   paidByLabel, settledLabel,
@@ -59,8 +60,9 @@ function formData() {
   };
 }
 
-function loadTx(req, res) {
-  const t = db
+/** Eine Buchung mit allen Namen, die für Regeln und Anzeige nötig sind (oder undefined). */
+function getTx(id) {
+  return db
     .prepare(
       `SELECT t.*, s.display_name AS submitter, r.display_name AS reviewer, r.role AS reviewer_role, r.position AS reviewer_position,
               e.name AS event_name, e.closed_at AS event_closed_at, b.title AS budget_title
@@ -71,7 +73,11 @@ function loadTx(req, res) {
        LEFT JOIN budgets b ON b.id = t.budget_id
        WHERE t.id = ?`
     )
-    .get(Number(req.params.id));
+    .get(id);
+}
+
+function loadTx(req, res) {
+  const t = getTx(Number(req.params.id));
   if (!t) res.status(404).render('error', { title: 'Nicht gefunden', message: 'Buchung nicht gefunden.' });
   return t;
 }
@@ -108,7 +114,89 @@ router.get('/', (req, res) => {
   res.render('finance/index', {
     title: 'Finanzen', summary: financeSummary(), transactions, years, filters, byCategory, budgets: budgetStats(),
     settlementsPending: pendingSettlements(),
+    toReview: countToReview(req.user),
   });
+});
+
+/**
+ * Prüft eine Quittung (genehmigen, ablehnen, zurücksetzen). Einzige Stelle mit den Regeln –
+ * Einzel- und Sammel-Prüfung benutzen beide diese Funktion. Liefert { error } oder { refundBy }.
+ */
+function reviewReceipt(user, t, { status, comment, refundBy: wanted }) {
+  if (t.source) return { error: 'Diese Buchung wird automatisch berechnet.' };
+  if (!canApproveReceipt(user, t)) return { error: 'Das ist deine eigene Quittung – sie muss jemand anderes aus Präsidium oder Quästor prüfen.' };
+  if (!STATUS_LABELS[status]) return { error: 'Ungültige Aktion.' };
+  if (status === 'abgelehnt' && !comment) return { error: 'Bitte gib beim Ablehnen einen Grund an.' };
+  // Private Auslage: Wer genehmigt, legt fest, wer das Geld zurückzahlt – der Verein oder die Schule.
+  let refundBy = t.refund_by;
+  if (t.kind === 'ausgabe' && t.paid_by === 'privat') {
+    if (status === 'genehmigt') {
+      refundBy = ['verein', 'schule'].includes(wanted) ? wanted : null;
+      if (!refundBy) return { error: 'Bitte wähle beim Genehmigen, wer das Geld zurückzahlt: der Verein oder die Schule.' };
+      // Der Verein zahlt über die Event-Abrechnung zurück – die ist bei einem abgeschlossenen Event schon gemacht
+      if (refundBy === 'verein' && t.event_closed_at) {
+        return { error: `Das Event «${t.event_name}» ist bereits abgeschlossen. Damit der Verein zurückzahlen kann, muss die Präsidentin oder der Admin es zuerst wieder öffnen – oder wähle «die Schule».` };
+      }
+    } else if (status === 'offen' && !t.reimbursed_at) {
+      refundBy = null; // bei der nächsten Genehmigung neu festlegen
+    }
+  }
+  const open = status === 'offen';
+  db.prepare(
+    `UPDATE transactions SET status = ?, review_comment = ?, refund_by = ?, reviewed_by = ?,
+       reviewed_at = ${open ? 'NULL' : "datetime('now')"} WHERE id = ?`
+  ).run(status, comment || null, refundBy, open ? null : user.id, t.id);
+  return { refundBy };
+}
+
+// ---------- Mehrere Quittungen auf einmal prüfen ----------
+router.get('/pruefen', (req, res) => {
+  if (!canReviewReceipts(req.user)) return forbidden(res);
+  const open = openReceipts();
+  const mine = (t) => t.submitted_by === req.user.id || t.created_by === req.user.id;
+  const receipts = open.filter((t) => canApproveReceipt(req.user, t)).map((t) => ({ ...t, own: t.submitted_by === req.user.id }));
+  // Nach Event gruppieren; Quittungen ohne Event am Schluss
+  const groups = [];
+  for (const t of receipts) {
+    let g = groups.find((x) => x.id === t.event_id);
+    if (!g) groups.push((g = { id: t.event_id, name: t.event_name || 'Ohne Event', closed: !!t.event_closed_at, items: [] }));
+    g.items.push(t);
+  }
+  groups.sort((a, b) => (a.id === null) - (b.id === null));
+  res.render('finance/review', {
+    title: 'Quittungen prüfen', groups, count: receipts.length,
+    hasPrivate: receipts.some((t) => t.paid_by === 'privat'),
+    blockedOwn: open.filter((t) => mine(t) && !canApproveReceipt(req.user, t)),
+  });
+});
+
+router.post('/pruefen', (req, res) => {
+  if (!canReviewReceipts(req.user)) return forbidden(res);
+  const ids = [...new Set([].concat(req.body.ids || []).map(Number).filter(Number.isInteger))].slice(0, 300);
+  if (!ids.length) {
+    flash(req, 'error', 'Bitte wähle mindestens eine Quittung aus.');
+    return res.redirect('/finanzen/pruefen');
+  }
+  let done = 0;
+  let sum = 0;
+  const problems = [];
+  tx(() => {
+    for (const id of ids) {
+      const t = getTx(id);
+      if (!t || t.kind !== 'ausgabe') { problems.push('Eine Quittung gibt es nicht mehr.'); continue; }
+      if (t.status !== 'offen') { problems.push(`«${t.description}»: wurde inzwischen schon geprüft.`); continue; }
+      const own = req.body[`refund_${id}`];
+      const refundBy = ['verein', 'schule'].includes(own) ? own : req.body.refund_all;
+      const r = reviewReceipt(req.user, t, { status: 'genehmigt', comment: '', refundBy });
+      if (r.error) problems.push(`«${t.description}» (${t.submitter || '–'}): ${r.error}`);
+      else { done++; sum += t.amount_cents; }
+    }
+  });
+  if (done) flash(req, 'success', `${done} ${done === 1 ? 'Quittung' : 'Quittungen'} genehmigt (${fmtCHF(sum)}).`);
+  // Gleiche Hinweise nicht zehnmal zeigen
+  problems.slice(0, 5).forEach((p) => flash(req, 'error', p));
+  if (problems.length > 5) flash(req, 'error', `… und ${problems.length - 5} weitere nicht genehmigt.`);
+  res.redirect('/finanzen/pruefen');
 });
 
 router.get('/export.csv', (req, res) => {
@@ -281,6 +369,7 @@ router.get('/:id', (req, res) => {
     canReview: !t.source && canApproveReceipt(req.user, t),
     canApproveFees: isEventFees(t) && canApproveEventFees(req.user),
     payoutBlocker: directPayoutBlocker(t),
+    fromList: req.query.von === 'liste',
     isOwnReceipt: !isAdmin(req.user) && canReviewReceipts(req.user) && !canApproveReceipt(req.user, t),
   });
 });
@@ -343,52 +432,18 @@ router.post('/:id/pruefen', (req, res) => {
     return res.redirect(back);
   }
   if (t.source) return forbidden(res);
-  if (!canApproveReceipt(req.user, t)) {
-    if (canReviewReceipts(req.user)) {
-      flash(req, 'error', 'Das ist deine eigene Quittung – sie muss jemand anderes aus Präsidium oder Quästor prüfen.');
-      return res.redirect(`/finanzen/${t.id}`);
-    }
-    return forbidden(res);
-  }
+  if (!canReviewReceipts(req.user) && !canApproveReceipt(req.user, t)) return forbidden(res);
+  const target = req.body.back === 'liste' ? '/finanzen/pruefen' : `/finanzen/${t.id}`;
   const status = { genehmigen: 'genehmigt', ablehnen: 'abgelehnt', zuruecksetzen: 'offen' }[req.body.action];
-  if (!status) {
-    flash(req, 'error', 'Ungültige Aktion.');
-    return res.redirect(`/finanzen/${t.id}`);
+  const result = reviewReceipt(req.user, t, { status, comment: str(req.body.comment, 1000), refundBy: req.body.refund_by });
+  if (result.error) {
+    flash(req, 'error', result.error);
+    return res.redirect(req.body.back === 'liste' ? `/finanzen/${t.id}?von=liste` : `/finanzen/${t.id}`);
   }
-  const comment = str(req.body.comment, 1000);
-  if (status === 'abgelehnt' && !comment) {
-    flash(req, 'error', 'Bitte gib beim Ablehnen einen Grund an.');
-    return res.redirect(`/finanzen/${t.id}`);
-  }
-  // Private Auslage: Wer genehmigt, legt fest, wer das Geld zurückzahlt – der Verein oder die Schule.
-  let refundBy = t.refund_by;
-  if (t.kind === 'ausgabe' && t.paid_by === 'privat') {
-    if (status === 'genehmigt') {
-      refundBy = ['verein', 'schule'].includes(req.body.refund_by) ? req.body.refund_by : null;
-      if (!refundBy) {
-        flash(req, 'error', 'Bitte wähle beim Genehmigen, wer das Geld zurückzahlt: der Verein oder die Schule.');
-        return res.redirect(`/finanzen/${t.id}`);
-      }
-      // Der Verein zahlt über die Event-Abrechnung zurück – die ist bei einem abgeschlossenen Event schon gemacht
-      if (refundBy === 'verein' && t.event_closed_at) {
-        flash(req, 'error', `Das Event «${t.event_name}» ist bereits abgeschlossen. Damit der Verein zurückzahlen kann, muss die Präsidentin oder der Admin es zuerst wieder öffnen – oder wähle «die Schule».`);
-        return res.redirect(`/finanzen/${t.id}`);
-      }
-    } else if (status === 'offen' && !t.reimbursed_at) {
-      refundBy = null; // bei der nächsten Genehmigung neu festlegen
-    }
-  }
-  db.prepare(
-    `UPDATE transactions SET status = ?, review_comment = ?, refund_by = ?,
-       reviewed_by = ${status === 'offen' ? 'NULL' : '?'}, reviewed_at = ${status === 'offen' ? 'NULL' : "datetime('now')"}
-     WHERE id = ?`
-  ).run(...(status === 'offen'
-    ? [status, comment || null, refundBy, t.id]
-    : [status, comment || null, refundBy, req.user.id, t.id]));
-  flash(req, 'success', status === 'genehmigt' && refundBy
-    ? `Genehmigt. Zurückzahlen wird ${refundBy === 'schule' ? 'die Schule' : 'der Verein'}.`
+  flash(req, 'success', status === 'genehmigt' && result.refundBy
+    ? `Genehmigt. Zurückzahlen wird ${result.refundBy === 'schule' ? 'die Schule' : 'der Verein'}.`
     : `Buchung ist jetzt «${STATUS_LABELS[status]}».`);
-  res.redirect(`/finanzen/${t.id}`);
+  res.redirect(target);
 });
 
 router.post('/:id/erstattet', (req, res) => {

@@ -112,6 +112,49 @@ document.addEventListener('DOMContentLoaded', () => {
     updateRefund();
   }
 
+  // Quittungen prüfen: alle auswählen, Summe anzeigen, vor dem Genehmigen nachfragen
+  const review = document.getElementById('review-form');
+  if (review) {
+    const boxes = [...review.querySelectorAll('input[name="ids"]')];
+    const sum = document.getElementById('review-sum');
+    const submit = document.getElementById('review-submit');
+    const chf = (c) => 'CHF ' + (c / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, '’');
+    const selected = () => boxes.filter((b) => b.checked);
+    const total = () => selected().reduce((s, b) => s + Number(b.dataset.cents), 0);
+    const refresh = () => {
+      const n = selected().length;
+      sum.textContent = n ? `${n} ausgewählt · ${chf(total())}` : 'Noch nichts ausgewählt';
+      submit.disabled = !n;
+      review.querySelectorAll('.review-group').forEach((g) => {
+        const own = [...g.querySelectorAll('input[name="ids"]')];
+        g.querySelector('.review-all').textContent = own.every((b) => b.checked) ? 'Auswahl aufheben' : 'Alle auswählen';
+      });
+    };
+    review.querySelectorAll('.review-group').forEach((g) => {
+      const btn = g.querySelector('.review-all');
+      btn.hidden = false;
+      btn.addEventListener('click', () => {
+        const own = [...g.querySelectorAll('input[name="ids"]')];
+        const on = !own.every((b) => b.checked);
+        own.forEach((b) => { b.checked = on; });
+        refresh();
+      });
+    });
+    boxes.forEach((b) => b.addEventListener('change', refresh));
+    review.addEventListener('submit', (ev) => {
+      const all = review.querySelector('input[name="refund_all"]:checked');
+      const missing = selected().some((b) => b.dataset.private === '1' && !all && !review.querySelector(`select[name="refund_${b.value}"]`).value);
+      if (missing) {
+        ev.preventDefault();
+        window.alert('Bitte wähle unten, wer die privaten Auslagen zurückzahlt: der Verein oder die Schule.');
+        return;
+      }
+      const n = selected().length;
+      if (!window.confirm(`${n === 1 ? 'Eine Quittung' : n + ' Quittungen'} über ${chf(total())} genehmigen?`)) ev.preventDefault();
+    });
+    refresh();
+  }
+
   // Benutzer-Formular: Ämter und Admin nur bei Vorstandskonten
   const accountRadios = document.querySelectorAll('input[name="account_type"]');
   if (accountRadios.length) {

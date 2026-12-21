@@ -5,6 +5,7 @@ const { financeSummary } = require('../finance-summary');
 const { today } = require('../helpers');
 const { POSITIONS, positionsOf, canApproveEventFees, canManageMembers } = require('../permissions');
 const S = require('../settlement');
+const { countToReview } = require('../receipts');
 
 const router = express.Router();
 
@@ -68,6 +69,7 @@ router.get('/', (req, res) => {
     activeUsers,
     board,
     mySettlements: S.settlementsForUser(req.user.id),
+    toReview: countToReview(req.user),
     newApplications: canManageMembers(req.user)
       ? db.prepare("SELECT COUNT(*) AS n FROM applications WHERE status = 'neu'").get().n : 0,
     // Teilnahmebeiträge, die auf Genehmigung durch das Präsidium warten

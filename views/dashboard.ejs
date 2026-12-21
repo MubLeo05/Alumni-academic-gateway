@@ -54,10 +54,16 @@
 </section>
 <% } %>
 
-<% if (todoSettlements.length || pendingFees.length || newApplications) { %>
+<% if (todoSettlements.length || pendingFees.length || newApplications || toReview) { %>
 <section class="card highlight-card">
   <p class="eyebrow">Für dich zu erledigen</p>
   <ul class="list">
+    <% if (toReview) { %>
+      <li>
+        <a href="/finanzen/pruefen"><%= toReview %> <%= toReview === 1 ? 'Quittung wartet' : 'Quittungen warten' %> auf deine Prüfung</a>
+        <a class="btn btn-small btn-primary" href="/finanzen/pruefen">Jetzt prüfen</a>
+      </li>
+    <% } %>
     <% if (newApplications) { %>
       <li>
         <a href="/mitglieder#anmeldungen"><%= newApplications %> neue Anmeldung<%= newApplications === 1 ? '' : 'en' %> über «Mitglied werden»</a>

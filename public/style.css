@@ -313,6 +313,41 @@ details summary { cursor: pointer; color: var(--accent-dark); margin: 10px 0 6px
 .vault-card dl.details { margin-bottom: 8px; align-items: center; }
 .secret { letter-spacing: .05em; }
 
+/* ---------- Quittungen prüfen (mehrere auf einmal) ---------- */
+.review-list { list-style: none; margin: 0; padding: 0; }
+.review-item {
+  display: grid; grid-template-columns: auto 72px minmax(0, 1fr) auto; gap: 14px; align-items: center;
+  padding: 12px 8px; border-bottom: 1px solid var(--border); border-radius: 12px;
+}
+.review-item:last-child { border-bottom: 0; }
+.review-item:has(input[name="ids"]:checked) { background: var(--soft); }
+.review-item > input[type="checkbox"] { width: 22px; height: 22px; cursor: pointer; }
+.review-thumb {
+  width: 72px; height: 72px; border-radius: 10px; border: 1px solid var(--border); background: #fff; overflow: hidden;
+  display: grid; place-items: center; font-size: .78rem; font-weight: 600; color: var(--accent-dark); text-align: center;
+}
+.review-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.review-nothumb { color: var(--amber); background: var(--amber-bg); border-color: transparent; }
+label.review-main { display: flex; flex-direction: column; gap: 2px; cursor: pointer; font-weight: 400; min-width: 0; overflow-wrap: anywhere; }
+label.review-main strong { font-size: 1rem; font-weight: 500; }
+.review-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.review-side select { width: auto; padding: 5px 10px; font-size: .82rem; }
+.review-bar {
+  position: sticky; bottom: 12px; z-index: 5; display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+  background: #fff; border: 1px solid var(--accent); border-radius: var(--radius); padding: 14px 20px; box-shadow: 0 8px 28px rgba(0, 15, 49, .18);
+}
+.review-bar legend { float: left; margin: 8px 10px 0 0; }
+.review-sum { margin-left: auto; font-weight: 500; color: var(--ink); }
+@media (max-width: 640px) {
+  .review-item { grid-template-columns: auto 56px minmax(0, 1fr); gap: 10px; }
+  .review-thumb { width: 56px; height: 56px; }
+  .review-side { grid-column: 1 / -1; flex-flow: row wrap; align-items: center; justify-content: space-between; min-width: 0; }
+  .review-side select { max-width: 100%; }
+  .review-bar { bottom: 0; gap: 10px; padding: 12px 14px; }
+  .review-bar legend { float: none; margin: 0 0 6px; }
+  .review-sum { margin-left: 0; }
+}
+
 /* ---------- Anmeldungen (Vorstandsbereich) ---------- */
 .application { justify-content: space-between; }
 .application-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
