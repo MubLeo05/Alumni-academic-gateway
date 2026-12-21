@@ -4,6 +4,7 @@ const path = require('node:path');
 const { db, tx, UPLOAD_DIR } = require('../db');
 const { forbidden, withUploads } = require('../middleware');
 const S = require('../settlement');
+const { eventRefunds } = require('../refunds');
 const {
   flash, str, isIsoDate, today, toCsv, fmtDate, fmtDateTime, fmtCHF, parseAmount, centsToInput, removeFile,
 } = require('../helpers');
@@ -114,7 +115,7 @@ router.get('/:id', (req, res) => {
     .get(e.id);
   const answers = Q.answersFor(e.id);
   res.render('events/show', {
-    answers, questions: Q.questionStats(e.id, answers),
+    answers, questions: Q.questionStats(e.id, answers), refunds: eventRefunds(e.id),
     isPast: e.date <= today(), recapPhotos: Photos.eventPhotos(e.id), teaser: Photos.teaserPhoto(e.id),
     title: e.name, e, guests, polls, money,
     budgets: budgetStats('WHERE b.event_id = ?', [e.id]),
@@ -211,6 +212,21 @@ function loadSettlement(req, res, e) {
   if (!s) res.status(404).render('error', { title: 'Nicht gefunden', message: 'Abrechnung nicht gefunden.' });
   return s;
 }
+
+// Abrechnung des Vereins: alle offenen Überweisungen auf einmal markieren
+router.post('/:id/abrechnung/alle-ueberwiesen', (req, res) => {
+  const e = loadEvent(req, res);
+  if (!e) return;
+  if (!S.canFinance(req.user)) return forbidden(res);
+  const open = S.settlementRows(e.id).filter((s) => !s.paid_out_at);
+  if (!S.approvalState(e).complete) flash(req, 'error', 'Die Abrechnung muss zuerst vom Präsidium und vom Quästor freigegeben werden.');
+  else if (!open.length) flash(req, 'error', 'Es ist schon alles überwiesen.');
+  else {
+    open.forEach((s) => S.markPaidOut(e.id, s.user_id, req.user.id));
+    flash(req, 'success', `${open.length} Überweisungen markiert. Die Personen können den Erhalt jetzt bestätigen.`);
+  }
+  res.redirect(`/events/${e.id}#abrechnung`);
+});
 
 router.post('/:id/abrechnung/:uid/ueberwiesen', (req, res) => {
   const e = loadEvent(req, res);

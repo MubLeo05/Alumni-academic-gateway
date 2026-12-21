@@ -1,0 +1,96 @@
+'use strict';
+// Rückerstattungen als erledigt markieren: einzeln (Buchungsseite) oder für ein ganzes Event auf einmal.
+const { db, tx } = require('./db');
+const { isAdmin, hasPosition } = require('./permissions');
+
+/**
+ * Darf eine genehmigte Ausgabe direkt als «überwiesen» (bzw. «von der Schule bezahlt») markiert werden?
+ * Liefert null wenn ja, sonst den Grund.
+ * Private Auslagen zu einem Event: Geld eines Events braucht Präsidium UND Quästor. Hat das Präsidium
+ * (Präsidentin, Vize oder Admin) die Quittung genehmigt, ist das erfüllt und der Quästor kann direkt überweisen.
+ * Sonst – oder wenn das Event schon abgeschlossen ist – läuft es über die Event-Abrechnung.
+ * Zahlt die SCHULE die private Auslage zurück, fliesst kein Vereinsgeld: der Quästor hält nur fest, dass es erledigt ist.
+ */
+function directPayoutBlocker(t) {
+  if (t.kind !== 'ausgabe' || t.status !== 'genehmigt') return 'Die Ausgabe ist noch nicht genehmigt.';
+  if (!['privat', 'schule'].includes(t.paid_by)) return 'Bei Zahlungen vom Vereinskonto gibt es nichts zu überweisen.';
+  if (t.paid_by === 'privat' && t.event_id && (t.refund_by || 'verein') === 'verein') {
+    if (t.event_closed_at) return 'Das Event ist abgeschlossen – die Rückerstattung läuft über die Event-Abrechnung.';
+    const reviewer = { role: t.reviewer_role, position: t.reviewer_position };
+    if (!(isAdmin(reviewer) || hasPosition(reviewer, 'praesidentin', 'vizepraesident'))) {
+      return 'Diese Quittung hat nicht das Präsidium genehmigt. Die Rückerstattung läuft deshalb über die Event-Abrechnung (Freigabe durch Präsidium und Quästor).';
+    }
+  }
+  return null;
+}
+
+const GROUPS = {
+  schule: { title: 'Die Schule zahlt private Auslagen zurück', button: 'Alles zurückerstattet', done: 'von der Schule zurückerstattet' },
+  rechnung: { title: 'Rechnungen, die die Schule direkt bezahlt', button: 'Alles bezahlt', done: 'von der Schule bezahlt' },
+  verein: { title: 'Der Verein zahlt private Auslagen zurück', button: 'Alles überwiesen', done: 'überwiesen' },
+};
+const groupOf = (t) => (t.paid_by === 'schule' ? 'rechnung' : t.refund_by === 'schule' ? 'schule' : 'verein');
+
+function eventExpenses(eventId) {
+  return db
+    .prepare(
+      `SELECT t.*, s.display_name AS submitter, r.role AS reviewer_role, r.position AS reviewer_position, e.closed_at AS event_closed_at
+       FROM transactions t
+       LEFT JOIN users s ON s.id = t.submitted_by
+       LEFT JOIN users r ON r.id = t.reviewed_by
+       LEFT JOIN events e ON e.id = t.event_id
+       WHERE t.event_id = ? AND t.kind = 'ausgabe' AND t.status = 'genehmigt' AND t.paid_by IN ('privat', 'schule')
+       ORDER BY s.display_name COLLATE NOCASE, t.date, t.id`
+    )
+    .all(eventId)
+    .filter((t) => directPayoutBlocker(t) === null);
+}
+
+const sum = (list) => list.reduce((s, t) => s + t.amount_cents, 0);
+
+/** Pro Gruppe: offene Beträge (mit Total pro Person) und die letzte gemeinsame Bestätigung (zum Zurücknehmen). */
+function eventRefunds(eventId) {
+  const all = eventExpenses(eventId);
+  return Object.entries(GROUPS).map(([key, g]) => {
+    const mine = all.filter((t) => groupOf(t) === key);
+    const open = mine.filter((t) => !t.reimbursed_at);
+    const persons = [];
+    for (const t of open) {
+      let p = persons.find((x) => x.id === t.submitted_by);
+      if (!p) persons.push((p = { id: t.submitted_by, name: t.submitter || '–', total: 0, items: [] }));
+      p.total += t.amount_cents;
+      p.items.push(t);
+    }
+    const doneItems = mine.filter((t) => t.reimbursed_at);
+    const lastAt = doneItems.map((t) => t.reimbursed_at).sort().pop();
+    const batch = doneItems.filter((t) => t.reimbursed_at === lastAt);
+    return {
+      key, ...g, persons, count: open.length, total: sum(open),
+      doneCount: doneItems.length, doneTotal: sum(doneItems),
+      last: batch.length > 1 ? { at: lastAt, count: batch.length, total: sum(batch) } : null,
+    };
+  }).filter((g) => g.count || g.doneCount);
+}
+
+/** Markiert die ausgewählten offenen Beträge einer Gruppe als erledigt. Unpassende ids werden übergangen. */
+function settleGroup(eventId, key, ids) {
+  const wanted = new Set(ids);
+  const list = eventExpenses(eventId).filter((t) => groupOf(t) === key && !t.reimbursed_at && wanted.has(t.id));
+  tx(() => {
+    const now = db.prepare("SELECT datetime('now') AS t").get().t;
+    const upd = db.prepare('UPDATE transactions SET reimbursed_at = ? WHERE id = ?');
+    list.forEach((t) => upd.run(now, t.id));
+  });
+  return { count: list.length, total: sum(list) };
+}
+
+/** Nimmt die letzte gemeinsame Bestätigung einer Gruppe zurück. */
+function undoLast(eventId, key, at) {
+  const g = eventRefunds(eventId).find((x) => x.key === key);
+  if (!g || !g.last || g.last.at !== at) return null;
+  const list = eventExpenses(eventId).filter((t) => groupOf(t) === key && t.reimbursed_at === at);
+  tx(() => list.forEach((t) => db.prepare('UPDATE transactions SET reimbursed_at = NULL WHERE id = ?').run(t.id)));
+  return { count: list.length, total: sum(list) };
+}
+
+module.exports = { directPayoutBlocker, GROUPS, eventRefunds, settleGroup, undoLast };

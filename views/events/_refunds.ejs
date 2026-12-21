@@ -1,0 +1,43 @@
+<%# Rückerstattungen des ganzen Events auf einmal bestätigen (Quästor/Admin); die anderen sehen den Stand %>
+<% if (refunds.length) { %>
+<section class="card" id="rueckerstattungen">
+  <p class="eyebrow">Geld zurück</p>
+  <h2>Rückerstattungen</h2>
+  <% refunds.forEach(function (g) { %>
+    <div class="refund-group">
+      <h3><%= g.title %></h3>
+      <% if (g.count) { %>
+        <form method="post" action="/finanzen/event/<%= e.id %>/erstattet" data-refund-form data-confirm="Die ausgewählten Beträge als «<%= g.done %>» markieren?">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="hidden" name="group" value="<%= g.key %>">
+          <ul class="refund-persons">
+            <% g.persons.forEach(function (p) { %><li><span><%= p.name %> <span class="muted small"><%= p.items.length %> <%= p.items.length === 1 ? 'Beleg' : 'Belege' %></span></span><strong class="nowrap"><%= fmtCHF(p.total) %></strong></li><% }) %>
+          </ul>
+          <% if (isFinance) { %>
+            <% if (g.count > 1) { %>
+            <details>
+              <summary>Etwas fehlt noch? Einzelne Belege abwählen</summary>
+              <% g.persons.forEach(function (p) { p.items.forEach(function (t) { %>
+                <label class="check refund-item"><input type="checkbox" name="ids" value="<%= t.id %>" data-cents="<%= t.amount_cents %>" checked> <span><%= t.description %> <span class="muted small"><%= p.name %> · <%= fmtCHF(t.amount_cents) %></span></span></label>
+              <% }); }) %>
+            </details>
+            <% } else { %><input type="hidden" name="ids" value="<%= g.persons[0].items[0].id %>"><% } %>
+            <div class="actions top-gap"><button class="btn btn-primary" type="submit"><%= g.count > 1 ? g.button : g.button.replace('Alles ', 'Als ') + ' markieren' %> <span data-refund-sum>(<%= fmtCHF(g.total) %>)</span></button></div>
+          <% } else { %><p><span class="badge badge-warn"><%= fmtCHF(g.total) %> offen</span></p><% } %>
+        </form>
+      <% } %>
+      <% if (g.doneCount) { %>
+        <p class="small"><span class="badge badge-ok">erledigt</span> <%= g.doneCount %> <%= g.doneCount === 1 ? 'Beleg' : 'Belege' %>, <%= fmtCHF(g.doneTotal) %></p>
+      <% } %>
+      <% if (isFinance && g.last) { %>
+        <form method="post" action="/finanzen/event/<%= e.id %>/erstattet" class="inline" data-confirm="Die Bestätigung vom <%= fmtDateTime(g.last.at) %> für <%= g.last.count %> Belege (<%= fmtCHF(g.last.total) %>) zurücknehmen?">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="hidden" name="group" value="<%= g.key %>">
+          <input type="hidden" name="undo" value="<%= g.last.at %>">
+          <button class="btn btn-small btn-ghost" type="submit">Bestätigung vom <%= fmtDateTime(g.last.at) %> zurücknehmen</button>
+        </form>
+      <% } %>
+    </div>
+  <% }) %>
+</section>
+<% } %>

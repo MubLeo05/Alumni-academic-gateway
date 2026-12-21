@@ -117,6 +117,7 @@
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <button class="btn btn-primary" type="submit">Als <%= label %> markieren</button>
         </form>
+        <% if (t.event_id) { %><p class="small"><a href="/events/<%= t.event_id %>#rueckerstattungen">Alle Rückerstattungen von «<%= t.event_name %>» auf einmal bestätigen →</a></p><% } %>
       <% } else { %>
         <p class="muted small top-gap"><%= payoutBlocker %><% if (t.event_id) { %> <a href="/events/<%= t.event_id %>#abrechnung">Zur Event-Abrechnung</a><% } %></p>
       <% } %>

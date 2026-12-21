@@ -10,26 +10,7 @@ const {
 
 const isEventFees = (t) => /^eventfees:\d+$/.test(t.source || '');
 
-/**
- * Darf eine genehmigte Ausgabe direkt als «überwiesen» (bzw. «von der Schule bezahlt») markiert werden?
- * Liefert null wenn ja, sonst den Grund.
- * Private Auslagen zu einem Event: Geld eines Events braucht Präsidium UND Quästor. Hat das Präsidium
- * (Präsidentin, Vize oder Admin) die Quittung genehmigt, ist das erfüllt und der Quästor kann direkt überweisen.
- * Sonst – oder wenn das Event schon abgeschlossen ist – läuft es über die Event-Abrechnung.
- * Zahlt die SCHULE die private Auslage zurück, fliesst kein Vereinsgeld: der Quästor hält nur fest, dass es erledigt ist.
- */
-function directPayoutBlocker(t) {
-  if (t.kind !== 'ausgabe' || t.status !== 'genehmigt') return 'Die Ausgabe ist noch nicht genehmigt.';
-  if (!['privat', 'schule'].includes(t.paid_by)) return 'Bei Zahlungen vom Vereinskonto gibt es nichts zu überweisen.';
-  if (t.paid_by === 'privat' && t.event_id && (t.refund_by || 'verein') === 'verein') {
-    if (t.event_closed_at) return 'Das Event ist abgeschlossen – die Rückerstattung läuft über die Event-Abrechnung.';
-    const reviewer = { role: t.reviewer_role, position: t.reviewer_position };
-    if (!(isAdmin(reviewer) || hasPosition(reviewer, 'praesidentin', 'vizepraesident'))) {
-      return 'Diese Quittung hat nicht das Präsidium genehmigt. Die Rückerstattung läuft deshalb über die Event-Abrechnung (Freigabe durch Präsidium und Quästor).';
-    }
-  }
-  return null;
-}
+const { directPayoutBlocker, GROUPS: REFUND_GROUPS, settleGroup, undoLast } = require('../refunds');
 const { budgetStats } = require('../budgets');
 const { sourceInfo } = require('../fees');
 const { pendingSettlements } = require('../settlement');
@@ -444,6 +425,26 @@ router.post('/:id/pruefen', (req, res) => {
     ? `Genehmigt. Zurückzahlen wird ${result.refundBy === 'schule' ? 'die Schule' : 'der Verein'}.`
     : `Buchung ist jetzt «${STATUS_LABELS[status]}».`);
   res.redirect(target);
+});
+
+// Alle Rückerstattungen eines Events auf einmal (die Schule überweist meist alles zusammen)
+router.post('/event/:eid/erstattet', (req, res) => {
+  if (!isFinance(req.user)) return forbidden(res);
+  const eid = Number(req.params.eid);
+  const group = Object.hasOwn(REFUND_GROUPS, String(req.body.group)) ? String(req.body.group) : null;
+  const e = db.prepare('SELECT id FROM events WHERE id = ?').get(eid);
+  if (!e || !group) return res.status(404).render('error', { title: 'Nicht gefunden', message: 'Event nicht gefunden.' });
+  const label = REFUND_GROUPS[group].done;
+  if (req.body.undo) {
+    const r = undoLast(eid, group, String(req.body.undo));
+    flash(req, r ? 'success' : 'error', r ? `Zurückgenommen: ${r.count} Belege (${fmtCHF(r.total)}) sind wieder offen.` : 'Diese Bestätigung gibt es nicht mehr.');
+  } else {
+    const ids = [].concat(req.body.ids || []).map(Number).filter(Number.isInteger);
+    const r = settleGroup(eid, group, ids);
+    flash(req, r.count ? 'success' : 'error', r.count
+      ? `${r.count} ${r.count === 1 ? 'Beleg' : 'Belege'} (${fmtCHF(r.total)}) als «${label}» markiert.` : 'Es wurde nichts ausgewählt oder alles ist schon erledigt.');
+  }
+  res.redirect(`/events/${eid}#rueckerstattungen`);
 });
 
 router.post('/:id/erstattet', (req, res) => {

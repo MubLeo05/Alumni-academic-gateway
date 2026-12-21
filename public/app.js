@@ -112,6 +112,26 @@ document.addEventListener('DOMContentLoaded', () => {
     updateRefund();
   }
 
+  // Rückerstattungen eines Events: Betrag im Knopf an die Auswahl anpassen
+  document.querySelectorAll('form[data-refund-form]').forEach((form) => {
+    const boxes = [...form.querySelectorAll('input[type="checkbox"][name="ids"]')];
+    const out = form.querySelector('[data-refund-sum]');
+    if (!boxes.length || !out) return;
+    const all = out.textContent;
+    const button = out.closest('button');
+    const label = button.firstChild.textContent;
+    const update = () => {
+      const on = boxes.filter((b) => b.checked);
+      const cents = on.reduce((s, b) => s + Number(b.dataset.cents), 0);
+      const full = on.length === boxes.length;
+      button.disabled = !on.length;
+      button.firstChild.textContent = full ? label : `${on.length} von ${boxes.length} bestätigen `;
+      out.textContent = full ? all : `(CHF ${(cents / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, '’')})`;
+    };
+    boxes.forEach((b) => b.addEventListener('change', update));
+    update();
+  });
+
   // Quittungen prüfen: alle auswählen, Summe anzeigen, vor dem Genehmigen nachfragen
   const review = document.getElementById('review-form');
   if (review) {
