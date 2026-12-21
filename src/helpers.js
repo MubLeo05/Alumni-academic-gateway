@@ -105,11 +105,18 @@ function toCsv(header, rows) {
   return '\uFEFF' + [header, ...rows].map((r) => r.map(csvEscape).join(';')).join('\r\n') + '\r\n';
 }
 
-// Ändert sich bei jedem Serverstart, damit Browser nach einem Update das neue CSS/JS laden.
-const ASSET_VERSION = Date.now().toString(36);
+// Ändert sich, sobald CSS oder JS geändert werden (auch ohne Neustart), damit Browser sofort die neue Fassung laden.
+const ASSET_FILES = ['style.css', 'app.js'].map((f) => require('node:path').join(__dirname, '..', 'public', f));
+function assetVersion() {
+  let newest = 0;
+  for (const f of ASSET_FILES) {
+    try { newest = Math.max(newest, fs.statSync(f).mtimeMs); } catch { /* fehlt: ignorieren */ }
+  }
+  return Math.round(newest).toString(36);
+}
 
 function locals(req, res, next) {
-  res.locals.assetVersion = ASSET_VERSION;
+  res.locals.assetVersion = assetVersion();
   res.locals.currentUser = req.user;
   // Meldungen erst beim tatsächlichen Anzeigen einer Seite verbrauchen (nicht bei Weiterleitungen)
   res.locals.flash = req.session.flash || [];
