@@ -9,7 +9,7 @@ Website des Alumni-Vereins: eine **öffentliche Vereinswebsite** (`/`) und der *
 | `/` | Startseite mit Einleitung und den nächsten Anlässen |
 | `/verein` | Über den Verein, optional der Vorstand mit Ämtern |
 | `/anlaesse` | Anlässe, die beim Event als «öffentlich» markiert sind (eigener öffentlicher Text, die interne Beschreibung bleibt intern) |
-| `/anlaesse/:id/anmelden` | Verbindliche Anmeldung zu einem Anlass (Name und Zusage zum Teilnahmebeitrag); landet in der Gästeliste. Pro Event unter «Bearbeiten» einschaltbar |
+| `/anlaesse/:id/anmelden` | Verbindliche Anmeldung zu einem Anlass (Name, E-Mail und Zusage zum Teilnahmebeitrag); landet in der Gästeliste. Pro Event unter «Bearbeiten» einschaltbar |
 | `/mitglied-werden` | Anmeldeformular; Anmeldungen erscheinen im Vorstandsbereich unter Mitglieder und können übernommen oder abgelehnt werden |
 | `/kontakt`, `/datenschutz` | Kontaktangaben und Datenschutzerklärung |
 

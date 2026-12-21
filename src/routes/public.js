@@ -105,7 +105,7 @@ router.post('/anlaesse/:id/anmelden', (req, res) => {
   }
   let error = null;
   if (!f.first_name || !f.last_name) error = 'Bitte gib deinen Vor- und Nachnamen an.';
-  else if (f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) error = 'Die E-Mail-Adresse ist ungültig.';
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) error = 'Bitte gib eine gültige E-Mail-Adresse an.';
   // Zugesagt wird genau der Betrag, der auf der Seite stand
   else if (Number(req.body.fee_cents) !== ev.fee_cents) error = `Der Teilnahmebeitrag wurde inzwischen geändert${ev.fee_cents ? ` und beträgt jetzt ${fmtCHF(ev.fee_cents)}` : ''}. Bitte bestätige deine Anmeldung nochmals.`;
   else if (req.body.commit !== '1') error = 'Bitte bestätige, dass du dich verbindlich anmeldest.';
@@ -116,7 +116,7 @@ router.post('/anlaesse/:id/anmelden', (req, res) => {
   }
   recent.get('event:' + req.ip).push(Date.now());
   db.prepare("INSERT INTO guests (event_id, name, email, committed_at, committed_cents) VALUES (?, ?, ?, datetime('now'), ?)")
-    .run(ev.id, `${f.first_name} ${f.last_name}`, f.email || null, ev.fee_cents);
+    .run(ev.id, `${f.first_name} ${f.last_name}`, f.email, ev.fee_cents);
   req.session.signupDone = done;
   res.redirect(back);
 });

@@ -30,7 +30,7 @@ const FIELDS = {
       '',
       'Wenn du dich über «Mitglied werden» anmeldest, speichern wir die Angaben aus dem Formular (Name, E-Mail, Telefon und deine Nachricht), um mit dir Kontakt aufzunehmen und deine Mitgliedschaft zu verwalten. Die Daten sehen nur Vorstandsmitglieder. Wir geben sie nicht an Dritte weiter.',
       '',
-      'Wenn du dich zu einem Anlass anmeldest, speichern wir deinen Namen, deine E-Mail (falls angegeben), den Zeitpunkt der Anmeldung und den zugesagten Teilnahmebeitrag, um den Anlass zu organisieren und abzurechnen. Auch diese Daten sehen nur Vorstandsmitglieder.',
+      'Wenn du dich zu einem Anlass anmeldest, speichern wir deinen Namen, deine E-Mail, den Zeitpunkt der Anmeldung und den zugesagten Teilnahmebeitrag, um den Anlass zu organisieren und abzurechnen. Auch diese Daten sehen nur Vorstandsmitglieder.',
       '',
       'Die Website setzt ein technisch notwendiges Cookie (Sitzung), damit Formulare sicher abgeschickt werden können. Es gibt keine Werbe- oder Analyse-Cookies.',
       '',
