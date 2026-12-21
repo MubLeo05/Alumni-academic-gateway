@@ -83,7 +83,7 @@ function readOnlyWhileImpersonating(req, res, next) {
 
 /*
  * Vereinsmitglieder (Kontotyp «mitglied») sehen nur das Allernötigste:
- * Startseite, eigenes Konto, Quittung einreichen, eigene Quittungen (inkl. Beleg) und das Bestätigen
+ * Startseite, eigenes Konto, Dokumente (Statuten, Protokolle), Quittung einreichen, eigene Quittungen (inkl. Beleg) und das Bestätigen
  * der eigenen Rückerstattung. Alles andere (Finanzen, Abstimmungen, Events, Mitglieder, Passwörter, Admin) ist gesperrt.
  */
 // Seiten der öffentlichen Vereinswebsite (für alle erreichbar, auch ohne Login)
@@ -97,6 +97,7 @@ function memberAccessGuard(req, res, next) {
     || p.startsWith('/konto') || p.startsWith('/ansicht')) return next();
   if (/^\/mitgliederbereich\/anmeldung\/\d+\/(ja|nein)$/.test(p)) return next();
   if (/^\/wahlen(\/\d+(\/(stimme|kandidatur|kandidatur-zurueck))?)?$/.test(p)) return next();
+  if (/^\/dokumente(\/\d+)?$/.test(p) && req.method === 'GET') return next();
   if (p === '/finanzen/neu') return next();
   let m = /^\/finanzen\/(\d+)(?:\/(?:bearbeiten|loeschen))?$/.exec(p);
   if (m) {

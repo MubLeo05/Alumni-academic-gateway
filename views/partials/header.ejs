@@ -69,6 +69,7 @@
       <% if (isMemberOnly) { %>
         <a href="/finanzen/neu" class="<%= originalUrl.startsWith('/finanzen') ? 'active' : '' %>">Quittung einreichen</a>
         <a href="/wahlen" class="<%= originalUrl.startsWith('/wahlen') ? 'active' : '' %>">Wahlen<% if (openVotes) { %> <span class="nav-count"><%= openVotes %></span><% } %></a>
+        <a href="/dokumente" class="<%= originalUrl.startsWith('/dokumente') ? 'active' : '' %>">Dokumente</a>
       <% } else { %>
       <a href="/abstimmungen" class="<%= originalUrl.startsWith('/abstimmungen') ? 'active' : '' %>">Abstimmungen</a>
       <a href="/wahlen" class="<%= originalUrl.startsWith('/wahlen') ? 'active' : '' %>">Wahlen<% if (openVotes) { %> <span class="nav-count"><%= openVotes %></span><% } %></a>
@@ -76,6 +77,7 @@
       <a href="/events" class="<%= originalUrl.startsWith('/events') ? 'active' : '' %>">Events</a>
       <a href="/mitglieder" class="<%= /^\/mitglieder(\/|\?|$)/.test(originalUrl) ? 'active' : '' %>">Mitglieder</a>
       <a href="/nachrichten" class="<%= originalUrl.startsWith('/nachrichten') ? 'active' : '' %>">Nachrichten<% if (openMessages) { %> <span class="nav-count"><%= openMessages %></span><% } %></a>
+      <a href="/dokumente" class="<%= originalUrl.startsWith('/dokumente') ? 'active' : '' %>">Dokumente</a>
       <a href="/passwoerter" class="<%= originalUrl.startsWith('/passwoerter') ? 'active' : '' %>">Passwörter</a>
       <% if (isAdmin) { %>
         <a href="/admin/benutzer" class="<%= originalUrl.startsWith('/admin') ? 'active' : '' %>">Admin</a>

@@ -393,6 +393,21 @@ CREATE TABLE IF NOT EXISTS event_settlements (
 );
 `);
 
+// Vereinsdokumente für alle Mitglieder: Statuten (Art. 34 ff.) und Protokolle der Vereinsversammlung
+db.exec(`
+CREATE TABLE IF NOT EXISTS documents (
+  id            INTEGER PRIMARY KEY,
+  category      TEXT NOT NULL CHECK (category IN ('statuten', 'protokoll')),
+  title         TEXT NOT NULL,
+  doc_date      TEXT,
+  filename      TEXT NOT NULL,
+  original_name TEXT NOT NULL,
+  size_bytes    INTEGER NOT NULL,
+  uploaded_by   INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+`);
+
 function getSetting(key, fallback = null) {
   const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
   return row ? row.value : fallback;

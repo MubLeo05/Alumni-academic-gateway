@@ -105,6 +105,7 @@ app.use('/mitglieder', requireLogin, require('./routes/members'));
 app.use('/passwoerter', requireLogin, require('./routes/vault'));
 app.use('/events', requireLogin, require('./routes/events'));
 app.use('/wahlen', requireLogin, require('./routes/elections'));
+app.use('/dokumente', requireLogin, require('./routes/documents'));
 app.use('/nachrichten', requireLogin, require('./routes/messages'));
 app.use('/admin', requireLogin, require('./routes/admin'));
 

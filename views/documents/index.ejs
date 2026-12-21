@@ -1,0 +1,67 @@
+<%- include('../partials/header') %>
+<div class="page-head">
+  <div>
+    <h1>Dokumente</h1>
+    <p class="muted">Die Statuten und die Protokolle der Vereinsversammlungen – für alle Mitglieder zum Lesen und Herunterladen.</p>
+  </div>
+</div>
+
+<% function docList(list, emptyText, markCurrent) { %>
+  <% if (!list.length) { %>
+    <p class="muted"><%= emptyText %></p>
+  <% } else { %>
+    <ul class="file-list">
+      <% list.forEach(function (d, i) { var ext = (d.original_name.split('.').pop() || '').toLowerCase(); %>
+        <li>
+          <span class="file-ext"><%= ext.slice(0, 4) %></span>
+          <a href="/dokumente/<%= d.id %>" target="_blank" rel="noopener" class="file-name"><%= d.title %></a>
+          <% if (markCurrent && i === 0) { %><span class="badge badge-ok">gültige Fassung</span><% } %>
+          <span class="muted small"><%= d.doc_date ? fmtDate(d.doc_date) : fmtDate(d.created_at.slice(0, 10)) %><% if (canManage) { %> · hochgeladen von <%= d.uploader || '–' %><% } %></span>
+          <% if (canManage) { %>
+            <form method="post" action="/dokumente/<%= d.id %>/loeschen" class="inline" data-confirm="«<%= d.title %>» löschen? Danach sehen es auch die Mitglieder nicht mehr.">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <button class="btn-icon" type="submit" title="Löschen" aria-label="<%= d.title %> löschen">×</button>
+            </form>
+          <% } %>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+<% } %>
+
+<section class="card" id="statuten">
+  <p class="eyebrow">Grundlage des Vereins</p>
+  <h2>Statuten</h2>
+  <% docList(statuten, 'Die Statuten sind noch nicht hochgeladen.', true); %>
+</section>
+
+<section class="card" id="protokolle">
+  <p class="eyebrow">Vereinsversammlung</p>
+  <h2>Protokolle</h2>
+  <% docList(protokolle, 'Noch keine Protokolle.', false); %>
+</section>
+
+<% if (canManage) { %>
+<section class="card" id="hochladen">
+  <h2>Dokument hochladen</h2>
+  <p class="muted">Am besten als PDF (max. 10 MB). Alle Mitglieder sehen es sofort. Bei neuen Statuten gilt die neueste Fassung als gültig – die alten bleiben zum Nachlesen stehen.</p>
+  <form method="post" action="/dokumente" enctype="multipart/form-data" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label>Art
+      <select name="category" required>
+        <option value="">– bitte wählen –</option>
+        <% Object.keys(CATEGORIES).forEach(function (k) { %><option value="<%= k %>"><%= CATEGORIES[k] %></option><% }) %>
+      </select>
+    </label>
+    <label>Titel <span class="muted small">(freiwillig, sonst der Dateiname)</span>
+      <input name="title" maxlength="200" placeholder="z.B. Protokoll ordentliche Vereinsversammlung 2027">
+    </label>
+    <label>Datum <span class="muted small">(bei Protokollen: Tag der Versammlung; bei Statuten: Datum der Annahme)</span>
+      <input type="date" name="doc_date" class="date-input">
+    </label>
+    <label>Datei <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif" required></label>
+    <div class="actions"><button class="btn btn-primary" type="submit">Hochladen</button></div>
+  </form>
+</section>
+<% } %>
+<%- include('../partials/footer') %>
