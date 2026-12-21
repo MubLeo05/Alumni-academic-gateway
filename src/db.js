@@ -283,6 +283,20 @@ addColumn('site_photos', 'uploaded_by', 'INTEGER REFERENCES users(id)');
 // v19: Titelbild für die Ankündigung eines Events (höchstens eines pro Event)
 addColumn('site_photos', 'is_teaser', 'INTEGER NOT NULL DEFAULT 0');
 
+// v20: Nachrichten aus dem Kontaktformular der öffentlichen Website
+db.exec(`
+CREATE TABLE IF NOT EXISTS messages (
+  id         INTEGER PRIMARY KEY,
+  name       TEXT NOT NULL,
+  email      TEXT NOT NULL,
+  subject    TEXT,
+  message    TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  done_at    TEXT,
+  done_by    INTEGER REFERENCES users(id)
+);
+`);
+
 // v5: Dateiablage pro Event (Flyer, Präsentationen, Fotos …)
 db.exec(`
 CREATE TABLE IF NOT EXISTS event_files (

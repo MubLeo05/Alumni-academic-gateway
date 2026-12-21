@@ -1,0 +1,41 @@
+<%- include('../partials/header') %>
+<div class="page-head">
+  <div>
+    <h1>Nachrichten</h1>
+    <p class="muted">Was Besucher über das Kontaktformular der Website schreiben. «Antworten» öffnet dein E-Mail-Programm.</p>
+  </div>
+</div>
+<% var show = function (m) { %>
+  <article class="card message" id="nachricht-<%= m.id %>">
+    <div class="card-head">
+      <div>
+        <h2><%= m.subject || 'Ohne Betreff' %></h2>
+        <p class="muted small"><strong><%= m.name %></strong> · <%= m.email %> · <%= fmtDateTime(m.created_at) %><% if (m.done_at) { %> · erledigt<%= m.done_by_name ? ' von ' + m.done_by_name : '' %>, <%= fmtDateTime(m.done_at) %><% } %></p>
+      </div>
+    </div>
+    <p class="prose"><%= m.message %></p>
+    <div class="actions">
+      <a class="btn btn-small btn-primary" href="mailto:<%= encodeURIComponent(m.email).replace('%40', '@') %>?subject=<%= encodeURIComponent('Re: ' + (m.subject || 'Deine Nachricht an den Alumniverein')) %>">Antworten</a>
+      <form method="post" action="/nachrichten/<%= m.id %>/erledigt" class="inline">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <% if (m.done_at) { %><input type="hidden" name="undo" value="1"><% } %>
+        <button class="btn btn-small btn-outline" type="submit"><%= m.done_at ? 'Wieder öffnen' : 'Als erledigt markieren' %></button>
+      </form>
+      <% if (canDelete) { %>
+        <form method="post" action="/nachrichten/<%= m.id %>/loeschen" class="inline" data-confirm="Nachricht von <%= m.name %> endgültig löschen?">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn btn-small btn-ghost" type="submit">Löschen</button>
+        </form>
+      <% } %>
+    </div>
+  </article>
+<% }; %>
+<% if (!open.length) { %><div class="card empty"><p>Keine offenen Nachrichten.</p></div><% } %>
+<% open.forEach(function (m) { show(m); }) %>
+<% if (done.length) { %>
+  <details class="top-gap">
+    <summary>Erledigte Nachrichten (<%= done.length %>)</summary>
+    <% done.forEach(function (m) { show(m); }) %>
+  </details>
+<% } %>
+<%- include('../partials/footer') %>

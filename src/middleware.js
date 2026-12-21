@@ -38,6 +38,9 @@ function loadUser(req, res, next) {
     } else delete req.session.userId;
   }
   const realAdmin = req.impersonator || (req.user && req.user.role === 'admin' ? req.user : null);
+  // Offene Nachrichten aus dem Kontaktformular (Zahl in der Navigation des Vorstands)
+  res.locals.openMessages = req.user && req.user.account_type === 'vorstand'
+    ? db.prepare('SELECT COUNT(*) AS n FROM messages WHERE done_at IS NULL').get().n : 0;
   res.locals.impersonator = req.impersonator;
   res.locals.switchUsers = realAdmin
     ? db.prepare('SELECT id, display_name FROM users WHERE active = 1 ORDER BY display_name').all()

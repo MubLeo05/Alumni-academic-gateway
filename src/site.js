@@ -38,6 +38,8 @@ const FIELDS = {
       '',
       'Wenn du dich zu einem Anlass anmeldest, speichern wir deinen Namen, deine E-Mail, deine Antworten auf Zusatzfragen (z.B. zum Essen), den Zeitpunkt der Anmeldung und den zugesagten Teilnahmebeitrag, um den Anlass zu organisieren und abzurechnen. Auch diese Daten sehen nur Vorstandsmitglieder.',
       '',
+      'Wenn du uns über das Kontaktformular schreibst, speichern wir deinen Namen, deine E-Mail und deine Nachricht, um dir zu antworten.',
+      '',
       'Die Website setzt ein technisch notwendiges Cookie (Sitzung), damit Formulare sicher abgeschickt werden können. Es gibt keine Werbe- oder Analyse-Cookies.',
       '',
       'Du kannst jederzeit Auskunft über deine Daten verlangen oder sie löschen lassen. Schreib uns dazu an die Kontakt-E-Mail.',

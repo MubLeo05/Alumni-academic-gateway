@@ -54,7 +54,7 @@
 </section>
 <% } %>
 
-<% if (todoSettlements.length || pendingFees.length || newApplications || toReview) { %>
+<% if (todoSettlements.length || pendingFees.length || newApplications || toReview || openMessages) { %>
 <section class="card highlight-card">
   <p class="eyebrow">Für dich zu erledigen</p>
   <ul class="list">
@@ -62,6 +62,12 @@
       <li>
         <a href="/finanzen/pruefen"><%= toReview %> <%= toReview === 1 ? 'Quittung wartet' : 'Quittungen warten' %> auf deine Prüfung</a>
         <a class="btn btn-small btn-primary" href="/finanzen/pruefen">Jetzt prüfen</a>
+      </li>
+    <% } %>
+    <% if (openMessages) { %>
+      <li>
+        <a href="/nachrichten"><%= openMessages %> <%= openMessages === 1 ? 'offene Nachricht' : 'offene Nachrichten' %> über das Kontaktformular</a>
+        <span class="badge badge-warn">beantworten</span>
       </li>
     <% } %>
     <% if (newApplications) { %>

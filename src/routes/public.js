@@ -90,7 +90,31 @@ router.get('/anlaesse/:id', (req, res) => {
 });
 
 router.get('/kontakt', (req, res) => {
-  res.render('public/kontakt', { title: 'Kontakt', page: 'kontakt' });
+  const sent = !!req.session.contactSent;
+  delete req.session.contactSent;
+  res.render('public/kontakt', { title: 'Kontakt', page: 'kontakt', f: {}, sent });
+});
+
+router.post('/kontakt', (req, res) => {
+  const f = {
+    name: str(req.body.name, 150), email: str(req.body.email, 200),
+    subject: str(req.body.subject, 150).replace(/[\r\n]+/g, ' '), message: str(req.body.message, 4000),
+  };
+  let error = null;
+  if (!str(req.body.website, 200)) { // Lockvogel-Feld ausgefüllt: so tun, als ob, aber nichts speichern
+    if (!f.name) error = 'Bitte gib deinen Namen an.';
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) error = 'Bitte gib eine gültige E-Mail-Adresse an.';
+    else if (!f.message) error = 'Bitte schreib eine Nachricht.';
+    else if (tooMany('contact:' + req.ip, 10)) error = 'Es kamen gerade sehr viele Nachrichten. Bitte versuche es später nochmals.';
+    if (error) {
+      res.locals.flash = [{ type: 'error', message: error }];
+      return res.status(400).render('public/kontakt', { title: 'Kontakt', page: 'kontakt', f, sent: false });
+    }
+    recent.get('contact:' + req.ip).push(Date.now());
+    db.prepare('INSERT INTO messages (name, email, subject, message) VALUES (?, ?, ?, ?)').run(f.name, f.email, f.subject || null, f.message);
+  }
+  req.session.contactSent = true;
+  res.redirect('/kontakt');
 });
 
 router.get('/datenschutz', (req, res) => {

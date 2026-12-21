@@ -2,19 +2,40 @@
 <section class="wrap pub-section pub-narrow">
   <p class="eyebrow">Kontakt</p>
   <h1>Schreib uns</h1>
-  <div class="card stack">
-    <% if (site.contact_email) { %>
-      <p>E-Mail: <a href="mailto:<%= site.contact_email %>"><strong><%= site.contact_email %></strong></a></p>
-    <% } %>
-    <% if (site.contact_address) { %>
-      <div><p class="eyebrow">Postadresse</p><p class="prose"><%= site.contact_address %></p></div>
-    <% } %>
-    <% if (site.instagram_url) { %>
-      <p>Instagram: <a href="<%= site.instagram_url %>" target="_blank" rel="noopener noreferrer"><%= site.instagram_url.replace(/^https:\/\/(www\.)?/, '') %></a></p>
-    <% } %>
-    <% if (!site.contact_email && !site.contact_address && !site.instagram_url) { %>
-      <p class="muted">Die Kontaktangaben folgen in Kürze. Möchtest du Mitglied werden? Dann melde dich über das <a href="/mitglied-werden">Anmeldeformular</a>.</p>
-    <% } %>
-  </div>
+  <% if (sent) { %>
+    <div class="card pub-thanks">
+      <h2>Danke für deine Nachricht!</h2>
+      <p>Der Vorstand hat sie erhalten und meldet sich per E-Mail bei dir.</p>
+      <p><a href="/">Zurück zur Startseite</a></p>
+    </div>
+  <% } else { %>
+    <p class="pub-text">Hast du eine Frage oder eine Idee? Schreib uns hier. Möchtest du Mitglied werden, benutze bitte das <a href="/mitglied-werden">Anmeldeformular</a>.</p>
+    <form method="post" action="/kontakt" class="card stack">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="row">
+        <label>Name<input name="name" value="<%= f.name || '' %>" required maxlength="150" autocomplete="name"></label>
+        <label>E-Mail<input type="email" name="email" value="<%= f.email || '' %>" required maxlength="200" autocomplete="email"></label>
+      </div>
+      <label>Betreff <span class="muted small">(optional)</span><input name="subject" value="<%= f.subject || '' %>" maxlength="150"></label>
+      <label>Nachricht<textarea name="message" rows="6" required maxlength="4000"><%= f.message || '' %></textarea></label>
+      <%# Lockvogel-Feld gegen Spam – für Menschen unsichtbar %>
+      <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+      <button class="btn btn-primary" type="submit">Nachricht senden</button>
+      <p class="muted small">Deine Angaben sieht nur der Vorstand. Wir brauchen sie, um dir zu antworten (<a href="/datenschutz">Datenschutz</a>).</p>
+    </form>
+  <% } %>
+  <% if (site.contact_email || site.contact_address || site.instagram_url) { %>
+    <div class="card stack">
+      <% if (site.contact_email) { %>
+        <p>E-Mail: <a href="mailto:<%= site.contact_email %>"><strong><%= site.contact_email %></strong></a></p>
+      <% } %>
+      <% if (site.contact_address) { %>
+        <div><p class="eyebrow">Postadresse</p><p class="prose"><%= site.contact_address %></p></div>
+      <% } %>
+      <% if (site.instagram_url) { %>
+        <p>Instagram: <a href="<%= site.instagram_url %>" target="_blank" rel="noopener noreferrer"><%= site.instagram_url.replace(/^https:\/\/(www\.)?/, '') %></a></p>
+      <% } %>
+    </div>
+  <% } %>
 </section>
 <%- include('_footer') %>
