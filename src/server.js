@@ -51,7 +51,9 @@ const app = express();
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '..', 'views'));
 app.disable('x-powered-by');
-if (process.env.TRUST_PROXY) app.set('trust proxy', 1);
+// Weiterleitungen (HTTPS, echte IP-Adresse) nur von diesem Computer selbst glauben, z.B. vom Tunnel (npm run tunnel).
+// Bei einem Hosting-Anbieter mit eigenem Proxy: TRUST_PROXY=1 setzen.
+app.set('trust proxy', process.env.TRUST_PROXY ? 1 : 'loopback');
 
 app.use((req, res, next) => {
   res.set({
@@ -77,7 +79,8 @@ app.use(
     cookie: {
       httpOnly: true,
       sameSite: 'lax',
-      secure: process.env.COOKIE_SECURE === 'true',
+      // 'auto': über HTTPS (Tunnel, Hosting) nur verschlüsselt senden; im Heimnetz über http geht es trotzdem
+      secure: process.env.COOKIE_SECURE === 'true' ? true : 'auto',
       maxAge: 1000 * 60 * 60 * 12, // 12 Stunden
     },
   })

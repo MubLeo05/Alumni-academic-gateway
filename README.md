@@ -105,6 +105,18 @@ Alles liegt im Ordner `data/`: Datenbank `gateway.db`, hochgeladene Belege und E
 und der Schlüssel des Passwort-Speichers `vault.key`. **Ohne `vault.key` (oder `VAULT_KEY`) lassen sich die gespeicherten Passwörter nicht mehr öffnen.**
 Diesen Ordner regelmässig sichern. Er ist absichtlich nicht im Git-Repository.
 
+## Testphase: eigener Laptop als Server (Tunnel)
+
+```bash
+npm run tunnel
+```
+
+Gibt der Website vorübergehend eine öffentliche HTTPS-Adresse (`https://….trycloudflare.com`). Beenden mit Ctrl + C.
+
+- Braucht [cloudflared](https://github.com/cloudflare/cloudflared/releases), installiert oder als `tools/cloudflared.exe`.
+- Startet nicht, solange ein aktives Konto ein leicht zu erratendes Passwort hat.
+- Der Laptop muss an und online sein. Bei jedem Start gibt es eine neue Adresse. Nur für Tests gedacht, nicht für den Dauerbetrieb.
+
 ## Online stellen
 
 Die App ist ein normaler Node.js-Server und läuft z.B. auf einem kleinen VPS, bei Render, Railway oder Fly.io.
