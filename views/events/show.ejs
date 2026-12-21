@@ -9,6 +9,7 @@
   </div>
   <div class="actions">
     <a class="btn" href="/events/<%= e.id %>/anwesenheit.csv">Anwesenheit als CSV</a>
+    <% if (e.share_with_school && canManage) { %><a class="btn" href="/events/<%= e.id %>/schulliste.csv" title="Nur Personen, die informiert wurden und nicht widersprochen haben">Liste für die Schule</a><% } %>
     <a class="btn" href="/abstimmungen/neu?event=<%= e.id %>">Abschlussbericht zur Abstimmung</a>
     <a class="btn" href="/finanzen/neu?event=<%= e.id %>">Quittung zum Event</a>
     <% if (canManage) { %><a class="btn" href="/events/<%= e.id %>/bearbeiten">Bearbeiten</a><% } %>
@@ -87,6 +88,7 @@
                 <span class="guest-name"><%= g.name %></span>
                 <% if (g.email) { %><span class="muted small"><%= g.email %></span><% } %>
                 <% if (g.committed_at) { %><span class="badge badge-info" title="Angemeldet am <%= fmtDateTime(g.committed_at) %>">verbindlich<%= g.committed_cents ? ' · ' + fmtCHF(g.committed_cents) : '' %></span><% } %>
+                <% if (e.share_with_school && g.school_ok !== 1) { %><span class="badge"><%= g.school_ok === 0 ? 'nicht an die Schule' : 'Schule: nicht informiert' %></span><% } %>
                 <% if (duplicates.has(g.name.trim().toLowerCase())) { %><span class="badge badge-warn">Name doppelt</span><% } %>
                 <% var given = answers.get(g.id); if (given) { %><span class="member-contact guest-answers muted small"><%= questions.filter(function (q) { return given[q.id]; }).map(function (q) { return q.label + ' ' + given[q.id]; }).join(' · ') %></span><% } %>
               </button>

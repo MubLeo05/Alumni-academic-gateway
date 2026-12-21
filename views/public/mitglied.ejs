@@ -10,6 +10,11 @@
     </div>
   <% } else { %>
     <p class="prose pub-text"><%= site.membership_text %></p>
+    <% if (categories.length) { %>
+      <dl class="card pub-facts">
+        <% categories.forEach(function (c) { %><div><dt><%= c.title %></dt><dd><%= c.text %></dd></div><% }) %>
+      </dl>
+    <% } %>
     <% if (site.show_fee && fee) { %>
       <p class="pub-fee">Mitgliederbeitrag <%= fee.label %>: <strong><%= fmtCHF(fee.amount_cents) %></strong></p>
     <% } %>
@@ -29,6 +34,12 @@
       <label>Nachricht an den Vorstand <span class="muted small">(optional)</span>
         <textarea name="message" rows="4" maxlength="3000"><%= f.message || '' %></textarea>
       </label>
+      <fieldset class="segmented">
+        <legend>Wie alt bist du?</legend>
+        <label><input type="radio" name="age" value="18" required <%= f.age === '18' ? 'checked' : '' %>> 18 oder älter</label>
+        <label><input type="radio" name="age" value="16" required <%= f.age === '16' ? 'checked' : '' %>> 16 oder 17</label>
+      </fieldset>
+      <p class="muted small">Bist du noch nicht 18, melden wir uns für die Zustimmung deiner Eltern oder deiner gesetzlichen Vertretung.</p>
       <%# Lockvogel-Feld gegen Spam – für Menschen unsichtbar %>
       <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
       <label class="check">

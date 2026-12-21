@@ -37,6 +37,13 @@
           <% } %>
         </label>
       <% }) %>
+      <% if (ev.share_with_school) { %>
+        <div class="flash flash-info">
+          <input type="hidden" name="school_notice" value="1">
+          <p>Die Schule unterstützt diesen Anlass. Wir geben ihr deshalb die Namen der Teilnehmenden bekannt.</p>
+          <label class="check"><input type="checkbox" name="no_school" value="1" <%= f.no_school ? 'checked' : '' %>> <span>Ich möchte nicht, dass mein Name an die Schule weitergegeben wird.</span></label>
+        </div>
+      <% } %>
       <%# Lockvogel-Feld gegen Spam – für Menschen unsichtbar %>
       <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
       <label class="check">
@@ -44,7 +51,7 @@
         <span><% if (ev.fee_cents) { %>Ich melde mich <strong>verbindlich</strong> an und verpflichte mich, den Teilnahmebeitrag von <strong><%= fmtCHF(ev.fee_cents) %></strong> zu bezahlen.<% } else { %>Ich melde mich <strong>verbindlich</strong> an.<% } %></span>
       </label>
       <button class="btn btn-primary" type="submit">Verbindlich anmelden<%= ev.fee_cents ? ' (' + fmtCHF(ev.fee_cents) + ')' : '' %></button>
-      <p class="muted small">Jede Person meldet sich einzeln an. Deine Angaben sieht nur der Vorstand (<a href="/datenschutz">Datenschutz</a>).</p>
+      <p class="muted small">Jede Person meldet sich einzeln an. Die Teilnahme erfolgt auf eigene Verantwortung, und es gilt die Hausordnung des Veranstaltungsorts. Deine <%= ev.share_with_school ? 'übrigen ' : '' %>Angaben sieht nur der Vorstand (<a href="/datenschutz">Datenschutz</a>).</p>
     </form>
   <% } %>
 </section>

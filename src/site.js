@@ -23,28 +23,72 @@ const FIELDS = {
   },
   membership_text: {
     label: 'Text «Mitglied werden»',
-    default: 'Du hast die Academic Gateway besucht und möchtest mit Ehemaligen in Kontakt bleiben? Melde dich hier an – der Vorstand meldet sich danach bei dir.',
+    default: [
+      'Du hast die Academic Gateway besucht und möchtest mit Ehemaligen in Kontakt bleiben? Melde dich hier an.',
+      '',
+      'Über die Aufnahme entscheidet der Vorstand. Mitglied wirst du mit dem Eintrag ins Mitgliederverzeichnis, sobald ein allfälliger Mitgliederbeitrag bezahlt ist. Mitglied werden kannst du ab 16 Jahren. Bist du noch nicht 18, brauchen wir die Zustimmung deiner Eltern oder deiner gesetzlichen Vertretung.',
+    ].join('\n'),
     max: 3000, multiline: true,
+  },
+  categories: {
+    label: 'Mitgliederkategorien auf «Mitglied werden» (eine pro Zeile: «Titel: Text»)',
+    default: [
+      'Ordentliche Mitglieder: Du hast an der Academic Gateway einen Lehrgang (Matura, Berufsmaturität, Passerelle oder IB) bis zum Ende besucht und die Abschlussprüfungen abgelegt. Ob du bestanden hast, spielt keine Rolle.',
+      'Assoziierte Mitglieder: Du stehst dem Verein nahe, zum Beispiel als aktuelle Schülerin oder aktueller Schüler. Ein Mitglied schlägt dich vor. Du kannst an allen Anlässen teilnehmen, hast aber kein Stimmrecht.',
+      'Ausserordentliche Mitglieder: Du hast in besonderem Mass zum Erfolg des Vereins beigetragen, zum Beispiel als Förderin oder Förderer.',
+    ].join('\n'),
+    max: 2500, multiline: true,
+  },
+  facts: {
+    label: 'Kurzinfos auf der Seite «Verein» (eine pro Zeile: «Titel: Text»)',
+    default: [
+      'Zweck: Wir pflegen den Austausch unter Ehemaligen der Academic Gateway und zwischen Ehemaligen und aktuellen Schülerinnen und Schülern.',
+      'Rechtsform: Verein nach Art. 60 ff. ZGB mit Sitz in Zürich',
+      'Unabhängig: Rechtlich und organisatorisch unabhängig von der Academic Gateway AG, politisch und konfessionell neutral',
+      'Nicht gewinnorientiert: Der Vorstand arbeitet ehrenamtlich.',
+      'Vereinsversammlung: Einmal im Jahr, in der Regel im März. Ordentliche und ausserordentliche Mitglieder haben je eine Stimme.',
+    ].join('\n'),
+    max: 2500, multiline: true,
   },
   contact_email: { label: 'Kontakt-E-Mail', default: '', max: 200, type: 'email' },
   contact_address: { label: 'Postadresse (optional)', default: '', max: 400, multiline: true },
   instagram_url: { label: 'Instagram-Link (optional)', default: '', max: 300, type: 'url' },
   privacy_text: {
-    label: 'Datenschutzerklärung',
+    label: 'Datenschutzerklärung (Zeilen mit ## am Anfang werden Zwischentitel)',
     default: [
-      'Diese Website wird vom Verein Alumni Academic Gateway betrieben.',
+      '## Wer wir sind',
+      'Verantwortlich für diese Website und die Bearbeitung der Daten ist der Verein «Alumni Academic Gateway» mit Sitz in Zürich (Verein nach Art. 60 ff. ZGB). Wir bearbeiten Personendaten nur für Vereinszwecke und nach dem Schweizer Datenschutzgesetz (DSG).',
       '',
-      'Wenn du dich über «Mitglied werden» anmeldest, speichern wir die Angaben aus dem Formular (Name, E-Mail, Telefon und deine Nachricht), um mit dir Kontakt aufzunehmen und deine Mitgliedschaft zu verwalten. Die Daten sehen nur Vorstandsmitglieder. Wir geben sie nicht an Dritte weiter.',
+      '## Mitgliedschaft',
+      'Wenn du dich über «Mitglied werden» anmeldest, speichern wir die Angaben aus dem Formular: Name, E-Mail, ob du volljährig bist und, falls angegeben, Telefon, Lehrgang und Nachricht. Wir brauchen sie, um über die Aufnahme zu entscheiden und dich zu kontaktieren. Lehnen wir eine Anmeldung ab, löschen wir sie.',
+      'Von Mitgliedern führen wir ein Mitgliederverzeichnis mit Name, Kontaktangaben, Mitgliederkategorie, Eintrittsdatum und bezahlten Mitgliederbeiträgen. Mitteilungen des Vereins, zum Beispiel die Einladung zur Vereinsversammlung, schicken wir an deine E-Mail-Adresse.',
+      'Der Vorstand kann den Mitgliedern ein Verzeichnis mit Namen und Kontaktangaben zugänglich machen. Du kannst jederzeit verlangen, dass du darin nicht aufgeführt wirst.',
       '',
-      'Wenn du dich zu einem Anlass anmeldest, speichern wir deinen Namen, deine E-Mail, deine Antworten auf Zusatzfragen (z.B. zum Essen), den Zeitpunkt der Anmeldung und den zugesagten Teilnahmebeitrag, um den Anlass zu organisieren und abzurechnen. Auch diese Daten sehen nur Vorstandsmitglieder.',
+      '## Anlässe',
+      'Wenn du dich zu einem Anlass anmeldest, speichern wir deinen Namen, deine E-Mail, deine Antworten auf Zusatzfragen (z.B. zum Essen), den Zeitpunkt der Anmeldung und den zugesagten Teilnahmebeitrag. Beim Anlass halten wir fest, wer anwesend war und wer bezahlt hat. Das brauchen wir, um den Anlass zu organisieren und abzurechnen.',
+      'Finanziert die Schule einen Anlass, geben wir ihr die Teilnehmerliste nur bekannt, wenn wir dich bei der Anmeldung darüber informiert haben und du nicht widersprochen hast.',
       '',
-      'Wenn du uns über das Kontaktformular schreibst, speichern wir deinen Namen, deine E-Mail und deine Nachricht, um dir zu antworten.',
+      '## Kontaktformular',
+      'Wenn du uns schreibst, speichern wir deinen Namen, deine E-Mail und deine Nachricht, um dir zu antworten.',
       '',
-      'Die Website setzt ein technisch notwendiges Cookie (Sitzung), damit Formulare sicher abgeschickt werden können. Es gibt keine Werbe- oder Analyse-Cookies.',
+      '## Fotos',
+      'Auf der Website zeigen wir Fotos von unseren Anlässen. Bist du auf einem Foto zu sehen und möchtest das nicht, melde dich bei uns. Wir entfernen es dann. Aufnahmeort und andere versteckte Angaben löschen wir, bevor ein Foto online geht.',
       '',
-      'Du kannst jederzeit Auskunft über deine Daten verlangen oder sie löschen lassen. Schreib uns dazu an die Kontakt-E-Mail.',
+      '## Wer deine Daten sieht',
+      'Zugang haben nur die Mitglieder des Vorstands. An andere geben wir Daten nur weiter, wenn du einverstanden bist, wenn ein Gesetz es verlangt oder wenn unsere Statuten es vorsehen, zum Beispiel bei den Teilnehmerlisten oben oder wenn nach einem schweren Verstoss an einem Anlass eine Absprache mit der Schule nötig ist.',
+      '',
+      '## Cookies und Technik',
+      'Die Website setzt ein technisch notwendiges Cookie (Sitzung), damit Formulare sicher abgeschickt werden können und das Login funktioniert. Es gibt keine Werbe- oder Analyse-Cookies. Zum Schutz vor Missbrauch merkt sich die Website kurzzeitig, von welcher IP-Adresse Formulare abgeschickt wurden.',
+      '',
+      '## Wie lange wir Daten aufbewahren',
+      'Wir bewahren Daten nur so lange auf, wie wir sie für den jeweiligen Zweck brauchen. Unterlagen der Buchhaltung bewahren wir so lange auf, wie es das Gesetz verlangt.',
+      '',
+      '## Deine Rechte',
+      'Du kannst jederzeit Auskunft über deine Daten verlangen, sie berichtigen oder löschen lassen und der Bearbeitung widersprechen. Schreib uns dazu über das Kontaktformular. Du kannst dich auch an den Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB) wenden.',
+      '',
+      'Stand: 21. Dezember 2026',
     ].join('\n'),
-    max: 10000, multiline: true,
+    max: 15000, multiline: true,
   },
 };
 
@@ -53,12 +97,22 @@ const FLAGS = {
   show_fee: { label: 'Mitgliederbeitrag der aktuellen Periode bei «Mitglied werden» zeigen', default: '1' },
 };
 
-/** «Titel: Text» pro Zeile -> [{ title, text }] (höchstens 6) */
-function parsePillars(text) {
-  return text.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 6).map((l) => {
+/** «Titel: Text» pro Zeile -> [{ title, text }] (höchstens max) */
+function parsePillars(text, max = 6) {
+  return text.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, max).map((l) => {
     const i = l.indexOf(':');
     return i < 0 ? { title: l, text: '' } : { title: l.slice(0, i).trim(), text: l.slice(i + 1).trim() };
   });
+}
+
+/** Einfacher Text mit «## Zwischentitel» -> [{ title, text }] */
+function parseSections(text) {
+  const out = [];
+  for (const line of text.split('\n')) {
+    if (line.startsWith('## ')) out.push({ title: line.slice(3).trim(), lines: [] });
+    else { if (!out.length) out.push({ title: '', lines: [] }); out[out.length - 1].lines.push(line); }
+  }
+  return out.map((s) => ({ title: s.title, text: s.lines.join('\n').trim() })).filter((s) => s.title || s.text);
 }
 
 function siteContent() {
@@ -83,4 +137,4 @@ function saveSiteContent(body) {
   return null;
 }
 
-module.exports = { parsePillars, FIELDS, FLAGS, siteContent, saveSiteContent };
+module.exports = { parsePillars, parseSections, FIELDS, FLAGS, siteContent, saveSiteContent };

@@ -15,7 +15,7 @@
     <% applications.forEach(function (a) { %>
       <li class="application">
         <div class="application-main">
-          <strong><%= a.last_name %> <%= a.first_name %></strong>
+          <strong><%= a.last_name %> <%= a.first_name %><% if (a.is_minor) { %> <span class="badge badge-warn">unter 18: Zustimmung der Eltern nötig</span><% } %></strong>
           <span class="muted small"><a href="mailto:<%= a.email %>"><%= a.email %></a><%= a.phone ? ' · ' + a.phone : '' %> · <%= fmtDateTime(a.created_at) %></span>
           <% if (a.background) { %><span class="small">Lehrgang/Abschluss: <%= a.background %></span><% } %>
           <% if (a.message) { %><span class="small prose">«<%= a.message %>»</span><% } %>
@@ -26,6 +26,7 @@
             <select name="member_type" aria-label="Mitgliedstyp für <%= a.first_name %> <%= a.last_name %>">
               <% Object.entries(MEMBER_TYPES).forEach(function ([key, label]) { %><option value="<%= key %>"><%= label %></option><% }) %>
             </select>
+            <% if (a.is_minor) { %><label class="check small"><input type="checkbox" name="guardian_ok" value="1" required> Zustimmung liegt vor</label><% } %>
             <button class="btn btn-small btn-primary" type="submit">Als Mitglied übernehmen</button>
           </form>
           <form method="post" action="/mitglieder/anmeldungen/<%= a.id %>/ablehnen" class="inline" data-confirm="Anmeldung von <%= a.first_name %> <%= a.last_name %> ablehnen und löschen?">
@@ -70,7 +71,7 @@
 <div class="grid-2 wide-left">
   <section class="card">
     <div class="card-head">
-      <h2>Mitgliederliste <span class="muted small"><%= stats.total - stats.associated %> ordentliche · <%= stats.associated %> assoziierte</span></h2>
+      <h2>Mitgliederliste <span class="muted small"><%= stats.total - stats.associated - stats.extraordinary %> ordentliche · <%= stats.associated %> assoziierte<%= stats.extraordinary ? ' · ' + stats.extraordinary + ' ausserordentliche' : '' %></span></h2>
       <input type="search" id="guest-search" placeholder="Mitglied suchen …" aria-label="Mitglied suchen" autocomplete="off">
     </div>
     <% if (!period) { %>
@@ -87,7 +88,7 @@
                   <span class="member-contact muted small">
                     <% if (m.phone) { %>📞 <%= m.phone %><% } else { %><span class="badge badge-warn">Telefon fehlt</span><% } %>
                     <% if (m.email) { %> · <%= m.email %><% } %>
-                    <% if (m.member_type === 'assoziiert') { %><span class="badge badge-info">assoziiert</span><% } %>
+                    <% if (m.member_type !== 'ordentlich') { %><span class="badge badge-info"><%= m.member_type %></span><% } %>
                   </span>
                   <% if (!m.active) { %><span class="badge">ausgetreten</span><% } %>
           <% }; %>
@@ -145,7 +146,7 @@
         <form method="post" action="/mitglieder/import" class="stack top-gap">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <% if (period) { %><input type="hidden" name="periode" value="<%= period.id %>"><% } %>
-          <label>Eine Person pro Zeile: <span class="muted small">«Vorname; Nachname; Telefon; E-Mail», bei assoziierten Mitgliedern zusätzlich «; assoziiert» – aus Excel kopierte Spalten gehen auch</span>
+          <label>Eine Person pro Zeile: <span class="muted small">«Vorname; Nachname; Telefon; E-Mail», wenn nötig zusätzlich «; assoziiert» oder «; ausserordentlich» – aus Excel kopierte Spalten gehen auch</span>
             <textarea name="members" rows="6" placeholder="Anna; Muster; +41 79 123 45 67; anna@example.ch&#10;Beat; Beispiel; 044 123 45 67" required></textarea>
           </label>
           <button class="btn btn-outline" type="submit">Alle hinzufügen</button>

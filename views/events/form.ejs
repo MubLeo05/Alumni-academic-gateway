@@ -32,6 +32,11 @@
       <input type="checkbox" name="signup_open" value="1" <%= e.signup_open ? 'checked' : '' %>>
       Verbindliche Anmeldung über die Website erlauben (Besucher verpflichten sich, den Teilnahmebeitrag zu bezahlen)
     </label>
+    <label class="check">
+      <input type="hidden" name="share_with_school" value="0">
+      <input type="checkbox" name="share_with_school" value="1" <%= e.share_with_school ? 'checked' : '' %>>
+      Die Schule finanziert den Anlass und soll die Namen der Teilnehmenden erhalten (Besucher werden bei der Anmeldung informiert und können widersprechen)
+    </label>
     <label>Anmeldefrist <span class="muted small">(letzter Tag zum Anmelden – leer = bis zum Tag des Events)</span>
       <input type="date" name="signup_until" value="<%= e.signup_until || '' %>">
     </label>

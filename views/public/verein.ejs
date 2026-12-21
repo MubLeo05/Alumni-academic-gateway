@@ -3,6 +3,11 @@
   <p class="eyebrow">Über uns</p>
   <h1>Der Verein</h1>
   <div class="prose pub-text"><%= site.about_text %></div>
+  <% if (facts.length) { %>
+    <dl class="card pub-facts">
+      <% facts.forEach(function (f) { %><div><dt><%= f.title %></dt><dd><%= f.text %></dd></div><% }) %>
+    </dl>
+  <% } %>
 </section>
 <% if (photos.length) { %>
 <section class="wrap pub-section pub-photos" id="fotos">

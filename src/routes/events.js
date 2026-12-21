@@ -72,6 +72,7 @@ function readEvent(req) {
     public_text: str(req.body.public_text, 3000),
     signup_open: [].concat(req.body.signup_open).includes('1') ? 1 : 0,
     signup_until: str(req.body.signup_until, 10) || null,
+    share_with_school: [].concat(req.body.share_with_school).includes('1') ? 1 : 0,
   };
   // Teilnahmebeitrag pro Person (leer oder 0 = gratis)
   e.fee_cents = e.fee === '' || /^0+([.,]0+)?$/.test(e.fee) ? 0 : parseAmount(e.fee);
@@ -90,8 +91,8 @@ router.post('/neu', (req, res) => {
     return res.status(400).render('events/form', { title: 'Neues Event', e, isNew: true });
   }
   const info = db
-    .prepare('INSERT INTO events (name, date, location, description, fee_cents, is_public, public_text, signup_open, signup_until, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-    .run(e.name, e.date, e.location || null, e.description || null, e.fee_cents, e.is_public, e.public_text || null, e.signup_open, e.signup_until, req.user.id);
+    .prepare('INSERT INTO events (name, date, location, description, fee_cents, is_public, public_text, signup_open, signup_until, share_with_school, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .run(e.name, e.date, e.location || null, e.description || null, e.fee_cents, e.is_public, e.public_text || null, e.signup_open, e.signup_until, e.share_with_school, req.user.id);
   flash(req, 'success', 'Event erstellt. Jetzt kannst du die Gästeliste erfassen.');
   res.redirect(`/events/${info.lastInsertRowid}`);
 });
@@ -322,8 +323,8 @@ router.post('/:id/bearbeiten', (req, res) => {
     return res.status(400).render('events/form', { title: 'Event bearbeiten', e: { ...existing, ...e }, isNew: false });
   }
   db.prepare(
-    'UPDATE events SET name = ?, date = ?, location = ?, description = ?, fee_cents = ?, is_public = ?, public_text = ?, signup_open = ?, signup_until = ? WHERE id = ?'
-  ).run(e.name, e.date, e.location || null, e.description || null, e.fee_cents, e.is_public, e.public_text || null, e.signup_open, e.signup_until, existing.id);
+    'UPDATE events SET name = ?, date = ?, location = ?, description = ?, fee_cents = ?, is_public = ?, public_text = ?, signup_open = ?, signup_until = ?, share_with_school = ? WHERE id = ?'
+  ).run(e.name, e.date, e.location || null, e.description || null, e.fee_cents, e.is_public, e.public_text || null, e.signup_open, e.signup_until, e.share_with_school, existing.id);
   syncEventFees(existing.id); // Name/Datum der Sammelbuchung nachführen
   flash(req, 'success', 'Event gespeichert.');
   res.redirect(`/events/${existing.id}`);
@@ -557,6 +558,18 @@ router.post('/:id/gaeste/:gid/loeschen', (req, res) => {
   });
   flash(req, 'success', `${g.name} von der Gästeliste entfernt.`);
   res.redirect(`/events/${e.id}`);
+});
+
+// Teilnehmerliste für die Schule: nur Personen, die bei der Anmeldung informiert wurden und nicht
+// widersprochen haben (Art. 34 Abs. 4 der Statuten). Enthält bewusst nur die Namen.
+router.get('/:id/schulliste.csv', (req, res) => {
+  const e = loadManaged(req, res);
+  if (!e) return;
+  if (!e.share_with_school) return res.redirect(`/events/${e.id}`);
+  const names = db.prepare('SELECT name FROM guests WHERE event_id = ? AND school_ok = 1 ORDER BY name COLLATE NOCASE').all(e.id);
+  res.set('Content-Type', 'text/csv; charset=utf-8');
+  res.set('Content-Disposition', `attachment; filename="teilnehmende-schule-${e.id}.csv"`);
+  res.send(toCsv(['Name'], names.map((g) => [g.name])));
 });
 
 router.get('/:id/anwesenheit.csv', (req, res) => {

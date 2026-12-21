@@ -202,7 +202,7 @@ if (getSettingRaw('migration_refund_by_on_approval') !== '1') {
   db.prepare("INSERT INTO settings (key, value) VALUES ('migration_refund_by_on_approval', '1') ON CONFLICT(key) DO UPDATE SET value = '1'").run();
 }
 
-// v13: Mitgliedstyp: 'ordentlich' oder 'assoziiert'
+// v13: Mitgliedstyp: 'ordentlich', 'ausserordentlich' oder 'assoziiert' (Art. 5 der Statuten)
 addColumn('members', 'member_type', "TEXT NOT NULL DEFAULT 'ordentlich'");
 
 // v10: Kontotyp. 'vorstand' = volles Vorstandskonto, 'mitglied' = Vereinsmitglied mit stark eingeschränktem
@@ -296,6 +296,14 @@ CREATE TABLE IF NOT EXISTS messages (
   done_by    INTEGER REFERENCES users(id)
 );
 `);
+
+// v21: Vorgaben aus den Statuten
+//   applications.is_minor: unter 18 – die Aufnahme braucht die Zustimmung der gesetzlichen Vertretung (Art. 7 Abs. 5)
+//   events.share_with_school: Teilnehmerliste soll an die Schule gehen (Art. 34 Abs. 4)
+//   guests.school_ok: 1 = informiert und nicht widersprochen, 0 = widersprochen, NULL = nicht informiert
+addColumn('applications', 'is_minor', 'INTEGER');
+addColumn('events', 'share_with_school', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('guests', 'school_ok', 'INTEGER');
 
 // v5: Dateiablage pro Event (Flyer, Präsentationen, Fotos …)
 db.exec(`

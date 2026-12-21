@@ -3,7 +3,7 @@
 const express = require('express');
 const { db, tx } = require('../db');
 const { questionsFor, readAnswers, saveAnswers } = require('../questions');
-const { siteContent, parsePillars } = require('../site');
+const { siteContent, parsePillars, parseSections } = require('../site');
 const { heroPhoto, galleryPhotos, eventPhotos, teaserPhoto, sendPhoto } = require('../photos');
 const { POSITIONS, positionsOf } = require('../permissions');
 const { flash, str, today, fmtCHF } = require('../helpers');
@@ -16,7 +16,7 @@ router.use((req, res, next) => {
   next();
 });
 
-const EVENT_COLS = 'id, name, date, location, public_text, fee_cents, signup_open, signup_until, closed_at, recap_text, recap_published';
+const EVENT_COLS = 'id, name, date, location, public_text, fee_cents, signup_open, signup_until, closed_at, recap_text, recap_published, share_with_school';
 
 // Ein veröffentlichter Rückblick zählt schon am Tag des Anlasses als «vergangen».
 function publicEvents(upcoming, limit) {
@@ -65,7 +65,7 @@ router.get('/', (req, res) => {
 
 router.get('/verein', (req, res) => {
   const site = res.locals.site;
-  res.render('public/verein', { title: 'Verein', page: 'verein', board: site.show_board ? board() : [], photos: galleryPhotos() });
+  res.render('public/verein', { title: 'Verein', page: 'verein', facts: parsePillars(site.facts, 10), board: site.show_board ? board() : [], photos: galleryPhotos() });
 });
 
 router.get('/fotos/:name', sendPhoto);
@@ -118,7 +118,7 @@ router.post('/kontakt', (req, res) => {
 });
 
 router.get('/datenschutz', (req, res) => {
-  res.render('public/datenschutz', { title: 'Datenschutz', page: 'datenschutz' });
+  res.render('public/datenschutz', { title: 'Datenschutz', page: 'datenschutz', sections: parseSections(res.locals.site.privacy_text) });
 });
 
 // ---------- Verbindliche Anmeldung zu einem Anlass ----------
@@ -127,7 +127,7 @@ const MAX_SIGNUPS_PER_HOUR = 60;
 
 function loadPublicEvent(req, res) {
   const ev = db.prepare(
-    `SELECT id, name, date, location, public_text, fee_cents, signup_open, signup_until, closed_at
+    `SELECT id, name, date, location, public_text, fee_cents, signup_open, signup_until, closed_at, share_with_school
      FROM events WHERE id = ? AND is_public = 1`
   ).get(Number(req.params.id));
   if (!ev) res.redirect('/anlaesse');
@@ -158,6 +158,9 @@ router.post('/anlaesse/:id/anmelden', (req, res) => {
   };
   const questions = questionsFor(ev.id);
   const { answers, error: answerError } = readAnswers(questions, req.body);
+  // Teilnehmerliste an die Schule nur, wenn der Hinweis im Formular stand und nicht widersprochen wurde (Art. 34 Abs. 4)
+  f.no_school = req.body.no_school === '1';
+  const schoolOk = ev.share_with_school && req.body.school_notice === '1' ? (f.no_school ? 0 : 1) : null;
   const done = { event_id: ev.id, committed_cents: ev.fee_cents };
   if (str(req.body.website, 200)) { // Lockvogel-Feld: nichts speichern
     req.session.signupDone = done;
@@ -177,8 +180,8 @@ router.post('/anlaesse/:id/anmelden', (req, res) => {
   }
   recent.get('event:' + req.ip).push(Date.now());
   tx(() => {
-    const info = db.prepare("INSERT INTO guests (event_id, name, email, committed_at, committed_cents) VALUES (?, ?, ?, datetime('now'), ?)")
-      .run(ev.id, `${f.first_name} ${f.last_name}`, f.email, ev.fee_cents);
+    const info = db.prepare("INSERT INTO guests (event_id, name, email, committed_at, committed_cents, school_ok) VALUES (?, ?, ?, datetime('now'), ?, ?)")
+      .run(ev.id, `${f.first_name} ${f.last_name}`, f.email, ev.fee_cents, schoolOk);
     saveAnswers(info.lastInsertRowid, answers);
   });
   req.session.signupDone = done;
@@ -196,7 +199,7 @@ function tooMany(ip, max = 5) {
 }
 
 router.get('/mitglied-werden', (req, res) => {
-  res.render('public/mitglied', { title: 'Mitglied werden', page: 'mitglied', fee: currentFee(), f: {}, sent: req.query.danke === '1' });
+  res.render('public/mitglied', { title: 'Mitglied werden', page: 'mitglied', fee: currentFee(), categories: parsePillars(res.locals.site.categories), f: {}, sent: req.query.danke === '1' });
 });
 
 router.post('/mitglied-werden', (req, res) => {
@@ -206,6 +209,7 @@ router.post('/mitglied-werden', (req, res) => {
     email: str(req.body.email, 200),
     phone: str(req.body.phone, 40),
     background: str(req.body.background, 200),
+    age: ['16', '18'].includes(req.body.age) ? req.body.age : '',
     message: str(req.body.message, 3000),
   };
   // Lockvogel-Feld: Menschen sehen es nicht, Spam-Programme füllen es aus
@@ -214,16 +218,17 @@ router.post('/mitglied-werden', (req, res) => {
   if (!f.first_name || !f.last_name) error = 'Bitte gib deinen Vor- und Nachnamen an.';
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) error = 'Bitte gib eine gültige E-Mail-Adresse an.';
   else if (f.phone && !(/^\+?[\d\s/().-]+$/.test(f.phone) && (f.phone.match(/\d/g) || []).length >= 7)) error = 'Die Telefonnummer sieht ungültig aus.';
+  else if (!f.age) error = 'Bitte gib an, ob du schon 18 bist. Mitglied werden kannst du ab 16 Jahren.';
   else if (req.body.consent !== '1') error = 'Bitte bestätige, dass wir deine Angaben dafür speichern dürfen.';
   else if (tooMany(req.ip)) error = 'Es kamen gerade sehr viele Anmeldungen. Bitte versuche es später nochmals.';
   if (error) {
     res.locals.flash = [{ type: 'error', message: error }];
-    return res.status(400).render('public/mitglied', { title: 'Mitglied werden', page: 'mitglied', fee: currentFee(), f, sent: false });
+    return res.status(400).render('public/mitglied', { title: 'Mitglied werden', page: 'mitglied', fee: currentFee(), categories: parsePillars(res.locals.site.categories), f, sent: false });
   }
   recent.get(req.ip).push(Date.now());
   db.prepare(
-    'INSERT INTO applications (first_name, last_name, email, phone, background, message) VALUES (?, ?, ?, ?, ?, ?)'
-  ).run(f.first_name, f.last_name, f.email, f.phone || null, f.background || null, f.message || null);
+    'INSERT INTO applications (first_name, last_name, email, phone, background, message, is_minor) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  ).run(f.first_name, f.last_name, f.email, f.phone || null, f.background || null, f.message || null, f.age === '16' ? 1 : 0);
   res.redirect('/mitglied-werden?danke=1');
 });
 

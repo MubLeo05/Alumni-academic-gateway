@@ -9,7 +9,8 @@ const { flash, str, parseAmount, centsToInput, toCsv, fmtDateTime, fmtCHF } = re
 
 const router = express.Router();
 
-const MEMBER_TYPES = { ordentlich: 'Ordentliches Mitglied', assoziiert: 'Assoziiertes Mitglied' };
+// Kategorien nach Art. 5 der Statuten
+const MEMBER_TYPES = { ordentlich: 'Ordentliches Mitglied', assoziiert: 'Assoziiertes Mitglied', ausserordentlich: 'Ausserordentliches Mitglied' };
 const memberType = (v) => (Object.hasOwn(MEMBER_TYPES, String(v)) ? String(v) : null);
 router.use((req, res, next) => { res.locals.MEMBER_TYPES = MEMBER_TYPES; next(); });
 
@@ -54,6 +55,7 @@ router.get('/', (req, res) => {
       total: active.length,
       paid: paid.length,
       paidSum: paid.reduce((s, m) => s + m.paid_cents, 0),
+      extraordinary: active.filter((m) => m.member_type === 'ausserordentlich').length,
       associated: active.filter((m) => m.member_type === 'assoziiert').length,
       openSum: period ? (active.length - paid.length) * period.amount_cents : 0,
     },
@@ -94,7 +96,7 @@ function readMember(body, { phoneOptional = false } = {}) {
   };
   let error = null;
   if (!m.first_name || !m.last_name) error = 'Bitte gib Vorname und Nachname an.';
-  else if (!m.member_type) error = 'Bitte wähle, ob es ein ordentliches oder assoziiertes Mitglied ist.';
+  else if (!m.member_type) error = 'Bitte wähle, zu welcher Kategorie das Mitglied gehört.';
   else if (!m.phone && !phoneOptional) error = 'Bitte gib die Telefonnummer an.';
   else if (m.phone && !isPhone(m.phone)) error = 'Die Telefonnummer sieht ungültig aus (Beispiel: +41 79 123 45 67).';
   else if (m.email && !EMAIL_RE.test(m.email)) error = 'Die E-Mail-Adresse ist ungültig.';
@@ -104,7 +106,7 @@ function readMember(body, { phoneOptional = false } = {}) {
 /**
  * Liste einfügen, eine Person pro Zeile, Teile getrennt mit ; oder Tab (z.B. aus Excel kopiert):
  *   «Vorname; Nachname; Telefon; E-Mail»  – Reihenfolge von Telefon/E-Mail egal, beide optional.
- *   Steht irgendwo «assoziiert», wird es ein assoziiertes Mitglied, sonst ein ordentliches.
+ *   Steht irgendwo «assoziiert» oder «ausserordentlich», wird diese Kategorie gewählt, sonst «ordentlich».
  *   Ohne Trennzeichen («Anna Maria Muster») gilt das letzte Wort als Nachname.
  */
 function parseLines(text) {
@@ -112,7 +114,7 @@ function parseLines(text) {
     .split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 2000)
     .map((line) => {
       const all = line.split(/[;\t]/).map((p) => p.trim()).filter(Boolean);
-      const isType = (p) => /^(ordentlich|assoz)\S*(\s+mitglied)?$/i.test(p);
+      const isType = (p) => /^(ordentlich|ausserordentlich|assoz)\S*(\s+mitglied)?$/i.test(p);
       const typeText = all.length > 1 ? all.find(isType) : null;
       const parts = all.filter((p) => p !== typeText);
       const email = parts.find((p) => EMAIL_RE.test(p)) || null;
@@ -129,7 +131,7 @@ function parseLines(text) {
       return {
         first_name: first.slice(0, 100), last_name: last.slice(0, 100),
         phone: phone ? cleanPhone(phone) : null, email,
-        member_type: /^assoz/i.test(typeText || '') ? 'assoziiert' : 'ordentlich',
+        member_type: /^assoz/i.test(typeText || '') ? 'assoziiert' : /^ausser/i.test(typeText || '') ? 'ausserordentlich' : 'ordentlich',
       };
     })
     .filter((m) => m.first_name || m.last_name);
@@ -177,7 +179,11 @@ function loadApplication(req, res) {
 router.post('/anmeldungen/:aid/uebernehmen', requireManage, (req, res) => {
   const a = loadApplication(req, res);
   if (!a) return;
-  const note = [a.background, a.message].filter(Boolean).join(' – ').slice(0, 2000) || null;
+  if (a.is_minor && req.body.guardian_ok !== '1') {
+    flash(req, 'error', `${fullName(a.first_name, a.last_name)} ist noch nicht 18. Für die Aufnahme braucht es zuerst die Zustimmung der gesetzlichen Vertretung (Art. 7 der Statuten).`);
+    return res.redirect('/mitglieder#anmeldungen');
+  }
+  const note = [a.background, a.message, a.is_minor ? 'Unter 18 bei der Aufnahme, Zustimmung der gesetzlichen Vertretung liegt vor' : null].filter(Boolean).join(' – ').slice(0, 2000) || null;
   tx(() => {
     const info = db.prepare('INSERT INTO members (name, first_name, last_name, phone, email, note, member_type) VALUES (?, ?, ?, ?, ?, ?, ?)')
       .run(fullName(a.first_name, a.last_name), a.first_name, a.last_name, a.phone, a.email, note, memberType(req.body.member_type) || 'ordentlich');
