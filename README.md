@@ -68,9 +68,9 @@ Die Schule kann ein eigenes Login bekommen (Admin → Benutzer → «+ Schul-Log
 
 - **Events in Planung**: Name, Datum, Ort und Budget (alle künftigen Events, auch nicht öffentliche)
 - **Budgets der Schule**: Betrag, ausgegeben, in Prüfung, noch verfügbar (ohne die einzelnen Buchungen und ohne Notizen)
-- **Schlussabrechnungen**: erst nach Abschluss und Freigabe durch Präsidium **und** Quästor. Sie enthalten die Namen der Personen, die etwas ausgelegt haben
+- **Schlussabrechnungen**: erst nach Abschluss und Freigabe durch Präsidium **und** Quästor. Zu jeder Position sieht die Schule, wer sie bezahlt hat, und kann die Quittung öffnen (nur bei freigegebenen Abrechnungen)
 
-Alles andere ist gesperrt, auch Wahlen, Abstimmungen, Gästelisten, Belege, Mitglieder und Dokumente.
+Alles andere ist gesperrt, auch Wahlen, Abstimmungen, Gästelisten, andere Belege, Mitglieder und Dokumente.
 
 ### Ämter und Rechte
 

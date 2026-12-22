@@ -46,9 +46,9 @@
 
   <h2>Einzelpositionen (<%= s.count %> <%= s.count === 1 ? 'Position' : 'Positionen' %>)</h2>
   <table class="grid lines">
-    <thead><tr><th>Person</th><th>Datum</th><th>Grund</th><th class="num">Betrag</th></tr></thead>
+    <thead><tr><th><%= locals.receiptBase ? 'Bezahlt von' : 'Person' %></th><th>Datum</th><th>Grund</th><th class="num">Betrag</th><% if (locals.receiptBase) { %><th class="receipt">Quittung</th><% } %></tr></thead>
     <tbody>
-      <% s.lines.forEach(function (t) { %><tr><td><%= t.payer %></td><td class="num"><%= fmtDate(t.date) %></td><td><%= t.description %></td><td class="num"><%= n(t.amount_cents) %></td></tr><% }) %>
+      <% s.lines.forEach(function (t) { %><tr><td><%= t.payer %></td><td class="num"><%= fmtDate(t.date) %></td><td><%= t.description %></td><td class="num"><%= n(t.amount_cents) %></td><% if (locals.receiptBase) { %><td class="receipt"><% if (t.receipt_file) { %><a href="<%= receiptBase %>/<%= t.id %>" target="_blank" rel="noopener" aria-label="Quittung ansehen: <%= t.description %>">ansehen</a><% } else { %>fehlt<% } %></td><% } %></tr><% }) %>
     </tbody>
   </table>
   <% } else { %>
