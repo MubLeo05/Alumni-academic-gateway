@@ -6,11 +6,13 @@
  *     Zahlungsart «privat», Rückerstattung durch den Verein). Was die Schule zurückzahlt, läuft nicht hier.
  *  2. Freigabe durch das Präsidium (Präsidentin oder Vize-Präsident) UND durch den Quästor.
  *     Dieselbe Person kann nicht beide Freigaben geben (Vier-Augen-Prinzip).
+ *     Bei der Freigabe wird elektronisch unterschrieben (siehe src/signatures.js).
  *  3. Erst danach markiert der Quästor die Überweisungen als «überwiesen».
  *  4. Jede Person bestätigt selbst, dass sie das Geld erhalten hat.
  */
 const { db, tx } = require('./db');
 const { isAdmin, hasPosition, canFinance } = require('./permissions');
+const { clearSignatures } = require('./signatures');
 
 const canCloseEvent = (u) => isAdmin(u) || hasPosition(u, 'praesidentin');
 const canApprovePraesidium = (u) => isAdmin(u) || hasPosition(u, 'praesidentin', 'vizepraesident');
@@ -54,6 +56,7 @@ function approvalState(e) {
 function closeEvent(eventId, userId) {
   tx(() => {
     db.prepare('DELETE FROM event_settlements WHERE event_id = ?').run(eventId);
+    clearSignatures(eventId);
     const insert = db.prepare('INSERT INTO event_settlements (event_id, user_id, amount_cents) VALUES (?, ?, ?)');
     for (const p of previewSettlement(eventId)) if (p.user_id) insert.run(eventId, p.user_id, p.amount_cents);
     db.prepare(
@@ -67,6 +70,7 @@ function closeEvent(eventId, userId) {
 function reopenEvent(eventId) {
   tx(() => {
     db.prepare('DELETE FROM event_settlements WHERE event_id = ?').run(eventId);
+    clearSignatures(eventId);
     db.prepare(
       `UPDATE events SET closed_at = NULL, closed_by = NULL,
          approved_praes_by = NULL, approved_praes_at = NULL, approved_quaestor_by = NULL, approved_quaestor_at = NULL

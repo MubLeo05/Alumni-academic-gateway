@@ -217,7 +217,7 @@
   <% } else { %>
     <p class="muted">Abgeschlossen am <%= fmtDateTime(e.closed_at) %><%= e.closed_by_name ? ' von ' + e.closed_by_name : '' %>.</p>
     <p><a class="btn btn-primary" href="/events/<%= e.id %>/schlussabrechnung" target="_blank" rel="noopener">Abrechnung (PDF)</a>
-      <span class="muted small">Automatisch aus allen genehmigten Buchungen – zum Drucken oder als PDF speichern und unterschreiben.</span></p>
+      <span class="muted small">Automatisch aus allen genehmigten Buchungen – zum Drucken oder als PDF speichern. Die Unterschriften stehen unten in der Abrechnung.</span></p>
 
     <div class="approvals">
       <div class="approval <%= approval.praesidium ? 'is-done' : '' %>">
@@ -227,12 +227,16 @@
           <span class="muted small"><%= approval.praesidium ? approval.praesidium.by + ', ' + fmtDateTime(approval.praesidium.at) : 'Präsidentin oder Vize-Präsident' %></span>
         </div>
         <% if (canApprovePraes && (!approval.praesidium || e.approved_praes_by === currentUser.id || isAdmin)) { %>
-          <form method="post" action="/events/<%= e.id %>/freigeben" class="inline">
-            <input type="hidden" name="_csrf" value="<%= csrf %>">
-            <input type="hidden" name="rolle" value="praes">
-            <% if (approval.praesidium) { %><input type="hidden" name="undo" value="1"><button class="btn btn-small btn-outline" type="submit">zurückziehen</button>
-            <% } else { %><button class="btn btn-small btn-primary" type="submit">Freigeben</button><% } %>
-          </form>
+          <% if (approval.praesidium || impersonator) { %>
+            <form method="post" action="/events/<%= e.id %>/freigeben" class="inline">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <input type="hidden" name="rolle" value="praes">
+              <% if (approval.praesidium) { %><input type="hidden" name="undo" value="1"><button class="btn btn-small btn-outline" type="submit">zurückziehen</button>
+              <% } else { %><button class="btn btn-small btn-primary" type="submit">Freigeben (ohne Unterschrift)</button><% } %>
+            </form>
+          <% } else { %>
+            <%- include('_sign-form', { action: '/events/' + e.id + '/freigeben', label: 'Freigeben und unterschreiben', role: 'praes' }) %>
+          <% } %>
         <% } %>
       </div>
       <div class="approval <%= approval.quaestor ? 'is-done' : '' %>">
@@ -242,12 +246,16 @@
           <span class="muted small"><%= approval.quaestor ? approval.quaestor.by + ', ' + fmtDateTime(approval.quaestor.at) : 'Quästor' %></span>
         </div>
         <% if (canApproveQuaestor && (!approval.quaestor || e.approved_quaestor_by === currentUser.id || isAdmin)) { %>
-          <form method="post" action="/events/<%= e.id %>/freigeben" class="inline">
-            <input type="hidden" name="_csrf" value="<%= csrf %>">
-            <input type="hidden" name="rolle" value="quaestor">
-            <% if (approval.quaestor) { %><input type="hidden" name="undo" value="1"><button class="btn btn-small btn-outline" type="submit">zurückziehen</button>
-            <% } else { %><button class="btn btn-small btn-primary" type="submit">Freigeben</button><% } %>
-          </form>
+          <% if (approval.quaestor || impersonator) { %>
+            <form method="post" action="/events/<%= e.id %>/freigeben" class="inline">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <input type="hidden" name="rolle" value="quaestor">
+              <% if (approval.quaestor) { %><input type="hidden" name="undo" value="1"><button class="btn btn-small btn-outline" type="submit">zurückziehen</button>
+              <% } else { %><button class="btn btn-small btn-primary" type="submit">Freigeben (ohne Unterschrift)</button><% } %>
+            </form>
+          <% } else { %>
+            <%- include('_sign-form', { action: '/events/' + e.id + '/freigeben', label: 'Freigeben und unterschreiben', role: 'quaestor' }) %>
+          <% } %>
         <% } %>
       </div>
     </div>
@@ -255,6 +263,26 @@
       <p class="muted small">Erst wenn beide Freigaben erteilt sind, kann der Quästor die Beträge überweisen. Dieselbe Person kann nicht beide Freigaben geben.</p>
     <% } %>
 
+    <% var iApproved = (approval.praesidium && e.approved_praes_by === currentUser.id) || (approval.quaestor && e.approved_quaestor_by === currentUser.id); %>
+    <h3>Unterschriften</h3>
+    <% if (!signatures.length) { %><p class="muted">Noch niemand hat unterschrieben.</p><% } else { %>
+      <ul class="sign-list">
+        <% signatures.forEach(function (x) { %>
+          <li>
+            <svg viewBox="0 0 <%= signSize.width %> <%= signSize.height %>" role="img" aria-label="Unterschrift von <%= x.name %>"><path d="<%= x.drawing %>"></path></svg>
+            <span><strong><%= x.name %></strong> (<%= x.office %>)<br><span class="muted small"><%= fmtDateTime(x.signed_at) %></span>
+              <% if (!x.valid) { %><br><span class="settle-state warn">Gilt nicht mehr: Die Abrechnung wurde danach geändert. Bitte nochmals unterschreiben.</span><% } %></span>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+    <% if (impersonator) { %>
+      <p class="muted small">In der «Ansicht als …» kannst du nicht für andere unterschreiben.</p>
+    <% } else if (iApproved && !(mySignature && mySignature.valid)) { %>
+      <%- include('_sign-form', { action: '/events/' + e.id + '/unterschreiben', label: mySignature ? 'Nochmals unterschreiben' : 'Unterschreiben', role: '' }) %>
+    <% } %>
+
+    <h3>Rückerstattungen</h3>
     <% if (!settlements.length) { %>
       <p class="muted">Niemand hat für dieses Event privat etwas ausgelegt – es gibt nichts zurückzuerstatten.</p>
     <% } else { %>
@@ -306,7 +334,7 @@
     <% var anyPaid = settlements.some(function (s) { return s.paid_out_at; }); %>
     <% if (canClose && (!anyPaid || isAdmin)) { %>
       <form method="post" action="/events/<%= e.id %>/oeffnen" class="top-gap"
-            data-confirm="<%= anyPaid ? 'Event wieder öffnen? Es wurde schon Geld überwiesen – das bleibt bei den Quittungen vermerkt. Freigaben und Bestätigungen werden zurückgesetzt.' : 'Event wieder öffnen? Abrechnung und Freigaben werden zurückgesetzt.' %>">
+            data-confirm="<%= anyPaid ? 'Event wieder öffnen? Es wurde schon Geld überwiesen – das bleibt bei den Quittungen vermerkt. Freigaben, Unterschriften und Bestätigungen werden zurückgesetzt.' : 'Event wieder öffnen? Abrechnung, Freigaben und Unterschriften werden zurückgesetzt.' %>">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <button class="btn btn-small btn-outline" type="submit">Event wieder öffnen</button>
       </form>

@@ -10,6 +10,7 @@ const { db, UPLOAD_DIR } = require('../db');
 const { forbidden } = require('../middleware');
 const { budgetStats } = require('../budgets');
 const { eventStatement } = require('../statement');
+const { signaturesFor } = require('../signatures');
 const { today } = require('../helpers');
 
 const router = express.Router();
@@ -42,7 +43,8 @@ router.get('/abrechnung/:id', (req, res) => {
      WHERE e.id = ? AND ${RELEASED}`
   ).get(Number(req.params.id));
   if (!e) return res.status(404).render('error', { title: 'Nicht gefunden', message: 'Diese Abrechnung gibt es nicht oder sie ist noch nicht freigegeben.' });
-  res.render('events/statement', { title: `Abrechnung ${e.name}`, e, s: eventStatement(e), backUrl: '/schule#abrechnungen', backLabel: 'Zurück zur Übersicht', receiptBase: `/schule/abrechnung/${e.id}/quittung` });
+  const s = eventStatement(e);
+  res.render('events/statement', { title: `Abrechnung ${e.name}`, e, s, signatures: signaturesFor(e, s), backUrl: '/schule#abrechnungen', backLabel: 'Zurück zur Übersicht', receiptBase: `/schule/abrechnung/${e.id}/quittung` });
 });
 
 // Quittung zu einer Position: nur genehmigte Ausgaben eines Events, dessen Abrechnung freigegeben ist.

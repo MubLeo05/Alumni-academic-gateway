@@ -62,10 +62,25 @@
     <% if (s.final) { %>Abgeschlossen am <%= fmtDate(e.closed_at.slice(0, 10)) %><%= e.closed_by_name ? ' von ' + e.closed_by_name : '' %>.<% } %>
   </p>
 
-  <div class="signs">
-    <div>Ort, Datum</div>
-    <div><strong><%= s.signer ? s.signer + ' (Präsidentin)' : 'Präsidium' %></strong><br>Unterschrift</div>
-  </div>
+  <% var valid = signatures.filter(function (x) { return x.valid; }); %>
+  <% if (signatures.length > valid.length) { %>
+    <p class="note resign">Die Abrechnung wurde nach <%= signatures.length - valid.length === 1 ? 'einer Unterschrift' : signatures.length - valid.length + ' Unterschriften' %> geändert. Sie muss nochmals unterschrieben werden, die alten Unterschriften werden hier nicht gezeigt.</p>
+  <% } %>
+  <% if (valid.length) { %>
+    <div class="esigns">
+      <% valid.forEach(function (x) { %>
+        <div>
+          <svg viewBox="0 0 600 200" role="img" aria-label="Unterschrift von <%= x.name %>"><path d="<%= x.drawing %>"></path></svg>
+          <p><strong><%= x.name %></strong> (<%= x.office %>)<br>Elektronisch unterschrieben am <%= fmtDateTime(x.signed_at) %></p>
+        </div>
+      <% }) %>
+    </div>
+  <% } else { %>
+    <div class="signs">
+      <div>Ort, Datum</div>
+      <div><strong><%= s.signer ? s.signer + ' (Präsidentin)' : 'Präsidium' %></strong><br>Unterschrift</div>
+    </div>
+  <% } %>
 </main>
 </body>
 </html>
