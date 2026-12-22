@@ -21,6 +21,53 @@
   <button class="btn btn-primary" type="submit">Speichern</button>
 </form>
 
+<div class="card narrow" id="email">
+  <div class="card-head">
+    <h2>E-Mail-Postfach</h2>
+    <span class="muted small"><%= mailReady ? 'Eingerichtet' : 'Noch nicht eingerichtet' %></span>
+  </div>
+  <p class="muted small">Damit der Vorstand unter «Nachrichten» direkt antworten kann und sieht, was zurückkommt. Die Website liest im Postfach nur und verändert nichts. Für Hostpoint ist alles vorausgefüllt, es fehlt nur das Passwort des Postfachs.</p>
+  <form method="post" action="/admin/email" class="stack" autocomplete="off">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label>Absender-Adresse
+      <input type="email" name="address" value="<%= mail.address %>" maxlength="200" required>
+    </label>
+    <div class="row">
+      <label>Postausgangs-Server (SMTP)
+        <input name="host" value="<%= mail.host %>" maxlength="253" placeholder="mail.beispiel.ch" required>
+      </label>
+      <label>Port
+        <select name="port">
+          <% MAIL_PORTS.forEach(function (p) { %><option value="<%= p %>" <%= p === mail.port ? 'selected' : '' %>><%= p %></option><% }) %>
+        </select>
+      </label>
+    </div>
+    <label>Posteingangs-Server (IMAP, Port 993) <span class="muted small">(leer = Antworten nur im Postfach lesen)</span>
+      <input name="imap_host" value="<%= mail.imapHost %>" maxlength="253">
+    </label>
+    <label>Benutzername <span class="muted small">(meistens die E-Mail-Adresse)</span>
+      <input name="username" value="<%= mail.username || mail.address %>" maxlength="200" required>
+    </label>
+    <label>Passwort <% if (mail.hasPassword) { %><span class="muted small">(leer lassen = unverändert)</span><% } %>
+      <input type="password" name="password" maxlength="500" autocomplete="new-password" <%= mail.hasPassword ? '' : 'required' %>>
+    </label>
+    <p class="muted small">Das Passwort wird verschlüsselt gespeichert und nie mehr angezeigt.</p>
+    <button class="btn btn-primary" type="submit">Speichern</button>
+  </form>
+  <% if (mailReady) { %>
+    <div class="actions top-gap">
+      <form method="post" action="/admin/email/test" class="inline" data-once="Wird verschickt …">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn btn-small btn-outline" type="submit">Test-E-Mail an <%= mail.address %></button>
+      </form>
+      <form method="post" action="/admin/email/entfernen" class="inline" data-confirm="Passwort entfernen? Die Website kann dann keine E-Mails mehr verschicken.">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn btn-small btn-ghost" type="submit">Passwort entfernen</button>
+      </form>
+    </div>
+  <% } %>
+</div>
+
 <% if (s.test_phase) { %>
 <form method="post" action="/admin/testphase/beenden" class="card stack narrow highlight-card" id="testphase" data-confirm="Testphase endgültig beenden? Du kannst sie nicht wieder einschalten.">
   <input type="hidden" name="_csrf" value="<%= csrf %>">

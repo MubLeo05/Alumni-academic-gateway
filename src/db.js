@@ -297,6 +297,39 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 `);
 
+// v24: Antworten auf Nachrichten, verschickt über das Vereinspostfach (siehe src/mail.js)
+//   status: 'sendet' (läuft gerade), 'gesendet' oder 'unklar' (Verbindung beim Versand abgebrochen)
+//   mail_id: Kennung der E-Mail (Message-ID), auf die sich spätere Antworten beziehen
+//   token: aus dem Formular, verhindert doppeltes Verschicken
+db.exec(`
+CREATE TABLE IF NOT EXISTS message_replies (
+  id         INTEGER PRIMARY KEY,
+  message_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+  token      TEXT NOT NULL UNIQUE,
+  mail_id    TEXT UNIQUE,
+  subject    TEXT NOT NULL,
+  body       TEXT NOT NULL,
+  status     TEXT NOT NULL DEFAULT 'sendet' CHECK (status IN ('sendet', 'gesendet', 'unklar')),
+  sent_by    INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_replies_message ON message_replies(message_id);
+
+-- Was die Personen zurückschreiben, aus dem Vereinspostfach geholt (siehe src/inbox.js)
+CREATE TABLE IF NOT EXISTS message_incoming (
+  id          INTEGER PRIMARY KEY,
+  message_id  INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+  mail_id     TEXT NOT NULL UNIQUE,
+  from_name   TEXT,
+  from_email  TEXT NOT NULL,
+  body        TEXT NOT NULL,
+  attachments INTEGER NOT NULL DEFAULT 0,
+  auto        INTEGER NOT NULL DEFAULT 0,
+  received_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_incoming_message ON message_incoming(message_id);
+`);
+
 // v21: Vorgaben aus den Statuten
 //   applications.is_minor: unter 18 – die Aufnahme braucht die Zustimmung der gesetzlichen Vertretung (Art. 7 Abs. 5)
 //   events.share_with_school: Teilnehmerliste soll an die Schule gehen (Art. 34 Abs. 4)

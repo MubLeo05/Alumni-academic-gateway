@@ -33,6 +33,7 @@ Jedes Vorstandsmitglied hat ein eigenes Login.
 | **Events & Anwesenheit** | Events mit Teilnahmebeitrag anlegen, Gästeliste erfassen, Gäste am Eingang per Klick einchecken und Beitrag als bezahlt markieren (auch auf dem Handy, mit Suche), Anwesenheitsliste als CSV, **Dateiablage** pro Event (Flyer, Präsentationen, Fotos … mehrere Dateien auf einmal) |
 | **Event-Abrechnung** | Nach dem Event: abschliessen → Freigabe durch Präsidium **und** Quästor → Quästor überweist → jede Person bestätigt den Erhalt mit einem Häkchen |
 | **Passwort-Speicher** | Zugangsdaten für gemeinsame Konten (Instagram usw.), verschlüsselt gespeichert, nur nach erneuter Passworteingabe sichtbar, jedes Anzeigen wird protokolliert |
+| **Nachrichten** | Nachrichten aus dem Kontaktformular lesen und direkt per E-Mail beantworten (sobald der Versand eingerichtet ist), der ganze Verlauf bleibt bei der Nachricht gespeichert |
 | **Admin** | **Konto wechseln ohne Ab- und Anmelden** («Ansicht als …»: nur lesen; in der **Testphase** kann der Admin im Namen der anderen Person auch bearbeiten sowie Wahlen und Abstimmungen löschen. Das Ende der Testphase unter Admin → Einstellungen ist endgültig), Benutzer anlegen, Ämter und Admin-Recht vergeben, Konten deaktivieren, Passwörter zurücksetzen, Vereinsname, Anfangsbestand und Kategorien einstellen, alles bearbeiten und löschen |
 
 **Teilnahmebeiträge** werden erst dem Konto gutgeschrieben, wenn die Präsidentin oder der Vize-Präsident sie genehmigt (ändert sich der Betrag, braucht es eine neue Genehmigung).
@@ -112,6 +113,16 @@ npm run user -- list
 npm run user -- reset-password l.muttersbach
 npm run user -- set-positions l.muttersbach vizepraesident,event
 ```
+
+## E-Mail-Postfach
+
+Unter **Admin → Einstellungen → E-Mail-Postfach** Server (SMTP und IMAP), Port, Benutzername und Passwort des Vereinspostfachs eintragen
+und mit der Test-E-Mail prüfen. Das Passwort liegt verschlüsselt in der Datenbank (Schlüssel: `vault.key` bzw. `VAULT_KEY`).
+Für das Postfach bei Hostpoint sind Server und Port vorausgefüllt. Ohne Passwort verschickt die Website nichts, und «Antworten» öffnet wie bisher das eigene E-Mail-Programm.
+
+Schreibt eine Person auf eine Antwort zurück, erscheint das bei der Nachricht (Abruf alle 5 Minuten oder mit «Jetzt abrufen»), und eine
+erledigte Nachricht wird wieder geöffnet. Die Website liest nur den Posteingang, verändert dort nichts und speichert nur E-Mails, die sich
+auf eine Antwort von der Website beziehen. Anhänge und der Spam-Ordner bleiben im Postfach.
 
 ## Daten & Sicherung
 

@@ -9,6 +9,15 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  // Nur einmal absenden: Knopf sperren und Text wechseln
+  document.querySelectorAll('form[data-once]').forEach((form) => {
+    const button = form.querySelector('button[type="submit"]');
+    const label = button.textContent;
+    form.addEventListener('submit', () => { button.disabled = true; button.textContent = form.dataset.once; });
+    // Mit «Zurück» wieder auf der Seite: Knopf freigeben
+    window.addEventListener('pageshow', () => { button.disabled = false; button.textContent = label; });
+  });
+
   // Auswahlfelder, die sofort absenden (z.B. Konto wechseln)
   document.querySelectorAll('select[data-autosubmit]').forEach((sel) => {
     sel.addEventListener('change', () => sel.form.submit());

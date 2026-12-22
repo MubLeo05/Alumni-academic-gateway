@@ -315,6 +315,10 @@ details summary { cursor: pointer; color: var(--accent-dark); margin: 10px 0 6px
 .nav-count { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--ink); color: #fff; font-size: .74rem; line-height: 20px; text-align: center; }
 .message h2 { margin: 0 0 4px; overflow-wrap: anywhere; }
 .message .prose { overflow-wrap: anywhere; }
+.reply { border-left: 3px solid var(--accent); padding-left: 14px; margin: 0 0 16px; }
+.reply-in { border-left-color: var(--green); }
+.reply p { margin: 0 0 4px; }
+.mail-route { margin: 0; overflow-wrap: anywhere; }
 
 .refund-group { padding: 6px 0 18px; border-bottom: 1px solid var(--border); }
 .refund-group:last-child { border-bottom: 0; padding-bottom: 0; }

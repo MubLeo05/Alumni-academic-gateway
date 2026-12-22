@@ -8,6 +8,8 @@ const { POSITIONS, positionsOf, positionsValue } = require('../permissions');
 const { FIELDS, FLAGS, siteContent, saveSiteContent } = require('../site');
 const Photos = require('../photos');
 const { memberForNewUser } = require('../identity');
+const Mail = require('../mail');
+const { checkInbox, inboxReady } = require('../inbox');
 const { isTestPhase, endTestPhase } = require('../testphase');
 
 const router = express.Router();
@@ -165,6 +167,7 @@ router.post('/benutzer/:id/passwort', (req, res) => {
 router.get('/einstellungen', (req, res) => {
   res.render('admin/settings', {
     title: 'Einstellungen',
+    mail: Mail.mailSettings(), mailReady: Mail.mailReady(), MAIL_PORTS: Mail.PORTS,
     s: {
       club_name: getSetting('club_name', 'Alumni Academic Gateway'),
       opening_balance: centsToInput(getSetting('opening_balance_cents', '0')),
@@ -215,6 +218,44 @@ router.post('/testphase/beenden', (req, res) => {
     flash(req, 'success', 'Die Testphase ist beendet. Die «Ansicht als …» ist ab jetzt nur noch zum Anschauen.');
   }
   res.redirect('/admin/einstellungen');
+});
+
+// ---------- E-Mail-Versand ----------
+router.post('/email', (req, res) => {
+  const error = Mail.saveMailSettings({
+    address: str(req.body.address, 200), host: str(req.body.host, 253),
+    imapHost: str(req.body.imap_host, 253), port: Number(req.body.port),
+    username: str(req.body.username, 200),
+    password: typeof req.body.password === 'string' ? req.body.password.slice(0, 500) : '',
+  });
+  flash(req, error ? 'error' : 'success', error || 'E-Mail-Versand gespeichert. Prüfe ihn jetzt mit einer Test-E-Mail.');
+  res.redirect('/admin/einstellungen#email');
+});
+
+// Test-E-Mail vom Vereinspostfach an sich selbst: erreicht keine andere Person
+router.post('/email/test', async (req, res) => {
+  const { address } = Mail.mailSettings();
+  try {
+    await Mail.sendMail({
+      to: address, subject: 'Test der Vereinswebsite',
+      text: 'Diese Test-E-Mail hat die Vereinswebsite verschickt. Der Versand funktioniert.\n',
+    });
+    flash(req, 'success', `Test-E-Mail verschickt. Schau im Postfach ${address} nach, ob sie angekommen ist.`);
+    // Auch den Empfang prüfen (nur lesen)
+    const error = await checkInbox();
+    if (error) flash(req, 'error', `Der Empfang klappt noch nicht. ${error}`);
+    else if (inboxReady()) flash(req, 'success', 'Der Posteingang ist erreichbar.');
+  } catch (err) {
+    console.error(`[E-Mail] Test fehlgeschlagen: ${err.code || ''} ${err.responseCode || ''}`);
+    flash(req, 'error', `Der Test hat nicht geklappt. ${Mail.mailError(err)}`);
+  }
+  res.redirect('/admin/einstellungen#email');
+});
+
+router.post('/email/entfernen', (req, res) => {
+  Mail.clearMailAccess();
+  flash(req, 'success', 'Passwort entfernt. Die Website verschickt und empfängt keine E-Mails mehr.');
+  res.redirect('/admin/einstellungen#email');
 });
 
 router.post('/einstellungen', (req, res) => {
