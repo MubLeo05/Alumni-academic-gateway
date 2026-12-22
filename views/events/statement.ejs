@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Abrechnung <%= e.name %></title>
+  <link rel="icon" type="image/png" href="/static/logo-128.png">
+  <link rel="stylesheet" href="/static/statement.css?v=<%= assetVersion %>">
+  <script src="/static/app.js?v=<%= assetVersion %>" defer></script>
+</head>
+<body>
+<div class="toolbar">
+  <a href="/events/<%= e.id %>#abrechnung">← Zurück zum Event</a>
+  <button type="button" data-print>Drucken / als PDF speichern</button>
+</div>
+<% if (!s.final || s.openReceipts) { %>
+  <div class="draft"><strong>Entwurf:</strong>
+    <%= !s.final ? 'Das Event ist noch nicht abgeschlossen. Die Zahlen können sich noch ändern.' : '' %>
+    <%= s.openReceipts ? s.openReceipts + (s.openReceipts === 1 ? ' Quittung ist' : ' Quittungen sind') + ' noch nicht geprüft und fehlen hier.' : '' %></div>
+<% } %>
+<% var n = function (c) { return fmtCHF(c).replace('CHF ', ''); }; %>
+<main class="sheet">
+  <h1>Abrechnung <%= e.name %></h1>
+  <p class="sub">Alumni Academic Gateway · <%= fmtDate(e.date) %><%= e.location ? ' · ' + e.location : '' %> · Stand <%= fmtDate(today()) %> · alle Beträge in CHF</p>
+
+  <h2>Übersicht</h2>
+  <table class="overview">
+    <% if (!s.income.length) { %><tr><td>Einnahmen</td><td class="num">0.00</td></tr><% } %>
+    <% s.income.forEach(function (i) { %><tr><td><%= i.label %></td><td class="num"><%= n(i.amount_cents) %></td></tr><% }) %>
+    <tr><td>Ausgaben total</td><td class="num"><%= n(s.expenseTotal) %></td></tr>
+    <tr class="sumline"><td><%= s.rest < 0 ? 'Fehlbetrag' : 'Restguthaben' %></td><td class="num"><%= n(Math.abs(s.rest)) %></td></tr>
+  </table>
+
+  <% if (s.persons.length) { %>
+  <h2>Abrechnung pro Person</h2>
+  <table class="grid">
+    <thead><tr><th>Person</th><th class="num">Positionen</th><th class="num">Ausgelegt</th><th class="num">Zu überweisen</th></tr></thead>
+    <tbody>
+      <% s.persons.forEach(function (p) { %><tr><td><%= p.name %></td><td class="num"><%= p.count %></td><td class="num"><%= n(p.spent) %></td><td class="num"><%= n(p.transfer) %></td></tr><% }) %>
+      <tr class="total"><td>Total</td><td class="num"><%= s.count %></td><td class="num"><%= n(s.spentTotal) %></td><td class="num"><%= n(s.transferTotal) %></td></tr>
+    </tbody>
+  </table>
+  <% if (s.hasSchool) { %><p class="note">Academic Gateway: direkt aus dem Budget bezahlt, keine Überweisung.</p><% } %>
+  <% if (s.hasClub) { %><p class="note">Vereinskonto: direkt vom Konto des Vereins bezahlt, keine Überweisung.</p><% } %>
+  <% if (s.transferTotal) { %><p class="note">Davon bereits zurückbezahlt: <%= n(s.doneTotal) %><%= s.doneTotal === s.transferTotal ? ' (alles erledigt)' : ', offen: ' + n(s.transferTotal - s.doneTotal) %>.</p><% } %>
+
+  <h2>Einzelpositionen (<%= s.count %> <%= s.count === 1 ? 'Position' : 'Positionen' %>)</h2>
+  <table class="grid lines">
+    <thead><tr><th>Person</th><th>Datum</th><th>Grund</th><th class="num">Betrag</th></tr></thead>
+    <tbody>
+      <% s.lines.forEach(function (t) { %><tr><td><%= t.payer %></td><td class="num"><%= fmtDate(t.date) %></td><td><%= t.description %></td><td class="num"><%= n(t.amount_cents) %></td></tr><% }) %>
+    </tbody>
+  </table>
+  <% } else { %>
+    <p class="note">Zu diesem Event gibt es keine genehmigten Ausgaben.</p>
+  <% } %>
+
+  <p class="approval">
+    <% if (e.approved_praes_at || e.approved_quaestor_at) { %>
+      Freigegeben auf der Website<%= e.approved_praes_at ? ' vom Präsidium (' + e.approved_praes_name + ', ' + fmtDate(e.approved_praes_at.slice(0, 10)) + ')' : '' %><%= e.approved_praes_at && e.approved_quaestor_at ? ' und' : '' %><%= e.approved_quaestor_at ? ' vom Quästor (' + e.approved_quaestor_name + ', ' + fmtDate(e.approved_quaestor_at.slice(0, 10)) + ')' : '' %>.
+    <% } %>
+    <% if (s.final) { %>Abgeschlossen am <%= fmtDate(e.closed_at.slice(0, 10)) %><%= e.closed_by_name ? ' von ' + e.closed_by_name : '' %>.<% } %>
+  </p>
+
+  <div class="signs">
+    <div>Ort, Datum</div>
+    <div><strong><%= s.signer ? s.signer + ' (Präsidentin)' : 'Präsidium' %></strong><br>Unterschrift</div>
+  </div>
+</main>
+</body>
+</html>

@@ -12,6 +12,7 @@ const { syncEventFees, eventFeeTx } = require('../fees');
 const { canApproveEventFees, isAdmin } = require('../permissions');
 const { budgetStats } = require('../budgets');
 const Q = require('../questions');
+const { eventStatement } = require('../statement');
 const Photos = require('../photos');
 const { guestMembers } = require('../identity');
 
@@ -150,6 +151,13 @@ router.get('/:id', (req, res) => {
 });
 
 // ---------- Abschluss und Abrechnung ----------
+// Schlussabrechnung zum Drucken / als PDF speichern – wird jederzeit aus den Buchungen erstellt (vor dem Abschluss als Entwurf)
+router.get('/:id/schlussabrechnung', (req, res) => {
+  const e = loadEvent(req, res);
+  if (!e) return;
+  res.render('events/statement', { title: `Abrechnung ${e.name}`, e, s: eventStatement(e) });
+});
+
 router.post('/:id/abschliessen', (req, res) => {
   const e = loadEvent(req, res);
   if (!e) return;
@@ -161,7 +169,7 @@ router.post('/:id/abschliessen', (req, res) => {
     return res.redirect(`/events/${e.id}#abrechnung`);
   }
   S.closeEvent(e.id, req.user.id);
-  flash(req, 'success', 'Event abgeschlossen. Jetzt müssen Präsidium und Quästor die Abrechnung freigeben.');
+  flash(req, 'success', 'Event abgeschlossen. Die Abrechnung ist erstellt (Knopf «Abrechnung (PDF)»). Jetzt müssen Präsidium und Quästor sie freigeben.');
   res.redirect(`/events/${e.id}#abrechnung`);
 });
 

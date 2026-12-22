@@ -269,4 +269,7 @@ document.addEventListener('DOMContentLoaded', () => {
     kindRadios.forEach((r) => r.addEventListener('change', update));
     update();
   }
+
+  // Schlussabrechnung: «Drucken / als PDF speichern»
+  document.querySelectorAll('[data-print]').forEach((b) => b.addEventListener('click', () => window.print()));
 });

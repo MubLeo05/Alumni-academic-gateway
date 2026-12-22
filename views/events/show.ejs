@@ -212,9 +212,12 @@
     <% } else { %>
       <p class="muted small top-gap">Abschliessen können die Präsidentin und der Admin.</p>
     <% } %>
+    <p class="small top-gap"><a href="/events/<%= e.id %>/schlussabrechnung" target="_blank" rel="noopener">Abrechnung als Entwurf ansehen →</a></p>
 
   <% } else { %>
     <p class="muted">Abgeschlossen am <%= fmtDateTime(e.closed_at) %><%= e.closed_by_name ? ' von ' + e.closed_by_name : '' %>.</p>
+    <p><a class="btn btn-primary" href="/events/<%= e.id %>/schlussabrechnung" target="_blank" rel="noopener">Abrechnung (PDF)</a>
+      <span class="muted small">Automatisch aus allen genehmigten Buchungen – zum Drucken oder als PDF speichern und unterschreiben.</span></p>
 
     <div class="approvals">
       <div class="approval <%= approval.praesidium ? 'is-done' : '' %>">
