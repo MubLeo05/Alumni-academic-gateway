@@ -389,6 +389,20 @@ details summary { cursor: pointer; color: var(--accent-dark); margin: 10px 0 6px
 .approval.is-done { background: var(--green-bg); border-color: #c4e2d1; }
 .approval.is-done .tick { background: var(--green); border-color: var(--green); color: #fff; }
 
+/* ---------- Unterschriften ---------- */
+.approval { flex-wrap: wrap; }
+.sign-box > summary { display: inline-flex; list-style: none; cursor: pointer; }
+.sign-box > summary::-webkit-details-marker { display: none; }
+.sign-box[open] { flex-basis: 100%; max-width: 620px; }
+.sign-box[open] > summary { display: none; }
+.sign-pad { display: block; width: 100%; aspect-ratio: 3 / 1; border: 1.5px dashed var(--accent); border-radius: 12px; background: #fff; cursor: crosshair; touch-action: none; }
+.sign-pad line { stroke: var(--border); stroke-width: 2; }
+.sign-pad path, .sign-list path { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.sign-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.sign-list { list-style: none; margin: 0 0 14px; padding: 0; }
+.sign-list li { display: flex; align-items: center; gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.sign-list svg { flex: none; width: 120px; height: 40px; }
+
 /* ---------- Dateiablage ---------- */
 .file-list { list-style: none; margin: 0 0 16px; padding: 0; }
 .file-list li { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }

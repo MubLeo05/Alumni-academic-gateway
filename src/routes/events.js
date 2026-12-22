@@ -13,6 +13,7 @@ const { canApproveEventFees, isAdmin } = require('../permissions');
 const { budgetStats } = require('../budgets');
 const Q = require('../questions');
 const { eventStatement } = require('../statement');
+const Sig = require('../signatures');
 const Photos = require('../photos');
 const { guestMembers } = require('../identity');
 
@@ -117,6 +118,7 @@ router.get('/:id', (req, res) => {
     )
     .get(e.id);
   const answers = Q.answersFor(e.id);
+  const signatures = e.closed_at ? Sig.signaturesFor(e, eventStatement(e)) : [];
   res.render('events/show', {
     answers, questions: Q.questionStats(e.id, answers), refunds: eventRefunds(e.id),
     isPast: e.date <= today(), recapPhotos: Photos.eventPhotos(e.id), teaser: Photos.teaserPhoto(e.id),
@@ -147,6 +149,8 @@ router.get('/:id', (req, res) => {
     canClose: S.canCloseEvent(req.user),
     canApprovePraes: S.canApprovePraesidium(req.user),
     canApproveQuaestor: S.canApproveQuaestor(req.user),
+    signatures, mySignature: signatures.find((x) => x.user_id === req.user.id) || null,
+    canSign: !req.impersonator && Sig.canSign(req.user), signSize: { width: Sig.WIDTH, height: Sig.HEIGHT },
   });
 });
 
@@ -155,7 +159,8 @@ router.get('/:id', (req, res) => {
 router.get('/:id/schlussabrechnung', (req, res) => {
   const e = loadEvent(req, res);
   if (!e) return;
-  res.render('events/statement', { title: `Abrechnung ${e.name}`, e, s: eventStatement(e) });
+  const s = eventStatement(e);
+  res.render('events/statement', { title: `Abrechnung ${e.name}`, e, s, signatures: Sig.signaturesFor(e, s) });
 });
 
 router.post('/:id/abschliessen', (req, res) => {
@@ -192,6 +197,9 @@ router.post('/:id/oeffnen', (req, res) => {
   res.redirect(`/events/${e.id}#abrechnung`);
 });
 
+const NO_DRAWING = 'Bitte unterschreibe zuerst im Feld, mit dem Finger oder der Maus.';
+const isApprover = (e, u) => (!!e.approved_praes_at && e.approved_praes_by === u.id) || (!!e.approved_quaestor_at && e.approved_quaestor_by === u.id);
+
 router.post('/:id/freigeben', (req, res) => {
   const e = loadEvent(req, res);
   if (!e) return;
@@ -211,11 +219,51 @@ router.post('/:id/freigeben', (req, res) => {
     flash(req, 'error', 'Es wurde bereits Geld überwiesen; die Freigabe kann nicht mehr zurückgezogen werden.');
     return res.redirect(`/events/${e.id}#abrechnung`);
   }
-  db.prepare(
-    `UPDATE events SET approved_${role}_by = ?, approved_${role}_at = ${undo ? 'NULL' : "datetime('now')"} WHERE id = ?`
-  ).run(undo ? null : req.user.id, e.id);
-  flash(req, 'success', undo ? 'Freigabe zurückgezogen.' : `Freigabe ${role === 'quaestor' ? 'durch den Quästor' : 'durch das Präsidium'} erteilt.`);
+  // Freigeben heisst auch unterschreiben. Nur in der «Ansicht als …» (Testphase) geht die Freigabe ohne Unterschrift,
+  // weil niemand für andere unterschreiben darf.
+  const drawing = undo || req.impersonator ? null : Sig.parseDrawing(req.body.drawing);
+  if (!undo && !req.impersonator && !drawing) {
+    flash(req, 'error', NO_DRAWING);
+    return res.redirect(`/events/${e.id}#abrechnung`);
+  }
+  const previous = e[`approved_${role}_by`];
+  tx(() => {
+    db.prepare(
+      `UPDATE events SET approved_${role}_by = ?, approved_${role}_at = ${undo ? 'NULL' : "datetime('now')"} WHERE id = ?`
+    ).run(undo ? null : req.user.id, e.id);
+    if (previous && (undo || previous !== req.user.id)) Sig.removeSignature(e.id, previous);
+    if (drawing) Sig.saveSignature(e, eventStatement(e), req.user, drawing);
+  });
+  flash(req, 'success', undo ? 'Freigabe und Unterschrift zurückgezogen.'
+    : `Freigabe ${role === 'quaestor' ? 'durch den Quästor' : 'durch das Präsidium'} erteilt${drawing ? ' und unterschrieben' : ' (ohne Unterschrift, weil du als andere Person unterwegs bist)'}.`);
   res.redirect(`/events/${e.id}#abrechnung`);
+});
+
+// Unterschreiben ohne Freigabe: übriger Vorstand (freiwillig), oder nochmals nach einer Änderung an der Abrechnung
+router.post('/:id/unterschreiben', (req, res) => {
+  const e = loadEvent(req, res);
+  if (!e) return;
+  if (req.impersonator || !(Sig.canSign(req.user) || isApprover(e, req.user))) return forbidden(res);
+  const back = `/events/${e.id}#abrechnung`;
+  if (!e.closed_at) {
+    flash(req, 'error', 'Unterschreiben geht erst, wenn das Event abgeschlossen ist.');
+    return res.redirect(back);
+  }
+  if (req.body.undo === '1') {
+    if (isApprover(e, req.user)) flash(req, 'error', 'Deine Unterschrift gehört zu deiner Freigabe. Zieh die Freigabe zurück, dann ist auch die Unterschrift weg.');
+    else {
+      Sig.removeSignature(e.id, req.user.id);
+      flash(req, 'success', 'Unterschrift zurückgezogen.');
+    }
+    return res.redirect(back);
+  }
+  const drawing = Sig.parseDrawing(req.body.drawing);
+  if (!drawing) flash(req, 'error', NO_DRAWING);
+  else {
+    Sig.saveSignature(e, eventStatement(e), req.user, drawing);
+    flash(req, 'success', 'Danke, deine Unterschrift steht jetzt in der Abrechnung.');
+  }
+  res.redirect(back);
 });
 
 function loadSettlement(req, res, e) {

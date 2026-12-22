@@ -426,6 +426,20 @@ CREATE TABLE IF NOT EXISTS event_settlements (
 );
 `);
 
+// v25: Elektronische Unterschriften unter der Schlussabrechnung (siehe src/signatures.js)
+db.exec(`
+CREATE TABLE IF NOT EXISTS statement_signatures (
+  event_id    INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  user_id     INTEGER NOT NULL REFERENCES users(id),
+  name        TEXT NOT NULL,
+  office      TEXT NOT NULL,
+  drawing     TEXT NOT NULL,
+  fingerprint TEXT NOT NULL,
+  signed_at   TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (event_id, user_id)
+);
+`);
+
 // Vereinsdokumente für alle Mitglieder: Statuten (Art. 34 ff.) und Protokolle der Vereinsversammlung
 db.exec(`
 CREATE TABLE IF NOT EXISTS documents (

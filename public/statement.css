@@ -25,6 +25,13 @@ table { width: 100%; border-collapse: collapse; }
 .signs { display: flex; gap: 40px; margin-top: 44px; }
 .signs div { flex: 1; border-top: 1px solid #222; padding-top: 3px; font-size: 9pt; color: #555; }
 .signs strong { color: #222; font-size: 10pt; }
+.esigns { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 40px; margin-top: 18px; }
+.esigns > div { break-inside: avoid; }
+.esigns svg { display: block; width: 54mm; max-width: 100%; height: 18mm; }
+.esigns path { fill: none; stroke: #14274f; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.esigns p { margin: 0; border-top: 1px solid #222; padding-top: 3px; font-size: 9pt; color: #555; }
+.esigns strong { color: #222; font-size: 10pt; }
+.resign { margin-top: 12px; }
 tr { break-inside: avoid; }
 @media print {
   body { background: #fff; }

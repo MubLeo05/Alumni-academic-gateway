@@ -279,6 +279,47 @@ document.addEventListener('DOMContentLoaded', () => {
     update();
   }
 
+  // Unterschrift unter der Abrechnung: im Feld zeichnen (Finger, Stift oder Maus). Gesendet werden nur die Punkte der Linie.
+  document.querySelectorAll('form[data-sign-form]').forEach((form) => {
+    const pad = form.querySelector('svg');
+    const path = pad.querySelector('path');
+    const field = form.querySelector('input[name="drawing"]');
+    const button = form.querySelector('button[type="submit"]');
+    const { width, height } = pad.viewBox.baseVal;
+    let strokes = [];
+    let active = null;
+    const draw = () => {
+      path.setAttribute('d', strokes.map((s) => `M${s[0].join(' ')}L${(s.length > 1 ? s.slice(1) : s).map((p) => p.join(' ')).join(' ')}`).join(''));
+      field.value = strokes.map((s) => s.map((p) => p.join(',')).join(' ')).join(';');
+      button.disabled = strokes.reduce((n, s) => n + s.length, 0) < 5;
+    };
+    const add = (ev) => {
+      const r = pad.getBoundingClientRect();
+      const clamp = (v, max) => Math.round(Math.min(max, Math.max(0, v)));
+      const p = [clamp((ev.clientX - r.left) / r.width * width, width), clamp((ev.clientY - r.top) / r.height * height, height)];
+      const last = active[active.length - 1];
+      // Punkte, die fast aufeinander liegen, weglassen
+      if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) >= 2) active.push(p);
+    };
+    pad.addEventListener('pointerdown', (ev) => {
+      if (ev.button !== 0 || active) return;
+      ev.preventDefault();
+      pad.setPointerCapture(ev.pointerId);
+      active = [];
+      strokes.push(active);
+      add(ev);
+      draw();
+    });
+    pad.addEventListener('pointermove', (ev) => {
+      if (!active || !pad.hasPointerCapture(ev.pointerId)) return;
+      (ev.getCoalescedEvents?.() || []).concat(ev).forEach(add);
+      draw();
+    });
+    ['pointerup', 'pointercancel'].forEach((type) => pad.addEventListener(type, () => { active = null; }));
+    form.querySelector('[data-sign-clear]').addEventListener('click', () => { strokes = []; active = null; draw(); });
+    draw();
+  });
+
   // Schlussabrechnung: «Drucken / als PDF speichern»
   document.querySelectorAll('[data-print]').forEach((b) => b.addEventListener('click', () => window.print()));
 });
