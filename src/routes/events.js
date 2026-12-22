@@ -150,7 +150,7 @@ router.get('/:id', (req, res) => {
     canApprovePraes: S.canApprovePraesidium(req.user),
     canApproveQuaestor: S.canApproveQuaestor(req.user),
     signatures, mySignature: signatures.find((x) => x.user_id === req.user.id) || null,
-    canSign: !req.impersonator && Sig.canSign(req.user), signSize: { width: Sig.WIDTH, height: Sig.HEIGHT },
+    signSize: { width: Sig.WIDTH, height: Sig.HEIGHT },
   });
 });
 
@@ -239,31 +239,18 @@ router.post('/:id/freigeben', (req, res) => {
   res.redirect(`/events/${e.id}#abrechnung`);
 });
 
-// Unterschreiben ohne Freigabe: übriger Vorstand (freiwillig), oder nochmals nach einer Änderung an der Abrechnung
+// Nachträglich unterschreiben: nur wer freigegeben hat, z.B. nochmals nach einer Änderung an der Abrechnung
 router.post('/:id/unterschreiben', (req, res) => {
   const e = loadEvent(req, res);
   if (!e) return;
-  if (req.impersonator || !(Sig.canSign(req.user) || isApprover(e, req.user))) return forbidden(res);
-  const back = `/events/${e.id}#abrechnung`;
-  if (!e.closed_at) {
-    flash(req, 'error', 'Unterschreiben geht erst, wenn das Event abgeschlossen ist.');
-    return res.redirect(back);
-  }
-  if (req.body.undo === '1') {
-    if (isApprover(e, req.user)) flash(req, 'error', 'Deine Unterschrift gehört zu deiner Freigabe. Zieh die Freigabe zurück, dann ist auch die Unterschrift weg.');
-    else {
-      Sig.removeSignature(e.id, req.user.id);
-      flash(req, 'success', 'Unterschrift zurückgezogen.');
-    }
-    return res.redirect(back);
-  }
+  if (req.impersonator || !e.closed_at || !isApprover(e, req.user)) return forbidden(res);
   const drawing = Sig.parseDrawing(req.body.drawing);
   if (!drawing) flash(req, 'error', NO_DRAWING);
   else {
     Sig.saveSignature(e, eventStatement(e), req.user, drawing);
     flash(req, 'success', 'Danke, deine Unterschrift steht jetzt in der Abrechnung.');
   }
-  res.redirect(back);
+  res.redirect(`/events/${e.id}#abrechnung`);
 });
 
 function loadSettlement(req, res, e) {

@@ -52,7 +52,7 @@ in den Finanzen. Deren Betrag wird aus den abgehakten Zahlungen berechnet und ä
 ### Event-Abrechnung
 
 1. **Abschliessen** (Präsidentin oder Admin) – geht erst, wenn alle Quittungen des Events geprüft sind. Pro Person wird zusammengezählt, was sie privat ausgelegt hat.
-2. **Freigabe** durch das Präsidium (Präsidentin oder Vize-Präsident) **und** durch den Quästor. Dieselbe Person kann nicht beide Freigaben geben. Wer freigibt, unterschreibt dabei mit dem Finger oder der Maus; der übrige Vorstand kann freiwillig zusätzlich unterschreiben.
+2. **Freigabe** durch das Präsidium (Präsidentin oder Vize-Präsident) **und** durch den Quästor. Dieselbe Person kann nicht beide Freigaben geben. Wer freigibt, unterschreibt dabei mit dem Finger oder der Maus.
 3. **Überweisen**: Der Quästor markiert pro Person «überwiesen».
 4. **Erhalt bestätigen**: Jede Person hakt selbst ab, dass sie das Geld bekommen hat (auch direkt auf der Startseite).
 

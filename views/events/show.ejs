@@ -264,7 +264,6 @@
     <% } %>
 
     <% var iApproved = (approval.praesidium && e.approved_praes_by === currentUser.id) || (approval.quaestor && e.approved_quaestor_by === currentUser.id); %>
-    <% var approvePending = !iApproved && ((canApprovePraes && !approval.praesidium) || (canApproveQuaestor && !approval.quaestor)); %>
     <h3>Unterschriften</h3>
     <% if (!signatures.length) { %><p class="muted">Noch niemand hat unterschrieben.</p><% } else { %>
       <ul class="sign-list">
@@ -279,13 +278,8 @@
     <% } %>
     <% if (impersonator) { %>
       <p class="muted small">In der «Ansicht als …» kannst du nicht für andere unterschreiben.</p>
-    <% } else if ((canSign || iApproved) && !(mySignature && mySignature.valid) && !approvePending) { %>
+    <% } else if (iApproved && !(mySignature && mySignature.valid)) { %>
       <%- include('_sign-form', { action: '/events/' + e.id + '/unterschreiben', label: mySignature ? 'Nochmals unterschreiben' : 'Unterschreiben', role: '' }) %>
-    <% } else if (mySignature && !iApproved) { %>
-      <form method="post" action="/events/<%= e.id %>/unterschreiben" class="inline">
-        <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="undo" value="1">
-        <button class="btn btn-small btn-ghost" type="submit">Meine Unterschrift zurückziehen</button>
-      </form>
     <% } %>
 
     <h3>Rückerstattungen</h3>

@@ -1,7 +1,7 @@
 'use strict';
 /*
  * Elektronische Unterschriften unter der Schlussabrechnung.
- *  - Präsidium und Quästor unterschreiben bei der Freigabe, der übrige Vorstand kann freiwillig unterschreiben.
+ *  - Nur Präsidium und Quästor unterschreiben, und zwar bei der Freigabe.
  *  - Gespeichert werden Name und Amt zum Zeitpunkt der Unterschrift, die Zeit und die gezeichnete Linie.
  *  - Jede Unterschrift gehört zu genau einem Stand der Abrechnung (fingerprint). Ändert sich danach eine Zahl oder
  *    eine Position, gilt sie nicht mehr und erscheint nicht mehr in der Abrechnung.
@@ -16,7 +16,6 @@ const WIDTH = 600;
 const HEIGHT = 200;
 const MAX_LENGTH = 40000;
 
-const canSign = (u) => u.account_type === 'vorstand' && positionsOf(u).length > 0;
 const officeOf = (u) => positionsOf(u).map((k) => POSITIONS[k]).join(', ') || 'Admin';
 
 /**
@@ -68,4 +67,4 @@ function saveSignature(e, statement, user, drawing) {
 const removeSignature = (eventId, userId) => db.prepare('DELETE FROM statement_signatures WHERE event_id = ? AND user_id = ?').run(eventId, userId);
 const clearSignatures = (eventId) => db.prepare('DELETE FROM statement_signatures WHERE event_id = ?').run(eventId);
 
-module.exports = { WIDTH, HEIGHT, canSign, officeOf, parseDrawing, signaturesFor, saveSignature, removeSignature, clearSignatures };
+module.exports = { WIDTH, HEIGHT, parseDrawing, signaturesFor, saveSignature, removeSignature, clearSignatures };
