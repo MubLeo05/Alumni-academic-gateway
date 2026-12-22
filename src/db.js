@@ -297,6 +297,23 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 `);
 
+// v24: Antworten auf Nachrichten, verschickt über das Vereinspostfach (siehe src/mail.js)
+//   status: 'sendet' (läuft gerade), 'gesendet' oder 'unklar' (Verbindung beim Versand abgebrochen)
+//   token: aus dem Formular, verhindert doppeltes Verschicken
+db.exec(`
+CREATE TABLE IF NOT EXISTS message_replies (
+  id         INTEGER PRIMARY KEY,
+  message_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+  token      TEXT NOT NULL UNIQUE,
+  subject    TEXT NOT NULL,
+  body       TEXT NOT NULL,
+  status     TEXT NOT NULL DEFAULT 'sendet' CHECK (status IN ('sendet', 'gesendet', 'unklar')),
+  sent_by    INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_replies_message ON message_replies(message_id);
+`);
+
 // v21: Vorgaben aus den Statuten
 //   applications.is_minor: unter 18 – die Aufnahme braucht die Zustimmung der gesetzlichen Vertretung (Art. 7 Abs. 5)
 //   events.share_with_school: Teilnehmerliste soll an die Schule gehen (Art. 34 Abs. 4)

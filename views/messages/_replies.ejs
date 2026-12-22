@@ -1,0 +1,6 @@
+<% replies.forEach(function (r) { %>
+  <div class="reply">
+    <p class="muted small"><strong>Antwort<%= r.sent_by_name ? ' von ' + r.sent_by_name : '' %></strong> · <%= fmtDateTime(r.created_at) %><% if (r.status === 'unklar') { %> · <span class="neg">unklar, ob angekommen</span><% } else if (r.status === 'sendet') { %> · wird gerade verschickt<% } %></p>
+    <p class="prose"><%= r.body %></p>
+  </div>
+<% }) %>

@@ -2,7 +2,7 @@
 <div class="page-head">
   <div>
     <h1>Nachrichten</h1>
-    <p class="muted">Was Besucher über das Kontaktformular der Website schreiben. «Antworten» öffnet dein E-Mail-Programm.</p>
+    <p class="muted">Was Besucher über das Kontaktformular der Website schreiben. <% if (mailReady) { %>Antworten gehen von <strong><%= mail.address %></strong> weg.<% } else { %>«Antworten» öffnet dein E-Mail-Programm.<% if (isAdmin) { %> Damit du direkt hier antworten kannst, richte zuerst den <a href="/admin/einstellungen#email">E-Mail-Versand</a> ein.<% } %><% } %></p>
   </div>
 </div>
 <% var show = function (m) { %>
@@ -14,8 +14,13 @@
       </div>
     </div>
     <p class="prose"><%= m.message %></p>
+    <%- include('_replies', { replies: m.replies }) %>
     <div class="actions">
-      <a class="btn btn-small btn-primary" href="mailto:<%= encodeURIComponent(m.email).replace('%40', '@') %>?subject=<%= encodeURIComponent('Re: ' + (m.subject || 'Deine Nachricht an den Alumniverein')) %>">Antworten</a>
+      <% if (m.canReply) { %>
+        <a class="btn btn-small btn-primary" href="/nachrichten/<%= m.id %>/antworten"><%= m.replies.length ? 'Nochmals antworten' : 'Antworten' %></a>
+      <% } else { %>
+        <a class="btn btn-small btn-primary" href="mailto:<%= encodeURIComponent(m.email).replace('%40', '@') %>?subject=<%= encodeURIComponent('Re: ' + (m.subject || 'Deine Nachricht an den Alumniverein')) %>">Antworten</a>
+      <% } %>
       <form method="post" action="/nachrichten/<%= m.id %>/erledigt" class="inline">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <% if (m.done_at) { %><input type="hidden" name="undo" value="1"><% } %>
