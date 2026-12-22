@@ -10,7 +10,7 @@ const {
 
 const isEventFees = (t) => /^eventfees:\d+$/.test(t.source || '');
 
-const { directPayoutBlocker, GROUPS: REFUND_GROUPS, settleGroup, undoLast } = require('../refunds');
+const { directPayoutBlocker, GROUPS: REFUND_GROUPS, settleGroup, undoLast, ownOnly } = require('../refunds');
 const { budgetStats } = require('../budgets');
 const { sourceInfo } = require('../fees');
 const { pendingSettlements } = require('../settlement');
@@ -21,6 +21,9 @@ const {
 } = require('../helpers');
 
 const router = express.Router();
+
+/** Die Schule zahlt eine private Auslage zurück: die Person, die das Geld ausgelegt hat, darf den Erhalt selbst bestätigen. */
+const ownSchoolRefund = (user, t) => t.kind === 'ausgabe' && t.paid_by === 'privat' && t.refund_by === 'schule' && t.submitted_by === user.id;
 
 function categories() {
   return getSetting('categories', 'Event, Material, Verpflegung, Raummiete, Werbung, Mitgliederbeiträge, Teilnahmebeiträge, Budget Schule, Sponsoring, Spesen, Diverses')
@@ -359,6 +362,7 @@ router.get('/:id', (req, res) => {
     canReview: !t.source && canApproveReceipt(req.user, t),
     canApproveFees: isEventFees(t) && canApproveEventFees(req.user),
     payoutBlocker: directPayoutBlocker(t),
+    mayMarkRefund: isFinance(req.user) || ownSchoolRefund(req.user, t),
     fromList: req.query.von === 'liste',
     isOwnReceipt: canReviewReceipts(req.user) && !canApproveReceipt(req.user, t),
   });
@@ -438,18 +442,20 @@ router.post('/:id/pruefen', (req, res) => {
 
 // Alle Rückerstattungen eines Events auf einmal (die Schule überweist meist alles zusammen)
 router.post('/event/:eid/erstattet', (req, res) => {
-  if (!isFinance(req.user)) return forbidden(res);
   const eid = Number(req.params.eid);
   const group = Object.hasOwn(REFUND_GROUPS, String(req.body.group)) ? String(req.body.group) : null;
+  // Finanzen: alles. Sonst nur die eigene Rückerstattung durch die Schule als erhalten bestätigen.
+  const onlyOf = isFinance(req.user) ? null : group && ownOnly(group) ? req.user.id : undefined;
+  if (onlyOf === undefined) return forbidden(res);
   const e = db.prepare('SELECT id FROM events WHERE id = ?').get(eid);
   if (!e || !group) return res.status(404).render('error', { title: 'Nicht gefunden', message: 'Event nicht gefunden.' });
   const label = REFUND_GROUPS[group].done;
   if (req.body.undo) {
-    const r = undoLast(eid, group, String(req.body.undo));
+    const r = undoLast(eid, group, String(req.body.undo), onlyOf);
     flash(req, r ? 'success' : 'error', r ? `Zurückgenommen: ${r.count} Belege (${fmtCHF(r.total)}) sind wieder offen.` : 'Diese Bestätigung gibt es nicht mehr.');
   } else {
     const ids = [].concat(req.body.ids || []).map(Number).filter(Number.isInteger);
-    const r = settleGroup(eid, group, ids);
+    const r = settleGroup(eid, group, ids, onlyOf);
     flash(req, r.count ? 'success' : 'error', r.count
       ? `${r.count} ${r.count === 1 ? 'Beleg' : 'Belege'} (${fmtCHF(r.total)}) als «${label}» markiert.` : 'Es wurde nichts ausgewählt oder alles ist schon erledigt.');
   }
@@ -457,9 +463,9 @@ router.post('/event/:eid/erstattet', (req, res) => {
 });
 
 router.post('/:id/erstattet', (req, res) => {
-  if (!isFinance(req.user)) return forbidden(res);
   const t = loadTx(req, res);
   if (!t) return;
+  if (!(isFinance(req.user) || ownSchoolRefund(req.user, t))) return forbidden(res);
   const undo = req.body.undo === '1';
   if (!undo) {
     const blocker = directPayoutBlocker(t);

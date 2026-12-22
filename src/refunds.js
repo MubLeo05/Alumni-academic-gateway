@@ -25,9 +25,9 @@ function directPayoutBlocker(t) {
 }
 
 const GROUPS = {
-  schule: { title: 'Die Schule zahlt private Auslagen zurück', button: 'Alles zurückerstattet', done: 'von der Schule zurückerstattet' },
-  rechnung: { title: 'Rechnungen, die die Schule direkt bezahlt', button: 'Alles bezahlt', done: 'von der Schule bezahlt' },
-  verein: { title: 'Der Verein zahlt private Auslagen zurück', button: 'Alles überwiesen', done: 'überwiesen' },
+  schule: { title: 'Die Schule zahlt private Auslagen zurück', button: 'Alles zurückerstattet', done: 'von der Schule zurückerstattet', single: 'Erhalten' },
+  rechnung: { title: 'Rechnungen, die die Schule direkt bezahlt', button: 'Alles bezahlt', done: 'von der Schule bezahlt', single: 'Bezahlt' },
+  verein: { title: 'Der Verein zahlt private Auslagen zurück', button: 'Alles überwiesen', done: 'überwiesen', single: 'Überwiesen' },
 };
 const groupOf = (t) => (t.paid_by === 'schule' ? 'rechnung' : t.refund_by === 'schule' ? 'schule' : 'verein');
 
@@ -67,15 +67,23 @@ function eventRefunds(eventId) {
     return {
       key, ...g, persons, count: open.length, total: sum(open),
       doneCount: doneItems.length, doneTotal: sum(doneItems),
-      last: batch.length > 1 ? { at: lastAt, count: batch.length, total: sum(batch) } : null,
+      last: batch.length ? { at: lastAt, count: batch.length, total: sum(batch), byPerson: new Set(batch.map((t) => t.submitted_by)).size === 1 ? batch[0].submitted_by : null } : null,
     };
   }).filter((g) => g.count || g.doneCount);
 }
 
-/** Markiert die ausgewählten offenen Beträge einer Gruppe als erledigt. Unpassende ids werden übergangen. */
-function settleGroup(eventId, key, ids) {
+/**
+ * Wer darf in dieser Gruppe markieren? Finanzen (Quästor/Admin) alles. Zahlt die Schule eine private Auslage zurück,
+ * darf zusätzlich die Person, die das Geld ausgelegt hat, ihre EIGENEN Beträge als erhalten markieren.
+ */
+const ownOnly = (key) => key === 'schule';
+
+/** Markiert die ausgewählten offenen Beträge einer Gruppe als erledigt. Unpassende ids werden übergangen.
+ *  onlyOf: nur Beträge dieser Person (für die Bestätigung der eigenen Rückerstattung). */
+function settleGroup(eventId, key, ids, onlyOf = null) {
   const wanted = new Set(ids);
-  const list = eventExpenses(eventId).filter((t) => groupOf(t) === key && !t.reimbursed_at && wanted.has(t.id));
+  const list = eventExpenses(eventId).filter((t) => groupOf(t) === key && !t.reimbursed_at && wanted.has(t.id)
+    && (onlyOf === null || t.submitted_by === onlyOf));
   tx(() => {
     const now = db.prepare("SELECT datetime('now') AS t").get().t;
     const upd = db.prepare('UPDATE transactions SET reimbursed_at = ? WHERE id = ?');
@@ -84,13 +92,14 @@ function settleGroup(eventId, key, ids) {
   return { count: list.length, total: sum(list) };
 }
 
-/** Nimmt die letzte gemeinsame Bestätigung einer Gruppe zurück. */
-function undoLast(eventId, key, at) {
+/** Nimmt die letzte Bestätigung einer Gruppe zurück (onlyOf: nur wenn sie ausschliesslich diese Person betrifft). */
+function undoLast(eventId, key, at, onlyOf = null) {
   const g = eventRefunds(eventId).find((x) => x.key === key);
   if (!g || !g.last || g.last.at !== at) return null;
+  if (onlyOf !== null && g.last.byPerson !== onlyOf) return null;
   const list = eventExpenses(eventId).filter((t) => groupOf(t) === key && t.reimbursed_at === at);
   tx(() => list.forEach((t) => db.prepare('UPDATE transactions SET reimbursed_at = NULL WHERE id = ?').run(t.id)));
   return { count: list.length, total: sum(list) };
 }
 
-module.exports = { directPayoutBlocker, GROUPS, eventRefunds, settleGroup, undoLast };
+module.exports = { directPayoutBlocker, GROUPS, eventRefunds, settleGroup, undoLast, ownOnly };

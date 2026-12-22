@@ -319,7 +319,8 @@ details summary { cursor: pointer; color: var(--accent-dark); margin: 10px 0 6px
 .refund-group { padding: 6px 0 18px; border-bottom: 1px solid var(--border); }
 .refund-group:last-child { border-bottom: 0; padding-bottom: 0; }
 .refund-persons { list-style: none; margin: 0 0 8px; padding: 0; max-width: 520px; }
-.refund-persons li { display: flex; justify-content: space-between; gap: 14px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+.refund-persons li { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 7px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.refund-person-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 .refund-persons li:last-child { border-bottom: 0; }
 .refund-item { padding: 5px 0; }
 

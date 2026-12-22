@@ -78,7 +78,7 @@
     <p class="muted">Das ist deine eigene Quittung. Genehmigen oder ablehnen muss sie jemand anderes: Präsidentin, Vize-Präsident oder Quästor.</p>
   </section>
   <% } %>
-  <% if ((canReview || isFinance) && !source) { %>
+  <% if ((canReview || isFinance || mayMarkRefund) && !source) { %>
   <section class="card">
     <h2><%= canReview ? 'Prüfung' : 'Zahlung' %></h2>
     <% if (canReview) { %>
@@ -102,7 +102,7 @@
       </div>
     </form>
     <% } %>
-    <% if (isFinance && t.kind === 'ausgabe' && t.status === 'genehmigt' && ['privat', 'schule'].indexOf(t.paid_by) !== -1) { %>
+    <% if (mayMarkRefund && t.kind === 'ausgabe' && t.status === 'genehmigt' && ['privat', 'schule'].indexOf(t.paid_by) !== -1) { %>
       <% var label = settledLabel(t); %>
       <% if (t.reimbursed_at) { %>
         <% if (!(t.paid_by === 'privat' && t.refund_by !== 'schule' && t.event_closed_at)) { %>
@@ -115,9 +115,9 @@
       <% } else if (!payoutBlocker) { %>
         <form method="post" action="/finanzen/<%= t.id %>/erstattet" class="top-gap">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
-          <button class="btn btn-primary" type="submit">Als <%= label %> markieren</button>
+          <button class="btn btn-primary" type="submit"><%= isFinance ? 'Als ' + label + ' markieren' : 'Ich habe das Geld erhalten' %></button>
         </form>
-        <% if (t.event_id) { %><p class="small"><a href="/events/<%= t.event_id %>#rueckerstattungen">Alle Rückerstattungen von «<%= t.event_name %>» auf einmal bestätigen →</a></p><% } %>
+        <% if (t.event_id && isFinance) { %><p class="small"><a href="/events/<%= t.event_id %>#rueckerstattungen">Alle Rückerstattungen von «<%= t.event_name %>» auf einmal bestätigen →</a></p><% } %>
       <% } else { %>
         <p class="muted small top-gap"><%= payoutBlocker %><% if (t.event_id) { %> <a href="/events/<%= t.event_id %>#abrechnung">Zur Event-Abrechnung</a><% } %></p>
       <% } %>
