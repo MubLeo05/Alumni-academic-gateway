@@ -73,7 +73,7 @@ const FIELDS = {
       'Stimmst du als Mitglied online ab, speichern wir, dass du abgestimmt hast. Deine Stimme speichern wir getrennt davon ohne Namen. Kandidierst du für ein Amt, sehen die Mitglieder deinen Namen und deine Vorstellung.',
       '',
       '## Kontaktformular',
-      'Wenn du uns schreibst, speichern wir deinen Namen, deine E-Mail und deine Nachricht, um dir zu antworten. Antworten wir dir per E-Mail, speichern wir auch die Antwort. Der Versand läuft über den E-Mail-Anbieter des Vereins.',
+      'Wenn du uns schreibst, speichern wir deinen Namen, deine E-Mail und deine Nachricht, um dir zu antworten. Antworten wir dir per E-Mail, speichern wir auch die Antwort und was du darauf zurückschreibst. Die E-Mails laufen über den E-Mail-Anbieter des Vereins.',
       '',
       '## Fotos',
       'Auf der Website zeigen wir Fotos von unseren Anlässen. Bist du auf einem Foto zu sehen und möchtest das nicht, melde dich bei uns. Wir entfernen es dann. Aufnahmeort und andere versteckte Angaben löschen wir, bevor ein Foto online geht.',

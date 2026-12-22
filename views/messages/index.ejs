@@ -2,9 +2,19 @@
 <div class="page-head">
   <div>
     <h1>Nachrichten</h1>
-    <p class="muted">Was Besucher über das Kontaktformular der Website schreiben. <% if (mailReady) { %>Antworten gehen von <strong><%= mail.address %></strong> weg.<% } else { %>«Antworten» öffnet dein E-Mail-Programm.<% if (isAdmin) { %> Damit du direkt hier antworten kannst, richte zuerst den <a href="/admin/einstellungen#email">E-Mail-Versand</a> ein.<% } %><% } %></p>
+    <p class="muted">Was Besucher über das Kontaktformular der Website schreiben. <% if (mailReady) { %>Antworten gehen von <strong><%= mail.address %></strong> weg.<% } else { %>«Antworten» öffnet dein E-Mail-Programm.<% if (isAdmin) { %> Damit du direkt hier antworten kannst, richte zuerst den <a href="/admin/einstellungen#email">E-Mail-Postfach</a> ein.<% } %><% } %></p>
   </div>
+  <% if (inbox.ready) { %>
+    <form method="post" action="/nachrichten/abrufen" class="inline" data-once="Wird abgerufen …">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn btn-small btn-outline" type="submit">Jetzt abrufen</button>
+    </form>
+  <% } %>
 </div>
+<% if (inbox.ready) { %>
+  <% if (inbox.error) { %><div class="flash flash-error"><%= inbox.error %></div><% } %>
+  <p class="muted small">Schreibt jemand auf eine Antwort zurück, erscheint es hier bei der Nachricht. Die Website schaut alle <%= inbox.minutes %> Minuten nach<%= inbox.at ? ', zuletzt ' + fmtDateTime(inbox.at) : '' %>.</p>
+<% } %>
 <% var show = function (m) { %>
   <article class="card message" id="nachricht-<%= m.id %>">
     <div class="card-head">

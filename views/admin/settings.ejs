@@ -23,10 +23,10 @@
 
 <div class="card narrow" id="email">
   <div class="card-head">
-    <h2>E-Mail-Versand</h2>
+    <h2>E-Mail-Postfach</h2>
     <span class="muted small"><%= mailReady ? 'Eingerichtet' : 'Noch nicht eingerichtet' %></span>
   </div>
-  <p class="muted small">Damit der Vorstand unter «Nachrichten» direkt antworten kann. Für Hostpoint ist alles vorausgefüllt, es fehlt nur das Passwort des Postfachs.</p>
+  <p class="muted small">Damit der Vorstand unter «Nachrichten» direkt antworten kann und sieht, was zurückkommt. Die Website liest im Postfach nur und verändert nichts. Für Hostpoint ist alles vorausgefüllt, es fehlt nur das Passwort des Postfachs.</p>
   <form method="post" action="/admin/email" class="stack" autocomplete="off">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <label>Absender-Adresse
@@ -42,6 +42,9 @@
         </select>
       </label>
     </div>
+    <label>Posteingangs-Server (IMAP, Port 993) <span class="muted small">(leer = Antworten nur im Postfach lesen)</span>
+      <input name="imap_host" value="<%= mail.imapHost %>" maxlength="253">
+    </label>
     <label>Benutzername <span class="muted small">(meistens die E-Mail-Adresse)</span>
       <input name="username" value="<%= mail.username || mail.address %>" maxlength="200" required>
     </label>

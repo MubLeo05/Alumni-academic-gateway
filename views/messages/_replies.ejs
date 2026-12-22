@@ -1,6 +1,13 @@
 <% replies.forEach(function (r) { %>
-  <div class="reply">
-    <p class="muted small"><strong>Antwort<%= r.sent_by_name ? ' von ' + r.sent_by_name : '' %></strong> · <%= fmtDateTime(r.created_at) %><% if (r.status === 'unklar') { %> · <span class="neg">unklar, ob angekommen</span><% } else if (r.status === 'sendet') { %> · wird gerade verschickt<% } %></p>
-    <p class="prose"><%= r.body %></p>
+  <div class="reply<%= r.incoming ? ' reply-in' : '' %>">
+    <% if (r.incoming) { %>
+      <p class="muted small"><strong><%= r.from_name || r.from_email %></strong><%= r.from_name ? ' · ' + r.from_email : '' %> · <%= fmtDateTime(r.at) %><% if (r.auto) { %> · automatische Meldung<% } %></p>
+      <p class="prose"><%= r.text %></p>
+      <% if (r.attachments) { %><p class="muted small">Mit <%= r.attachments === 1 ? 'einem Anhang' : r.attachments + ' Anhängen' %>, nur im Postfach sichtbar.</p><% } %>
+      <% if (r.quoted) { %><details><summary class="small">Zitierter Text</summary><p class="prose muted small"><%= r.quoted %></p></details><% } %>
+    <% } else { %>
+      <p class="muted small"><strong>Antwort<%= r.sent_by_name ? ' von ' + r.sent_by_name : '' %></strong> · <%= fmtDateTime(r.at) %><% if (r.status === 'unklar') { %> · <span class="neg">unklar, ob angekommen</span><% } else if (r.status === 'sendet') { %> · wird gerade verschickt<% } %></p>
+      <p class="prose"><%= r.body %></p>
+    <% } %>
   </div>
 <% }) %>

@@ -7,7 +7,8 @@ const { db, getSetting } = require('../db');
 const { forbidden } = require('../middleware');
 const { canManageAllPolls } = require('../permissions');
 const { flash, str, fmtDateTime } = require('../helpers');
-const { isEmail, mailSettings, mailReady, sendMail, mailError } = require('../mail');
+const { isEmail, mailSettings, mailReady, newMailId, sendMail, mailError } = require('../mail');
+const { checkInbox, inboxState, splitQuote } = require('../inbox');
 
 const router = express.Router();
 // Löschen: Präsidium und Admin
@@ -19,19 +20,35 @@ router.use((req, res, next) => (req.user.account_type === 'vorstand' ? next() : 
 // Beim Start noch als «sendet» vermerkt: Die Website wurde mitten im Versand beendet.
 db.exec("UPDATE message_replies SET status = 'unklar' WHERE status = 'sendet'");
 
-const repliesTo = (id) => db.prepare(
-  `SELECT r.*, u.display_name AS sent_by_name FROM message_replies r LEFT JOIN users u ON u.id = r.sent_by
-   WHERE r.message_id = ? ORDER BY r.id`
-).all(id);
+/** Verlauf nach der ersten Nachricht: Antworten des Vorstands und was die Person zurückschreibt, nach Zeit */
+function conversation(id) {
+  const out = db.prepare(
+    `SELECT r.*, u.display_name AS sent_by_name FROM message_replies r LEFT JOIN users u ON u.id = r.sent_by WHERE r.message_id = ? ORDER BY r.id`
+  ).all(id).map((r) => ({ ...r, at: r.created_at }));
+  const back = db.prepare('SELECT * FROM message_incoming WHERE message_id = ? ORDER BY received_at, id').all(id)
+    .map((r) => ({ ...r, ...splitQuote(r.body), incoming: true, at: r.received_at }));
+  return [...out, ...back].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+}
 
 router.get('/', (req, res) => {
   const all = db.prepare(
     'SELECT m.*, u.display_name AS done_by_name FROM messages m LEFT JOIN users u ON u.id = m.done_by ORDER BY m.created_at DESC, m.id DESC'
-  ).all().map((m) => ({ ...m, replies: repliesTo(m.id), canReply: mailReady() && isEmail(m.email) }));
+  ).all().map((m) => ({ ...m, replies: conversation(m.id), canReply: mailReady() && isEmail(m.email) }));
   res.render('messages/index', {
-    title: 'Nachrichten', canDelete: canDelete(req.user), mail: mailSettings(), mailReady: mailReady(),
+    title: 'Nachrichten', canDelete: canDelete(req.user), mail: mailSettings(), mailReady: mailReady(), inbox: inboxState(),
     open: all.filter((m) => !m.done_at), done: all.filter((m) => m.done_at).slice(0, 200),
   });
+});
+
+// Postfach sofort abrufen (sonst alle paar Minuten automatisch)
+router.post('/abrufen', async (req, res) => {
+  const count = () => db.prepare('SELECT COUNT(*) AS n FROM message_incoming').get().n;
+  const before = count();
+  const error = await checkInbox();
+  const n = count() - before;
+  // Einen Fehler zeigt die Seite selbst an, bis das Abrufen wieder klappt
+  if (!error) flash(req, 'success', (n ? `${n} neue ${n === 1 ? 'Antwort' : 'Antworten'} abgeholt.` : 'Keine neuen Antworten.'));
+  res.redirect('/nachrichten');
 });
 
 // ---------- Antworten ----------
@@ -59,11 +76,18 @@ function template(m, user) {
   };
 }
 
-const quote = (m) => `Am ${fmtDateTime(m.created_at)} schrieb ${m.name}:\n${m.message.replace(/\r\n?/g, '\n').split('\n').map((l) => `> ${l}`).join('\n')}`;
+const lastIncoming = (id) => db.prepare('SELECT * FROM message_incoming WHERE message_id = ? AND auto = 0 ORDER BY received_at DESC, id DESC').get(id);
+
+/** Zitat unter der Antwort: das Letzte, was die Person geschrieben hat */
+function quote(m, last) {
+  const text = last ? splitQuote(last.body).text : m.message;
+  const lines = text.replace(/\r\n?/g, '\n').split('\n').map((l) => `> ${l}`).join('\n');
+  return `Am ${fmtDateTime(last ? last.received_at : m.created_at)} schrieb ${m.name}:\n${lines}`;
+}
 
 function renderReply(res, m, f) {
   res.render('messages/reply', {
-    title: 'Antworten', m, f, replies: repliesTo(m.id), from: mailSettings().address, token: crypto.randomUUID(),
+    title: 'Antworten', m, f, replies: conversation(m.id), from: mailSettings().address, token: crypto.randomUUID(),
   });
 }
 
@@ -95,16 +119,18 @@ router.post('/:id/antworten', async (req, res) => {
   const token = str(req.body.token, 60);
   if (!token) return fail(400, 'Das Formular ist abgelaufen. Bitte sende die Antwort nochmals.');
 
+  const mailId = newMailId();
+  const last = lastIncoming(m.id);
   // Vor dem Versand eintragen: Ein zweiter Klick mit demselben Formular verschickt nichts mehr.
-  const added = db.prepare('INSERT OR IGNORE INTO message_replies (message_id, token, subject, body, sent_by) VALUES (?, ?, ?, ?, ?)')
-    .run(m.id, token, f.subject, f.body, req.user.id);
+  const added = db.prepare('INSERT OR IGNORE INTO message_replies (message_id, token, mail_id, subject, body, sent_by) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(m.id, token, mailId, f.subject, f.body, req.user.id);
   if (!added.changes) {
     flash(req, 'info', 'Diese Antwort wurde schon abgeschickt.');
     return res.redirect(`/nachrichten#nachricht-${m.id}`);
   }
   const id = added.lastInsertRowid;
   try {
-    await sendMail({ to: m.email, subject: f.subject, text: `${f.body}\n\n${quote(m)}\n` });
+    await sendMail({ to: m.email, subject: f.subject, text: `${f.body}\n\n${quote(m, last)}\n`, mailId, inReplyTo: last && last.mail_id.startsWith('<') ? last.mail_id : undefined });
   } catch (err) {
     console.error(`[E-Mail] Antwort fehlgeschlagen: ${err.code || ''} ${err.responseCode || ''}`);
     if (err.maybeSent) {

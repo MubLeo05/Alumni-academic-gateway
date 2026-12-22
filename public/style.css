@@ -316,6 +316,7 @@ details summary { cursor: pointer; color: var(--accent-dark); margin: 10px 0 6px
 .message h2 { margin: 0 0 4px; overflow-wrap: anywhere; }
 .message .prose { overflow-wrap: anywhere; }
 .reply { border-left: 3px solid var(--accent); padding-left: 14px; margin: 0 0 16px; }
+.reply-in { border-left-color: var(--green); }
 .reply p { margin: 0 0 4px; }
 .mail-route { margin: 0; overflow-wrap: anywhere; }
 
