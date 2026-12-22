@@ -306,12 +306,7 @@ router.post('/:id', requireManage, (req, res) => {
   const active = [].concat(req.body.active).includes('1') ? 1 : 0;
   db.prepare('UPDATE members SET name = ?, first_name = ?, last_name = ?, phone = ?, email = ?, note = ?, member_type = ?, active = ?, joined_at = ? WHERE id = ?')
     .run(fullName(f.first_name, f.last_name), f.first_name, f.last_name, f.phone || null, f.email || null, f.note || null, f.member_type, active, req.body.joined_at ? f.joined_at : m.joined_at, m.id);
-  // Neuer Name (z.B. nach Heirat): den Anzeigenamen des Logins mitziehen – ausser die Person hat sich selbst einen anderen gegeben
-  const newName = fullName(f.first_name, f.last_name);
-  if (newName !== m.name) {
-    db.prepare('UPDATE users SET display_name = ? WHERE member_id = ? AND display_name = ?').run(newName, m.id, m.name);
-  }
-  flash(req, 'success', `${newName} gespeichert.`);
+  flash(req, 'success', `${fullName(f.first_name, f.last_name)} gespeichert.`);
   res.redirect('/mitglieder');
 });
 
