@@ -16,7 +16,7 @@ const sum = (list, f = (x) => x.amount_cents) => list.reduce((s, x) => s + f(x),
 function eventStatement(e) {
   const budgets = db.prepare("SELECT id, title, amount_cents FROM budgets WHERE event_id = ? ORDER BY id").all(e.id);
   const tx = db.prepare(
-    `SELECT t.*, u.display_name AS submitter FROM transactions t LEFT JOIN users u ON u.id = t.submitted_by
+    `SELECT t.*, u.display_name AS submitter FROM transactions t LEFT JOIN person_names u ON u.id = t.submitted_by
      WHERE t.event_id = ? AND t.status = 'genehmigt' ORDER BY t.date, t.id`
   ).all(e.id);
   // Die Überweisung der Schule zu einem Budget dieses Events ist dasselbe Geld wie das Budget selbst: nicht nochmals zählen.
@@ -42,7 +42,7 @@ function eventStatement(e) {
   // Einzelpositionen nach Person gruppiert, innerhalb nach Datum
   const lines = persons.flatMap((p) => expenses.filter((t) => t.payer === p.name));
 
-  const praesidentin = db.prepare("SELECT display_name FROM users WHERE active = 1 AND (',' || COALESCE(position, '') || ',') LIKE '%,praesidentin,%'").get();
+  const praesidentin = db.prepare("SELECT p.display_name FROM users u JOIN person_names p ON p.id = u.id WHERE u.active = 1 AND (',' || COALESCE(u.position, '') || ',') LIKE '%,praesidentin,%'").get();
   const openReceipts = db.prepare("SELECT COUNT(*) n FROM transactions WHERE event_id = ? AND status = 'offen'").get(e.id).n;
   return {
     income, incomeTotal: sum(income), expenseTotal: sum(expenses), rest: sum(income) - sum(expenses),

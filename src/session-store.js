@@ -2,6 +2,16 @@
 // Speichert Sessions in SQLite, damit Logins einen Neustart des Servers überleben.
 const { db } = require('./db');
 
+/**
+ * Meldet eine Person überall ab, auch dort, wo sie als Admin gerade in der «Ansicht als …» ist.
+ * exceptSid: diese Sitzung bleibt bestehen (z.B. die, in der gerade das Passwort geändert wurde).
+ */
+function endSessions(userId, exceptSid = '') {
+  db.prepare(
+    "DELETE FROM sessions WHERE sid != ? AND (json_extract(sess, '$.userId') = ? OR json_extract(sess, '$.impersonatorId') = ?)"
+  ).run(exceptSid, userId, userId);
+}
+
 module.exports = function (session) {
   class SqliteStore extends session.Store {
     constructor() {
@@ -55,3 +65,4 @@ module.exports = function (session) {
   }
   return SqliteStore;
 };
+module.exports.endSessions = endSessions;

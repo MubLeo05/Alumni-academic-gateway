@@ -88,7 +88,7 @@ router.get('/:id', (req, res) => {
   if (!b) return;
   const transactions = db
     .prepare(
-      `SELECT t.*, s.display_name AS submitter FROM transactions t LEFT JOIN users s ON s.id = t.submitted_by
+      `SELECT t.*, s.display_name AS submitter FROM transactions t LEFT JOIN person_names s ON s.id = t.submitted_by
        WHERE t.budget_id = ? ORDER BY t.date DESC, t.id DESC`
     )
     .all(b.id);

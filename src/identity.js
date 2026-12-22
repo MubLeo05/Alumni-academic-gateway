@@ -42,6 +42,34 @@ function memberForNewUser(displayName) {
   return m && !db.prepare('SELECT 1 FROM users WHERE member_id = ?').get(m.id) ? m.id : null;
 }
 
+// So heissen in den Abrechnungen keine Personen, sondern Konten (siehe src/statement.js)
+const RESERVED_NAMES = ['Vereinskonto', 'Academic Gateway', 'Alumni Academic Gateway'];
+
+/**
+ * Darf sich diese Person so nennen? Verboten sind Namen anderer Personen und Zeichen, die gleich aussehen wie
+ * andere (z.B. kyrillische Buchstaben). Liefert eine Fehlermeldung oder null.
+ */
+function nameProblem(name, user) {
+  if (name === user.display_name) return null;
+  if (!/^[\p{Script=Latin}\p{M}\d .,'’()&-]+$/u.test(name) || !words(name).length) return 'Der Name enthält Zeichen, die nicht erlaubt sind.';
+  const own = db.prepare('SELECT member_id FROM users WHERE id = ?').get(user.id).member_id;
+  const others = [
+    ...RESERVED_NAMES,
+    ...db.prepare('SELECT display_name FROM users WHERE id != ?').all(user.id).map((u) => u.display_name),
+    ...db.prepare('SELECT name FROM members WHERE id IS NOT ?').all(own).map((m) => m.name),
+  ];
+  const w = words(name);
+  const key = (list) => [...list].sort().join(' ');
+  const taken = others.some((o) => {
+    const x = words(o);
+    return x.length && (key(x) === key(w) || (x.length > 1 && w.length > 1 && x[0] === w[0] && x[x.length - 1] === w[w.length - 1]));
+  });
+  return taken ? 'So heisst schon jemand anderes im Verein. Bitte wähle einen anderen Namen.' : null;
+}
+
+/** Name laut Mitgliederliste (ohne Eintrag dort: Anzeigename). Gilt überall, wo es um Geld und Freigaben geht. */
+const officialName = (userId) => db.prepare('SELECT display_name FROM person_names WHERE id = ?').get(userId).display_name;
+
 /** Name und E-Mail für die Anmeldung mit Login. */
 function profileOf(user) {
   const row = db.prepare(
@@ -109,4 +137,4 @@ function guestMembers(guests) {
 /** Daten für den Abschnitt «Meine Anlässe». */
 const myEvents = (user) => ({ ...registrationsFor(user), open: openSignups(user), today: today() });
 
-module.exports = { words, findMember, memberIndex, memberForNewUser, profileOf, rememberEmail, registrationsFor, answerMatch, guestMembers, myEvents };
+module.exports = { words, findMember, memberIndex, memberForNewUser, nameProblem, officialName, profileOf, rememberEmail, registrationsFor, answerMatch, guestMembers, myEvents };

@@ -8,7 +8,7 @@ function openReceipts() {
     .prepare(
       `SELECT t.*, s.display_name AS submitter, e.name AS event_name, e.closed_at AS event_closed_at
        FROM transactions t
-       LEFT JOIN users s ON s.id = t.submitted_by
+       LEFT JOIN person_names s ON s.id = t.submitted_by
        LEFT JOIN events e ON e.id = t.event_id
        WHERE t.kind = 'ausgabe' AND t.status = 'offen' AND t.source IS NULL
        ORDER BY e.date DESC, s.display_name COLLATE NOCASE, t.date, t.id`

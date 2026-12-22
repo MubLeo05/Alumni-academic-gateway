@@ -42,13 +42,14 @@ const canReviewReceipts = (u) => isAdmin(u) || hasPosition(u, 'quaestor', 'praes
 
 /**
  * Darf u diese Quittung (Ausgabe) genehmigen oder ablehnen?
- * Niemand prüft seine eigene Quittung. Entscheidend ist, wer das Geld ausgelegt hat (submitted_by) –
- * wer eine Quittung nur für jemand anderen erfasst, darf sie prüfen. Das gilt für alle, auch der Admin nicht (Ausstand nach Art. 21 Abs. 5 der Statuten).
+ * Es braucht immer eine zweite Person: Weder wer das Geld ausgelegt hat (submitted_by), noch wer die Quittung erfasst
+ * (created_by) oder zuletzt Betrag, Beleg, Person oder Zahlungsart geändert hat (edited_by), darf sie prüfen.
+ * Das gilt für alle, auch für den Admin (Ausstand nach Art. 21 Abs. 5 der Statuten).
  * Einnahmen sind keine Quittungen; die verbucht der Quästor selbst.
  */
 function canApproveReceipt(u, t) {
   if (t.kind === 'einnahme') return canFinance(u);
-  return canReviewReceipts(u) && t.submitted_by !== u.id;
+  return canReviewReceipts(u) && ![t.submitted_by, t.created_by, t.edited_by].includes(u.id);
 }
 
 /** Teilnahmebeiträge eines Events gutschreiben: Präsidentin oder Vize-Präsident (und Admin). */

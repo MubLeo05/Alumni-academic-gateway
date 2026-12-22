@@ -8,6 +8,7 @@ const { POSITIONS, positionsOf, positionsValue } = require('../permissions');
 const { FIELDS, FLAGS, siteContent, saveSiteContent } = require('../site');
 const Photos = require('../photos');
 const { memberForNewUser } = require('../identity');
+const { endSessions } = require('../session-store');
 const Mail = require('../mail');
 const { checkInbox, inboxReady } = require('../inbox');
 const { isTestPhase, endTestPhase } = require('../testphase');
@@ -148,7 +149,7 @@ router.post('/benutzer/:id', (req, res) => {
   // Das Schul-Login gehört nie zu einem Mitglied (sonst hätte es ein Stimmrecht)
   const memberId = accountType === 'schule' ? null : readMemberId(req, u.id);
   if (memberId !== undefined) db.prepare('UPDATE users SET member_id = ? WHERE id = ?').run(memberId, u.id);
-  if (!active) db.prepare("DELETE FROM sessions WHERE json_extract(sess, '$.userId') = ?").run(u.id);
+  if (!active) endSessions(u.id);
   flash(req, 'success', 'Benutzer gespeichert.');
   res.redirect('/admin/benutzer');
 });
@@ -158,7 +159,7 @@ router.post('/benutzer/:id/passwort', (req, res) => {
   if (!u) return;
   const password = randomPassword();
   db.prepare('UPDATE users SET password_hash = ?, must_change_password = 1 WHERE id = ?').run(bcrypt.hashSync(password, 12), u.id);
-  db.prepare("DELETE FROM sessions WHERE json_extract(sess, '$.userId') = ?").run(u.id);
+  endSessions(u.id);
   flash(req, 'success', `Neues Startpasswort für «${u.username}»: ${password} — wird nur jetzt angezeigt.`);
   res.redirect('/admin/benutzer');
 });

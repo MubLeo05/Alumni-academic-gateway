@@ -4,31 +4,34 @@ const bcrypt = require('bcryptjs');
 const { db } = require('../db');
 const { flash, str } = require('../helpers');
 const { isTestPhase } = require('../testphase');
+const { checkPassword, isBusy } = require('../passwords');
+const { endSessions } = require('../session-store');
+const { nameProblem } = require('../identity');
 
 const router = express.Router();
 
-// Einfacher Schutz gegen Passwort-Raten: max. 8 Fehlversuche pro 15 Minuten je IP+Benutzer.
+// Schutz gegen Passwort-Raten: max. Fehlversuche pro 15 Minuten, je IP+Benutzer und je IP über alle Benutzernamen.
+// Die zweite Grenze ist höher, weil sich in der Schule viele Personen eine IP-Adresse teilen.
 const attempts = new Map();
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 8;
+const MAX_ATTEMPTS_IP = 40;
 
-function attemptKey(req, username) {
-  return `${req.ip}|${username.toLowerCase()}`;
-}
-function isLocked(key) {
+const expired = (a) => Date.now() - a.first > WINDOW_MS;
+function isLocked(key, max) {
   const a = attempts.get(key);
-  if (!a) return false;
-  if (Date.now() - a.first > WINDOW_MS) {
-    attempts.delete(key);
-    return false;
-  }
-  return a.count >= MAX_ATTEMPTS;
+  return !!a && !expired(a) && a.count >= max;
 }
-function recordFailure(key) {
+function countAttempt(key) {
   const a = attempts.get(key);
-  if (!a || Date.now() - a.first > WINDOW_MS) attempts.set(key, { first: Date.now(), count: 1 });
+  if (!a || expired(a)) attempts.set(key, { first: Date.now(), count: 1 });
   else a.count++;
 }
+function uncountAttempt(key) {
+  const a = attempts.get(key);
+  if (a && a.count > 0) a.count--;
+}
+setInterval(() => attempts.forEach((a, key) => { if (expired(a)) attempts.delete(key); }), WINDOW_MS).unref();
 
 // Damit ein unbekannter Benutzername gleich lange dauert wie ein falsches Passwort.
 const DUMMY_HASH = bcrypt.hashSync('dummy-password-for-timing', 12);
@@ -42,26 +45,34 @@ router.get('/login', (req, res) => {
   res.render('login', { title: 'Login', username: '', next });
 });
 
-router.post('/login', (req, res, next) => {
+router.post('/login', async (req, res, next) => {
   const username = str(req.body.username, 100);
   const password = typeof req.body.password === 'string' ? req.body.password : '';
-  const key = attemptKey(req, username);
+  const ipKey = `ip|${req.ip}`;
+  const key = `${req.ip}|${username.toLowerCase()}`;
   const target = nextPath(req.body.weiter);
 
-  if (isLocked(key)) {
+  if (isLocked(key, MAX_ATTEMPTS) || isLocked(ipKey, MAX_ATTEMPTS_IP)) {
     flash(req, 'error', 'Zu viele Fehlversuche. Bitte warte 15 Minuten.');
     return res.redirect(target ? `/login?weiter=${encodeURIComponent(target)}` : '/login');
   }
 
   const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
-  const ok = bcrypt.compareSync(password, user ? user.password_hash : DUMMY_HASH);
+  if (isBusy()) {
+    res.locals.flash = [{ type: 'error', message: 'Gerade melden sich sehr viele Personen an. Bitte versuche es in ein paar Sekunden nochmals.' }];
+    return res.status(503).render('login', { title: 'Login', username, next: target });
+  }
+  // Schon vor der Prüfung zählen: Sonst könnte man mit vielen gleichzeitigen Versuchen die Sperre umgehen
+  countAttempt(key);
+  countAttempt(ipKey);
+  const ok = await checkPassword(password, user ? user.password_hash : DUMMY_HASH);
   if (!user || !ok || !user.active) {
-    recordFailure(key);
     res.locals.flash = [{ type: 'error', message: 'Benutzername oder Passwort ist falsch.' }];
     return res.status(401).render('login', { title: 'Login', username, next: target });
   }
 
   attempts.delete(key);
+  uncountAttempt(ipKey);
   // Neue Session-ID gegen Session-Fixation
   req.session.regenerate((err) => {
     if (err) return next(err);
@@ -130,6 +141,11 @@ router.post('/konto/profil', requireUser, (req, res) => {
     flash(req, 'error', 'Bitte gib einen Namen an.');
     return res.redirect('/konto');
   }
+  const problem = nameProblem(displayName, req.user);
+  if (problem) {
+    flash(req, 'error', problem);
+    return res.redirect('/konto');
+  }
   db.prepare('UPDATE users SET display_name = ?, email = ? WHERE id = ?').run(displayName, email || null, req.user.id);
   flash(req, 'success', 'Profil gespeichert.');
   res.redirect('/konto');
@@ -158,14 +174,7 @@ router.post('/konto/passwort', requireUser, (req, res) => {
     bcrypt.hashSync(password, 12),
     req.user.id
   );
-  // Alle anderen Sessions dieses Benutzers abmelden
-  const sessions = db.prepare('SELECT sid, sess FROM sessions').all();
-  for (const s of sessions) {
-    if (s.sid === req.sessionID) continue;
-    try {
-      if (JSON.parse(s.sess).userId === req.user.id) db.prepare('DELETE FROM sessions WHERE sid = ?').run(s.sid);
-    } catch { /* ignorieren */ }
-  }
+  endSessions(req.user.id, req.sessionID); // überall sonst abmelden
   flash(req, 'success', 'Passwort geändert.');
   const target = nextPath(req.session.afterPassword);
   delete req.session.afterPassword;

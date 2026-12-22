@@ -5,6 +5,7 @@
 //   npm run user -- list
 const bcrypt = require('bcryptjs');
 const { db } = require('../src/db');
+const { endSessions } = require('../src/session-store');
 const { randomPassword } = require('../src/helpers');
 const { POSITIONS, positionsOf, positionsValue } = require('../src/permissions');
 
@@ -28,6 +29,7 @@ if (cmd === 'list') {
   if (!u) { console.error(`Benutzer «${username}» nicht gefunden.`); process.exit(1); }
   const pw = randomPassword();
   db.prepare('UPDATE users SET password_hash = ?, must_change_password = 1, active = 1 WHERE id = ?').run(bcrypt.hashSync(pw, 12), u.id);
+  endSessions(u.id); // alte Logins beenden
   console.log(`Neues Startpasswort für ${username}: ${pw}`);
 } else if (cmd === 'set-positions' && username) {
   // z.B.: npm run user -- set-positions l.muttersbach vizepraesident,event
