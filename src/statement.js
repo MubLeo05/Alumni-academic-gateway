@@ -1,7 +1,7 @@
 'use strict';
 /*
  * Schlussabrechnung eines Events (zum Drucken bzw. als PDF speichern), automatisch aus den Buchungen:
- *  - Übersicht: Einnahmen (Budgets der Schule für das Event + genehmigte Einnahmen), Ausgaben, Restguthaben
+ *  - Übersicht: Einnahmen (Budgets der Schule für das Event + übrige genehmigte Einnahmen), Ausgaben, Restguthaben
  *  - Abrechnung pro Person: Positionen, ausgelegt, zu überweisen (nur private Auslagen)
  *  - alle Einzelpositionen
  * Was die Schule direkt bezahlt hat, erscheint als «Academic Gateway», was vom Vereinskonto bezahlt wurde als «Vereinskonto».
@@ -14,12 +14,15 @@ const payerOf = (t) => (t.paid_by === 'schule' ? SCHOOL : t.paid_by === 'privat'
 const sum = (list, f = (x) => x.amount_cents) => list.reduce((s, x) => s + f(x), 0);
 
 function eventStatement(e) {
-  const budgets = db.prepare("SELECT title, amount_cents FROM budgets WHERE event_id = ? ORDER BY id").all(e.id);
+  const budgets = db.prepare("SELECT id, title, amount_cents FROM budgets WHERE event_id = ? ORDER BY id").all(e.id);
   const tx = db.prepare(
     `SELECT t.*, u.display_name AS submitter FROM transactions t LEFT JOIN users u ON u.id = t.submitted_by
      WHERE t.event_id = ? AND t.status = 'genehmigt' ORDER BY t.date, t.id`
   ).all(e.id);
-  const incomeTx = tx.filter((t) => t.kind === 'einnahme');
+  // Die Überweisung der Schule zu einem Budget dieses Events ist dasselbe Geld wie das Budget selbst: nicht nochmals zählen.
+  // Zahlungen aus einem Semesterbudget bleiben drin, weil dieses Budget hier nicht aufgeführt ist.
+  const budgetIds = new Set(budgets.map((b) => b.id));
+  const incomeTx = tx.filter((t) => t.kind === 'einnahme' && !budgetIds.has(t.budget_id));
   const expenses = tx.filter((t) => t.kind === 'ausgabe').map((t) => ({ ...t, payer: payerOf(t) }));
 
   const income = [
