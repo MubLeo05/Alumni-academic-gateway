@@ -62,6 +62,16 @@ in den Finanzen. Deren Betrag wird aus den abgehakten Zahlungen berechnet und ä
 Auch normale Vereinsmitglieder können ein Login bekommen (Admin → Benutzer → «+ Mitglieder-Konto»). Damit können sie nur
 eigene Quittungen einreichen, deren Stand sehen und den Erhalt ihrer Rückerstattung bestätigen. Alles andere ist gesperrt.
 
+### Schul-Login
+
+Die Schule kann ein eigenes Login bekommen (Admin → Benutzer → «+ Schul-Login»). Es ist nur zum Lesen und zeigt unter `/schule`:
+
+- **Events in Planung**: Name, Datum, Ort und Budget (alle künftigen Events, auch nicht öffentliche)
+- **Budgets der Schule**: Betrag, ausgegeben, in Prüfung, noch verfügbar (ohne die einzelnen Buchungen und ohne Notizen)
+- **Schlussabrechnungen**: erst nach Abschluss und Freigabe durch Präsidium **und** Quästor. Sie enthalten die Namen der Personen, die etwas ausgelegt haben
+
+Alles andere ist gesperrt, auch Wahlen, Abstimmungen, Gästelisten, Belege, Mitglieder und Dokumente.
+
 ### Ämter und Rechte
 
 Alle Vorstandsmitglieder stimmen ab, reichen Quittungen ein, erstellen Events, führen die Anwesenheit und erfassen Teilnahmebeiträge.

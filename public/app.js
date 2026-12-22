@@ -181,7 +181,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const updateAccount = () => {
       const c = document.querySelector('input[name="account_type"]:checked');
       const type = c ? c.value : 'vorstand';
-      document.querySelectorAll('[data-account]').forEach((el) => { el.hidden = el.dataset.account !== type; });
+      document.querySelectorAll('[data-account]').forEach((el) => { el.hidden = !el.dataset.account.split(' ').includes(type); });
     };
     accountRadios.forEach((r) => r.addEventListener('change', updateAccount));
     updateAccount();

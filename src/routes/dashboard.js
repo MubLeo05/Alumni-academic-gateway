@@ -22,6 +22,7 @@ router.post('/anmeldung/:gid/:antwort', (req, res) => {
 });
 
 router.get('/', (req, res) => {
+  if (req.user.account_type === 'schule') return res.redirect('/schule');
   // Vereinsmitglieder sehen nur ihre eigenen Quittungen und Rückerstattungen
   if (req.user.account_type === 'mitglied') {
     const receipts = db

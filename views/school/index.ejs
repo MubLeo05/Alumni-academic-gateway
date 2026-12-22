@@ -1,0 +1,68 @@
+<%- include('../partials/header') %>
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Zugang der Schule</p>
+    <h1>Übersicht</h1>
+    <p class="muted">Geplante Events, Budgets und Schlussabrechnungen des Vereins. Dieser Zugang ist nur zum Lesen.</p>
+  </div>
+</div>
+
+<section class="card" id="events">
+  <h2>Events in Planung</h2>
+  <% if (!planned.length) { %>
+    <p class="muted">Zurzeit ist kein Event geplant.</p>
+  <% } else { %>
+    <ul class="list">
+      <% planned.forEach(function (e) { %>
+        <li>
+          <strong><%= e.name %></strong>
+          <span class="muted small"><%= fmtDate(e.date) %><%= e.location ? ' · ' + e.location : '' %></span>
+          <span class="badge"><%= e.budget_cents === null ? 'noch kein Budget' : 'Budget ' + fmtCHF(e.budget_cents) %></span>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+
+<section class="card" id="budgets">
+  <h2>Budgets der Schule</h2>
+  <% if (!budgets.length) { %>
+    <p class="muted">Es sind noch keine Budgets erfasst.</p>
+  <% } else { %>
+    <ul class="list school-budgets">
+      <% budgets.forEach(function (b) { %>
+        <li>
+          <div class="school-budget-head">
+            <strong><%= b.title %></strong>
+            <span class="muted small"><%= b.scope === 'event' ? (b.event_name ? b.event_name + ' · ' + fmtDate(b.event_date) : 'Event') : 'Semester ' + b.semester %></span>
+          </div>
+          <dl class="school-figures">
+            <div><dt>Budget</dt><dd><%= fmtCHF(b.amount_cents) %></dd></div>
+            <div><dt>Ausgegeben</dt><dd><%= fmtCHF(b.spent) %></dd></div>
+            <div><dt>In Prüfung</dt><dd><%= fmtCHF(b.pending) %></dd></div>
+            <div><dt>Noch verfügbar</dt><dd class="<%= b.remaining < 0 ? 'neg' : 'pos' %>"><%= fmtCHF(b.remaining) %></dd></div>
+          </dl>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+
+<section class="card" id="abrechnungen">
+  <h2>Schlussabrechnungen</h2>
+  <p class="muted small">Eine Abrechnung erscheint hier, sobald das Präsidium und der Quästor sie freigegeben haben.</p>
+  <% if (!statements.length) { %>
+    <p class="muted">Es ist noch keine Abrechnung freigegeben.</p>
+  <% } else { %>
+    <ul class="list">
+      <% statements.forEach(function (e) { %>
+        <li>
+          <strong><%= e.name %></strong>
+          <span class="muted small"><%= fmtDate(e.date) %></span>
+          <a class="btn btn-small" href="/schule/abrechnung/<%= e.id %>">Abrechnung ansehen</a>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+<%- include('../partials/footer') %>

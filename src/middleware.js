@@ -114,6 +114,25 @@ function memberAccessGuard(req, res, next) {
   });
 }
 
+/*
+ * Schul-Login (Kontotyp «schule»): nur lesen, und nur der Bereich /schule. Alles, was hier nicht steht, ist gesperrt –
+ * auch Wahlen, Abstimmungen, Dokumente, Belege und neue Seiten, die später dazukommen.
+ */
+function schoolAccessGuard(req, res, next) {
+  if (!req.user || req.user.account_type !== 'schule') return next();
+  const p = req.path;
+  const reading = req.method === 'GET' || req.method === 'HEAD';
+  // Eigenes Konto, An- und Abmelden, «Ansicht als …»
+  if (['/login', '/logout', '/konto', '/konto/profil', '/konto/passwort', '/ansicht', '/ansicht/beenden'].includes(p)) return next();
+  if (p === '/kontakt') return next(); // öffentliches Formular
+  if (reading && (PUBLIC_PATHS.includes(p) || p === '/mitgliederbereich' || p === '/vorstand' || p === '/schule'
+    || /^\/schule\/abrechnung\/\d+$/.test(p) || /^\/anlaesse\/\d+$/.test(p) || /^\/fotos\/[\w.-]+$/.test(p))) return next();
+  return res.status(403).render('error', {
+    title: 'Kein Zugriff',
+    message: 'Das Login der Schule ist nur zum Lesen: geplante Events, Budgets und Schlussabrechnungen.',
+  });
+}
+
 function requireLogin(req, res, next) {
   if (!req.user) return res.redirect('/login');
   // Wer ein Startpasswort hat, muss es zuerst ändern (nicht im Ansichtsmodus des Admins).
@@ -257,4 +276,4 @@ function withUploads(field) {
   ];
 }
 
-module.exports = { loadUser, readOnlyWhileImpersonating, memberAccessGuard, requireLogin, requireRole, forbidden, csrf, verifyCsrf, withUpload, withUploads, DOC_EXT };
+module.exports = { loadUser, readOnlyWhileImpersonating, memberAccessGuard, schoolAccessGuard, requireLogin, requireRole, forbidden, csrf, verifyCsrf, withUpload, withUploads, DOC_EXT };

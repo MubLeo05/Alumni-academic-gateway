@@ -131,6 +131,7 @@ function locals(req, res, next) {
     fmtCHF, fmtDate, fmtDateTime, centsToInput, today,
     POSITIONS, STATUS_LABELS, CHOICE_LABELS, PAID_BY, paidByLabel, settledLabel, positionsOf,
     isMemberOnly: !!req.user && req.user.account_type === 'mitglied',
+    isSchool: !!req.user && req.user.account_type === 'schule',
     isFinance: canFinance(req.user),
     isAdmin: isAdmin(req.user),
     canManageAllEvents: canManageAllEvents(req.user),
