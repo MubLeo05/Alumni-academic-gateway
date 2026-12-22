@@ -1,0 +1,74 @@
+<%- include('../partials/header') %>
+<div class="page-head">
+  <div>
+    <h1>Offene Rückerstattungen</h1>
+    <p class="muted"><%= fin ? 'Alle genehmigten Auslagen, die noch nicht zurückbezahlt sind – über alle Events.' : 'Deine Auslagen, die dir die Schule noch zurückzahlt. Ist das Geld da, bestätige es hier.' %></p>
+  </div>
+  <div class="actions"><a class="btn" href="/finanzen">← Finanzen</a></div>
+</div>
+
+<% if (!open.count) { %>
+  <section class="card"><p class="muted">Alles erledigt – es ist keine Rückerstattung mehr offen.<% if (open.viaSettlement.count) { %> (Ausser denen in der Event-Abrechnung, siehe unten.)<% } %></p></section>
+<% } else { %>
+  <section class="card refund-total">
+    <div>
+      <span class="stat-label">Noch offen</span>
+      <span class="stat-value"><%= fmtCHF(open.total) %></span>
+      <span class="stat-sub"><%= open.count %> <%= open.count === 1 ? 'Beleg' : 'Belege' %></span>
+    </div>
+    <% if (fin && open.count > 1) { %>
+      <form method="post" action="/finanzen/rueckerstattungen" data-confirm="Wirklich ALLE <%= open.count %> Belege (<%= fmtCHF(open.total) %>) als erledigt markieren?">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <% open.groups.forEach(function (g) { g.persons.forEach(function (p) { p.items.forEach(function (t) { %><input type="hidden" name="ids" value="<%= t.id %>"><% }) }) }) %>
+        <button class="btn btn-outline" type="submit">Alle als erledigt markieren</button>
+      </form>
+    <% } %>
+  </section>
+
+  <% open.groups.forEach(function (g) { %>
+  <section class="card">
+    <h2><%= g.title %></h2>
+    <% g.persons.forEach(function (p) { var mine = p.id === currentUser.id; %>
+      <div class="refund-block">
+        <div class="refund-block-head">
+          <strong><%= p.name %></strong>
+          <span class="refund-person-actions">
+            <strong class="nowrap"><%= fmtCHF(p.total) %></strong>
+            <form method="post" action="/finanzen/rueckerstattungen" class="inline" data-confirm="<%= fmtCHF(p.total) %> von <%= mine ? 'dir' : p.name %> als «<%= g.done %>» markieren?">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <% p.items.forEach(function (t) { %><input type="hidden" name="ids" value="<%= t.id %>"><% }) %>
+              <button class="btn btn-small btn-primary" type="submit">✓ <%= g.single %></button>
+            </form>
+          </span>
+        </div>
+        <ul class="refund-lines">
+          <% p.items.forEach(function (t) { %>
+            <li>
+              <span class="refund-line-text"><a href="/finanzen/<%= t.id %>"><%= t.description %></a>
+                <span class="muted small"><%= t.event_name ? t.event_name + ' · ' : '' %><%= fmtDate(t.date) %></span></span>
+              <span class="nowrap refund-line-amount"><%= fmtCHF(t.amount_cents) %></span>
+              <% if (p.items.length > 1) { %>
+                <form method="post" action="/finanzen/rueckerstattungen" class="inline" data-confirm="«<%= t.description %>» (<%= fmtCHF(t.amount_cents) %>) als «<%= g.done %>» markieren?">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <input type="hidden" name="ids" value="<%= t.id %>">
+                  <button class="btn-link small" type="submit" title="Nur diesen Beleg markieren">nur diesen</button>
+                </form>
+              <% } %>
+            </li>
+          <% }) %>
+        </ul>
+      </div>
+    <% }) %>
+  </section>
+  <% }) %>
+<% } %>
+
+<% if (open.viaSettlement.count) { %>
+<section class="card">
+  <h2>Über die Event-Abrechnung</h2>
+  <p class="muted"><%= open.viaSettlement.count %> <%= open.viaSettlement.count === 1 ? 'Beleg' : 'Belege' %> (<%= fmtCHF(open.viaSettlement.total) %>) zahlt der Verein über die Event-Abrechnung zurück. Dort braucht es die Freigabe von Präsidium und Quästor:
+    <% open.viaSettlement.events.forEach(function (e, i) { %><%= i ? ', ' : '' %><a href="/events/<%= e.id %>#abrechnung"><%= e.name || 'Event' %></a><% }) %>.</p>
+</section>
+<% } %>
+<p class="muted small">Versehentlich markiert? Öffne den Beleg und klicke dort auf «zurücksetzen».</p>
+<%- include('../partials/footer') %>

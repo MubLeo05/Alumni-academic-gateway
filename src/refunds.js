@@ -102,4 +102,50 @@ function undoLast(eventId, key, at, onlyOf = null) {
   return { count: list.length, total: sum(list) };
 }
 
-module.exports = { directPayoutBlocker, GROUPS, eventRefunds, settleGroup, undoLast, ownOnly };
+// ---------- Übersicht über alle Events ----------
+const OPEN_SQL = `SELECT t.*, s.display_name AS submitter, r.role AS reviewer_role, r.position AS reviewer_position,
+    e.closed_at AS event_closed_at, e.name AS event_name, e.date AS event_date
+  FROM transactions t
+  LEFT JOIN users s ON s.id = t.submitted_by
+  LEFT JOIN users r ON r.id = t.reviewed_by
+  LEFT JOIN events e ON e.id = t.event_id
+  WHERE t.kind = 'ausgabe' AND t.status = 'genehmigt' AND t.paid_by IN ('privat', 'schule') AND t.reimbursed_at IS NULL
+  ORDER BY s.display_name COLLATE NOCASE, e.date, t.date, t.id`;
+
+/**
+ * Alle offenen Rückerstattungen, gruppiert wie auf der Event-Seite und darin pro Person.
+ * onlyOf: nur die eigenen Beträge dieser Person (wer nicht Finanzen ist, sieht nur seine Rückzahlungen durch die Schule).
+ * viaSettlement: Beträge, die über die Event-Abrechnung laufen (dort freigeben und überweisen).
+ */
+function allOpenRefunds(onlyOf = null) {
+  let all = db.prepare(OPEN_SQL).all();
+  if (onlyOf !== null) all = all.filter((t) => t.submitted_by === onlyOf && ownOnly(groupOf(t)));
+  const ready = all.filter((t) => directPayoutBlocker(t) === null);
+  const viaSettlement = all.filter((t) => directPayoutBlocker(t) !== null);
+  const groups = Object.entries(GROUPS).map(([key, g]) => {
+    const persons = [];
+    for (const t of ready.filter((x) => groupOf(x) === key)) {
+      let p = persons.find((x) => x.id === t.submitted_by);
+      if (!p) persons.push((p = { id: t.submitted_by, name: t.submitter || '–', total: 0, items: [] }));
+      p.total += t.amount_cents;
+      p.items.push(t);
+    }
+    return { key, ...g, persons, count: persons.reduce((n, p) => n + p.items.length, 0), total: persons.reduce((n, p) => n + p.total, 0) };
+  }).filter((g) => g.count);
+  const events = [...new Map(viaSettlement.map((t) => [t.event_id, { id: t.event_id, name: t.event_name }])).values()];
+  return { groups, total: sum(ready), count: ready.length, viaSettlement: { count: viaSettlement.length, total: sum(viaSettlement), events } };
+}
+
+/** Markiert die ausgewählten offenen Beträge (über alle Events) als erledigt. Unpassende ids werden übergangen. */
+function settleIds(ids, onlyOf = null) {
+  const wanted = new Set(ids);
+  const list = allOpenRefunds(onlyOf).groups.flatMap((g) => g.persons.flatMap((p) => p.items)).filter((t) => wanted.has(t.id));
+  tx(() => {
+    const now = db.prepare("SELECT datetime('now') AS t").get().t;
+    const upd = db.prepare('UPDATE transactions SET reimbursed_at = ? WHERE id = ? AND reimbursed_at IS NULL');
+    list.forEach((t) => upd.run(now, t.id));
+  });
+  return { count: list.length, total: sum(list) };
+}
+
+module.exports = { directPayoutBlocker, GROUPS, eventRefunds, settleGroup, undoLast, ownOnly, allOpenRefunds, settleIds };

@@ -6,6 +6,7 @@
   </div>
   <div class="actions">
     <% if (toReview) { %><a class="btn btn-primary" href="/finanzen/pruefen">Quittungen prüfen (<%= toReview %>)</a><% } %>
+    <a class="btn" href="/finanzen/rueckerstattungen">Offene Rückerstattungen</a>
     <a class="btn <%= toReview ? '' : 'btn-primary' %>" href="/finanzen/neu"><%= isFinance ? '+ Neue Buchung' : '+ Quittung einreichen' %></a>
     <a class="btn" href="/finanzen/export.csv?jahr=<%= filters.jahr %>&status=<%= filters.status %>&art=<%= filters.art %>">CSV-Export</a>
   </div>

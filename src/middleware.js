@@ -98,7 +98,7 @@ function memberAccessGuard(req, res, next) {
   if (/^\/mitgliederbereich\/anmeldung\/\d+\/(ja|nein)$/.test(p)) return next();
   if (/^\/wahlen(\/\d+(\/(stimme|kandidatur|kandidatur-zurueck))?)?$/.test(p)) return next();
   if (/^\/dokumente(\/\d+)?$/.test(p) && req.method === 'GET') return next();
-  if (p === '/finanzen/neu') return next();
+  if (p === '/finanzen/neu' || p === '/finanzen/rueckerstattungen') return next();
   let m = /^\/finanzen\/(\d+)(?:\/(?:bearbeiten|loeschen|erstattet))?$/.exec(p);
   if (m) {
     const t = db.prepare('SELECT submitted_by FROM transactions WHERE id = ?').get(Number(m[1]));

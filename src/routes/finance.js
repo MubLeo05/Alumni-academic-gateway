@@ -10,7 +10,7 @@ const {
 
 const isEventFees = (t) => /^eventfees:\d+$/.test(t.source || '');
 
-const { directPayoutBlocker, GROUPS: REFUND_GROUPS, settleGroup, undoLast, ownOnly } = require('../refunds');
+const { directPayoutBlocker, GROUPS: REFUND_GROUPS, settleGroup, undoLast, ownOnly, allOpenRefunds, settleIds } = require('../refunds');
 const { budgetStats } = require('../budgets');
 const { sourceInfo } = require('../fees');
 const { pendingSettlements } = require('../settlement');
@@ -199,6 +199,21 @@ router.get('/export.csv', (req, res) => {
 });
 
 // ---------- Neue Quittung / Buchung ----------
+// ---------- Offene Rückerstattungen über alle Events ----------
+router.get('/rueckerstattungen', (req, res) => {
+  const fin = isFinance(req.user);
+  res.render('finance/refunds', { title: 'Offene Rückerstattungen', open: allOpenRefunds(fin ? null : req.user.id), fin });
+});
+
+router.post('/rueckerstattungen', (req, res) => {
+  const ids = [].concat(req.body.ids || []).map(Number).filter(Number.isInteger);
+  const r = settleIds(ids, isFinance(req.user) ? null : req.user.id);
+  flash(req, r.count ? 'success' : 'error', r.count
+    ? `${r.count} ${r.count === 1 ? 'Beleg' : 'Belege'} (${fmtCHF(r.total)}) als erledigt markiert.`
+    : 'Es wurde nichts markiert – nichts ausgewählt, schon erledigt oder nicht deine Rückerstattung.');
+  res.redirect('/finanzen/rueckerstattungen');
+});
+
 router.get('/neu', (req, res) => {
   const fin = isFinance(req.user);
   const budgetId = Number(req.query.budget) || null;
