@@ -200,18 +200,20 @@ router.get('/export.csv', (req, res) => {
 
 // ---------- Neue Quittung / Buchung ----------
 // ---------- Offene Rückerstattungen über alle Events ----------
+// Alle sehen zuerst ihre eigenen; Quästor/Admin können auf «alle» umschalten.
 router.get('/rueckerstattungen', (req, res) => {
   const fin = isFinance(req.user);
-  res.render('finance/refunds', { title: 'Offene Rückerstattungen', open: allOpenRefunds(fin ? null : req.user.id), fin });
+  const all = fin && req.query.ansicht === 'alle';
+  res.render('finance/refunds', { title: 'Offene Rückerstattungen', open: allOpenRefunds(all ? null : req.user.id, fin), fin, all });
 });
 
 router.post('/rueckerstattungen', (req, res) => {
   const ids = [].concat(req.body.ids || []).map(Number).filter(Number.isInteger);
-  const r = settleIds(ids, isFinance(req.user) ? null : req.user.id);
+  const r = settleIds(ids, req.user.id, isFinance(req.user));
   flash(req, r.count ? 'success' : 'error', r.count
     ? `${r.count} ${r.count === 1 ? 'Beleg' : 'Belege'} (${fmtCHF(r.total)}) als erledigt markiert.`
     : 'Es wurde nichts markiert – nichts ausgewählt, schon erledigt oder nicht deine Rückerstattung.');
-  res.redirect('/finanzen/rueckerstattungen');
+  res.redirect(`/finanzen/rueckerstattungen${req.body.ansicht === 'alle' ? '?ansicht=alle' : ''}`);
 });
 
 router.get('/neu', (req, res) => {

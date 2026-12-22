@@ -113,13 +113,14 @@ const OPEN_SQL = `SELECT t.*, s.display_name AS submitter, r.role AS reviewer_ro
   ORDER BY s.display_name COLLATE NOCASE, e.date, t.date, t.id`;
 
 /**
- * Alle offenen Rückerstattungen, gruppiert wie auf der Event-Seite und darin pro Person.
- * onlyOf: nur die eigenen Beträge dieser Person (wer nicht Finanzen ist, sieht nur seine Rückzahlungen durch die Schule).
+ * Offene Rückerstattungen, gruppiert wie auf der Event-Seite und darin pro Person.
+ * onlyOf: nur die eigenen Beträge dieser Person (null = alle, nur für Finanzen).
+ * finance: darf alles markieren; sonst nur eigene Rückzahlungen durch die Schule (g.mayMark).
  * viaSettlement: Beträge, die über die Event-Abrechnung laufen (dort freigeben und überweisen).
  */
-function allOpenRefunds(onlyOf = null) {
+function allOpenRefunds(onlyOf = null, finance = false) {
   let all = db.prepare(OPEN_SQL).all();
-  if (onlyOf !== null) all = all.filter((t) => t.submitted_by === onlyOf && ownOnly(groupOf(t)));
+  if (onlyOf !== null) all = all.filter((t) => t.submitted_by === onlyOf);
   const ready = all.filter((t) => directPayoutBlocker(t) === null);
   const viaSettlement = all.filter((t) => directPayoutBlocker(t) !== null);
   const groups = Object.entries(GROUPS).map(([key, g]) => {
@@ -130,16 +131,19 @@ function allOpenRefunds(onlyOf = null) {
       p.total += t.amount_cents;
       p.items.push(t);
     }
-    return { key, ...g, persons, count: persons.reduce((n, p) => n + p.items.length, 0), total: persons.reduce((n, p) => n + p.total, 0) };
+    return { key, ...g, persons, mayMark: finance || (onlyOf !== null && ownOnly(key)),
+      count: persons.reduce((n, p) => n + p.items.length, 0), total: persons.reduce((n, p) => n + p.total, 0) };
   }).filter((g) => g.count);
   const events = [...new Map(viaSettlement.map((t) => [t.event_id, { id: t.event_id, name: t.event_name }])).values()];
   return { groups, total: sum(ready), count: ready.length, viaSettlement: { count: viaSettlement.length, total: sum(viaSettlement), events } };
 }
 
-/** Markiert die ausgewählten offenen Beträge (über alle Events) als erledigt. Unpassende ids werden übergangen. */
-function settleIds(ids, onlyOf = null) {
+/** Markiert die ausgewählten offenen Beträge (über alle Events) als erledigt. Unpassende ids werden übergangen.
+ *  finance: alles; sonst nur eigene Rückzahlungen durch die Schule (onlyOf = eigene Person). */
+function settleIds(ids, onlyOf = null, finance = false) {
   const wanted = new Set(ids);
-  const list = allOpenRefunds(onlyOf).groups.flatMap((g) => g.persons.flatMap((p) => p.items)).filter((t) => wanted.has(t.id));
+  const list = allOpenRefunds(finance ? null : onlyOf, finance).groups.filter((g) => g.mayMark)
+    .flatMap((g) => g.persons.flatMap((p) => p.items)).filter((t) => wanted.has(t.id));
   tx(() => {
     const now = db.prepare("SELECT datetime('now') AS t").get().t;
     const upd = db.prepare('UPDATE transactions SET reimbursed_at = ? WHERE id = ? AND reimbursed_at IS NULL');

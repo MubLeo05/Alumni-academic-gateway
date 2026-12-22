@@ -2,13 +2,20 @@
 <div class="page-head">
   <div>
     <h1>Offene Rückerstattungen</h1>
-    <p class="muted"><%= fin ? 'Alle genehmigten Auslagen, die noch nicht zurückbezahlt sind – über alle Events.' : 'Deine Auslagen, die dir die Schule noch zurückzahlt. Ist das Geld da, bestätige es hier.' %></p>
+    <p class="muted"><%= all ? 'Alle genehmigten Auslagen, die noch nicht zurückbezahlt sind – über alle Events und Personen.' : 'Deine Auslagen, die dir noch zurückbezahlt werden – über alle Events. Ist das Geld da, bestätige es hier.' %></p>
   </div>
   <div class="actions"><a class="btn" href="/finanzen">← Finanzen</a></div>
 </div>
+<% if (fin) { %>
+<nav class="tabs" aria-label="Ansicht">
+  <a href="/finanzen/rueckerstattungen" class="tab <%= all ? '' : 'active' %>">Meine</a>
+  <a href="/finanzen/rueckerstattungen?ansicht=alle" class="tab <%= all ? 'active' : '' %>">Alle Personen</a>
+</nav>
+<% } %>
+<% var view = all ? 'alle' : 'meine'; %>
 
 <% if (!open.count) { %>
-  <section class="card"><p class="muted">Alles erledigt – es ist keine Rückerstattung mehr offen.<% if (open.viaSettlement.count) { %> (Ausser denen in der Event-Abrechnung, siehe unten.)<% } %></p></section>
+  <section class="card"><p class="muted"><%= all ? 'Alles erledigt – es ist keine Rückerstattung mehr offen.' : 'Bei dir ist keine Rückerstattung offen.' %><% if (open.viaSettlement.count) { %> (Ausser denen in der Event-Abrechnung, siehe unten.)<% } %></p></section>
 <% } else { %>
   <section class="card refund-total">
     <div>
@@ -16,9 +23,9 @@
       <span class="stat-value"><%= fmtCHF(open.total) %></span>
       <span class="stat-sub"><%= open.count %> <%= open.count === 1 ? 'Beleg' : 'Belege' %></span>
     </div>
-    <% if (fin && open.count > 1) { %>
+    <% if (all && open.count > 1) { %>
       <form method="post" action="/finanzen/rueckerstattungen" data-confirm="Wirklich ALLE <%= open.count %> Belege (<%= fmtCHF(open.total) %>) als erledigt markieren?">
-        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="ansicht" value="<%= view %>">
         <% open.groups.forEach(function (g) { g.persons.forEach(function (p) { p.items.forEach(function (t) { %><input type="hidden" name="ids" value="<%= t.id %>"><% }) }) }) %>
         <button class="btn btn-outline" type="submit">Alle als erledigt markieren</button>
       </form>
@@ -34,11 +41,13 @@
           <strong><%= p.name %></strong>
           <span class="refund-person-actions">
             <strong class="nowrap"><%= fmtCHF(p.total) %></strong>
+            <% if (g.mayMark) { %>
             <form method="post" action="/finanzen/rueckerstattungen" class="inline" data-confirm="<%= fmtCHF(p.total) %> von <%= mine ? 'dir' : p.name %> als «<%= g.done %>» markieren?">
-              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="ansicht" value="<%= view %>">
               <% p.items.forEach(function (t) { %><input type="hidden" name="ids" value="<%= t.id %>"><% }) %>
               <button class="btn btn-small btn-primary" type="submit">✓ <%= g.single %></button>
             </form>
+            <% } else { %><span class="badge badge-warn">markiert der Quästor</span><% } %>
           </span>
         </div>
         <ul class="refund-lines">
@@ -47,9 +56,9 @@
               <span class="refund-line-text"><a href="/finanzen/<%= t.id %>"><%= t.description %></a>
                 <span class="muted small"><%= t.event_name ? t.event_name + ' · ' : '' %><%= fmtDate(t.date) %></span></span>
               <span class="nowrap refund-line-amount"><%= fmtCHF(t.amount_cents) %></span>
-              <% if (p.items.length > 1) { %>
+              <% if (g.mayMark && p.items.length > 1) { %>
                 <form method="post" action="/finanzen/rueckerstattungen" class="inline" data-confirm="«<%= t.description %>» (<%= fmtCHF(t.amount_cents) %>) als «<%= g.done %>» markieren?">
-                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="ansicht" value="<%= view %>">
                   <input type="hidden" name="ids" value="<%= t.id %>">
                   <button class="btn-link small" type="submit" title="Nur diesen Beleg markieren">nur diesen</button>
                 </form>
