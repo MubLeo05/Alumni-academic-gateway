@@ -65,8 +65,13 @@
   </div>
   <div class="navbar">
     <nav class="wrap nav" aria-label="Hauptnavigation">
+      <% if (isSchool) { %>
+        <a href="/schule" class="<%= originalUrl.startsWith('/schule') ? 'active' : '' %>">Übersicht</a>
+      <% } else { %>
       <a href="/mitgliederbereich" class="<%= originalUrl === '/mitgliederbereich' ? 'active' : '' %>">Übersicht</a>
-      <% if (isMemberOnly) { %>
+      <% } %>
+      <% if (isSchool) { %>
+      <% } else if (isMemberOnly) { %>
         <a href="/finanzen/neu" class="<%= originalUrl.startsWith('/finanzen') ? 'active' : '' %>">Quittung einreichen</a>
         <a href="/wahlen" class="<%= originalUrl.startsWith('/wahlen') ? 'active' : '' %>">Wahlen<% if (openVotes) { %> <span class="nav-count"><%= openVotes %></span><% } %></a>
         <a href="/dokumente" class="<%= originalUrl.startsWith('/dokumente') ? 'active' : '' %>">Dokumente</a>

@@ -7,7 +7,7 @@ const bcrypt = require('bcryptjs');
 
 const { db, getSetting, setSetting, UPLOAD_DIR } = require('./db');
 const SqliteStore = require('./session-store')(session);
-const { loadUser, readOnlyWhileImpersonating, memberAccessGuard, requireLogin, csrf } = require('./middleware');
+const { loadUser, readOnlyWhileImpersonating, memberAccessGuard, schoolAccessGuard, requireLogin, csrf } = require('./middleware');
 const { locals, randomPassword } = require('./helpers');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -90,6 +90,7 @@ app.use(locals);
 app.use(readOnlyWhileImpersonating);
 app.use(csrf);
 app.use(memberAccessGuard);
+app.use(schoolAccessGuard);
 
 // ---------- Routen ----------
 // Öffentliche Vereinswebsite (ohne Login)
@@ -98,6 +99,7 @@ app.use('/', require('./routes/public'));
 app.get('/vorstand', (req, res) => res.redirect('/mitgliederbereich'));
 app.use('/', require('./routes/auth'));
 app.use('/mitgliederbereich', requireLogin, require('./routes/dashboard'));
+app.use('/schule', requireLogin, require('./routes/school'));
 app.use('/abstimmungen', requireLogin, require('./routes/polls'));
 app.use('/finanzen/budgets', requireLogin, require('./routes/budgets'));
 app.use('/finanzen', requireLogin, require('./routes/finance'));

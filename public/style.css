@@ -571,3 +571,13 @@ body.public { background: #fff; }
   .card { padding: 18px; }
   .pub-event.has-image { --card-pad: 18px; padding-top: 0; }
 }
+
+/* Bereich der Schule: Kennzahlen pro Budget */
+.school-budgets li { display: block; }
+.school-budget-head { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }
+.school-figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 18px; margin: 8px 0 2px; }
+.school-figures dt { color: var(--muted); font-size: .82rem; }
+.school-figures dd { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; }
+.school-figures .pos { color: var(--green); }
+.school-figures .neg { color: var(--red); }
+@media (max-width: 640px) { .school-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

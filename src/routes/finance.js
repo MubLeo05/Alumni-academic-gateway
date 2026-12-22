@@ -40,7 +40,7 @@ function formData() {
          FROM budgets b LEFT JOIN events e ON e.id = b.event_id ORDER BY b.created_at DESC`
       )
       .all(),
-    users: db.prepare('SELECT id, display_name FROM users WHERE active = 1 ORDER BY display_name').all(),
+    users: db.prepare("SELECT id, display_name FROM users WHERE active = 1 AND account_type != 'schule' ORDER BY display_name").all(),
   };
 }
 

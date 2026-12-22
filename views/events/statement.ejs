@@ -10,7 +10,7 @@
 </head>
 <body>
 <div class="toolbar">
-  <a href="/events/<%= e.id %>#abrechnung">← Zurück zum Event</a>
+  <a href="<%= locals.backUrl || '/events/' + e.id + '#abrechnung' %>">← <%= locals.backLabel || 'Zurück zum Event' %></a>
   <button type="button" data-print>Drucken / als PDF speichern</button>
 </div>
 <% if (!s.final || s.openReceipts) { %>

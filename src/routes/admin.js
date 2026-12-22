@@ -20,6 +20,7 @@ function otherActiveAdmins(userId) {
 }
 
 // ---------- Benutzer ----------
+const accountTypeOf = (v) => (['mitglied', 'schule'].includes(v) ? v : 'vorstand');
 const checked = (v) => [].concat(v).includes('1'); // Checkbox + Hidden-Feld liefern evtl. ['0', '1']
 
 /**
@@ -27,9 +28,9 @@ const checked = (v) => [].concat(v).includes('1'); // Checkbox + Hidden-Feld lie
  * Jedes Amt darf nur ein aktives Konto haben.
  */
 function readPositionFields(req, selfId) {
-  // Kontotyp: Vereinsmitglieder haben nie ein Amt und nie Admin-Rechte
-  const accountType = req.body.account_type === 'mitglied' ? 'mitglied' : 'vorstand';
-  if (accountType === 'mitglied') return { position: null, role: 'vorstand', accountType, error: null };
+  // Kontotyp: Vereinsmitglieder und die Schule haben nie ein Amt und nie Admin-Rechte
+  const accountType = accountTypeOf(req.body.account_type);
+  if (accountType !== 'vorstand') return { position: null, role: 'vorstand', accountType, error: null };
   const keys = [].concat(req.body.positions || []).filter((k) => POSITIONS[k]);
   const position = positionsValue(keys);
   const role = checked(req.body.is_admin) ? 'admin' : 'vorstand';
@@ -63,14 +64,14 @@ router.get('/benutzer', (req, res) => {
   const users = db
     .prepare(
       `SELECT id, username, display_name, email, role, position, account_type, active, must_change_password, last_login_at
-       FROM users ORDER BY active DESC, account_type = 'mitglied', display_name`
+       FROM users ORDER BY active DESC, account_type = 'mitglied', account_type = 'schule', display_name`
     )
     .all();
   res.render('admin/users', { title: 'Benutzer', users });
 });
 
 router.get('/benutzer/neu', (req, res) => {
-  const accountType = req.query.typ === 'mitglied' ? 'mitglied' : 'vorstand';
+  const accountType = accountTypeOf(req.query.typ);
   res.render('admin/user-form', {
     title: 'Neuer Benutzer', u: { role: 'vorstand', position: null, account_type: accountType, active: 1 }, isNew: true, members: memberChoices(),
   });
@@ -98,7 +99,8 @@ router.post('/benutzer/neu', (req, res) => {
   db.prepare(
     `INSERT INTO users (username, display_name, email, password_hash, role, position, account_type, member_id, must_change_password)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`
-  ).run(username, displayName, email || null, bcrypt.hashSync(password, 12), role, position, accountType, readMemberId(req) || memberForNewUser(displayName));
+  ).run(username, displayName, email || null, bcrypt.hashSync(password, 12), role, position, accountType,
+    accountType === 'schule' ? null : readMemberId(req) || memberForNewUser(displayName));
   flash(
     req,
     'success',
@@ -141,7 +143,8 @@ router.post('/benutzer/:id', (req, res) => {
   db.prepare('UPDATE users SET display_name = ?, email = ?, role = ?, position = ?, account_type = ?, active = ? WHERE id = ?').run(
     displayName, email || null, role, active ? position : null, accountType, active, u.id
   );
-  const memberId = readMemberId(req, u.id);
+  // Das Schul-Login gehört nie zu einem Mitglied (sonst hätte es ein Stimmrecht)
+  const memberId = accountType === 'schule' ? null : readMemberId(req, u.id);
   if (memberId !== undefined) db.prepare('UPDATE users SET member_id = ? WHERE id = ?').run(memberId, u.id);
   if (!active) db.prepare("DELETE FROM sessions WHERE json_extract(sess, '$.userId') = ?").run(u.id);
   flash(req, 'success', 'Benutzer gespeichert.');
