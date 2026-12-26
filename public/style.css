@@ -499,6 +499,15 @@ body.public { background: #fff; }
 @media (hover: hover) {
   .pub-pillar-detail { opacity: 0; transition: opacity .2s; }
   .pub-pillars li:hover .pub-pillar-detail, .pub-pillars li:focus-visible .pub-pillar-detail { opacity: 1; }
+  /* Dunkle Fläche hinter dem Feld: ragt über den Text hinaus, ohne ihn zu verschieben. */
+  .pub-pillars li { position: relative; isolation: isolate; }
+  .pub-pillars li::before {
+    content: ''; position: absolute; inset: -3px -14px -14px; z-index: -1; background: var(--ink);
+    border-top: 3px solid var(--accent); border-radius: 0 0 14px 14px; opacity: 0; transition: opacity .2s;
+  }
+  .pub-pillars li:hover::before, .pub-pillars li:focus-visible::before { opacity: 1; }
+  .pub-pillars li > * { transition: color .2s, opacity .2s; }
+  .pub-pillars li:hover > *, .pub-pillars li:focus-visible > * { color: #fff; }
 }
 .pub-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
 .pub-gallery img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; object-position: 50% 35%; border-radius: 16px; background: var(--soft); }
