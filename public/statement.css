@@ -6,6 +6,8 @@ body { margin: 0; background: #eef1f5; color: #222; font: 10.5pt/1.4 "Helvetica 
 .toolbar { max-width: 210mm; margin: 18px auto 0; display: flex; gap: 10px; justify-content: space-between; align-items: center; flex-wrap: wrap; font-family: Arial, sans-serif; }
 .toolbar a, .toolbar button { font: inherit; font-size: 14px; padding: 8px 16px; border-radius: 999px; border: 1.5px solid #7896c8; background: #fff; color: #1b2a4a; cursor: pointer; text-decoration: none; }
 .toolbar button { background: #7896c8; color: #fff; }
+.toolbar a:hover { background: #dbe6f5; }
+.toolbar button:hover { background: #5a7cb5; border-color: #5a7cb5; }
 .draft { max-width: 210mm; margin: 10px auto 0; padding: 10px 14px; background: #fff6e0; border: 1px solid #f0d9a0; border-radius: 10px; font-size: 13px; }
 h1 { font-size: 21pt; margin: 0; letter-spacing: -.01em; }
 .sub { color: #666; margin: 2px 0 18px; }
