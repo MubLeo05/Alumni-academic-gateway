@@ -43,6 +43,25 @@
   </div>
 </section>
 
+<section class="card" id="vorstand">
+  <h2>Fotos des Vorstands</h2>
+  <p class="muted small">Sie erscheinen auf der Seite «Verein», wenn die Vorstandsliste oben eingeschaltet ist. Lade nur Fotos hoch, mit denen die Person einverstanden ist.</p>
+  <% board.forEach(function (u) { %>
+    <div class="portrait-row">
+      <% if (u.photo) { %><img class="pub-portrait" src="/fotos/<%= u.photo %>" alt=""><% } %>
+      <div>
+        <strong><%= u.display_name %></strong>
+        <form method="post" action="/admin/website/vorstand/<%= u.id %>/foto" enctype="multipart/form-data" class="upload-row" data-resize-photos="800">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="file" name="files" accept="image/*" required aria-label="Foto von <%= u.display_name %> auswählen">
+          <button class="btn btn-small btn-primary" type="submit"><%= u.photo ? 'Foto ersetzen' : 'Foto hochladen' %></button>
+        </form>
+        <% if (u.photo) { %><form method="post" action="/admin/website/vorstand/<%= u.id %>/foto-loeschen" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-outline" type="submit">Entfernen</button></form><% } %>
+      </div>
+    </div>
+  <% }) %>
+</section>
+
 <section class="card" id="fotos">
   <h2>Fotos</h2>
   <% if (!photos.length) { %><p class="muted">Noch keine Fotos auf der Website.</p><% } else { %>

@@ -466,6 +466,9 @@ function setSetting(key, value) {
   ).run(key, String(value));
 }
 
+// v27: Porträt für die Vorstandsliste der öffentlichen Website (Datei in data/fotos)
+addColumn('users', 'photo', 'TEXT');
+
 /** Führt fn in einer Transaktion aus. */
 function tx(fn) {
   db.exec('BEGIN');

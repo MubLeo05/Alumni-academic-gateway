@@ -2,8 +2,8 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const { db, getSetting, setSetting } = require('../db');
-const { requireRole } = require('../middleware');
-const { flash, str, randomPassword, parseAmount, centsToInput, isIsoDate } = require('../helpers');
+const { requireRole, withUpload } = require('../middleware');
+const { flash, str, removeFile, randomPassword, parseAmount, centsToInput, isIsoDate } = require('../helpers');
 const { POSITIONS, positionsOf, positionsValue } = require('../permissions');
 const { FIELDS, FLAGS, siteContent, saveSiteContent } = require('../site');
 const Photos = require('../photos');
@@ -183,7 +183,30 @@ router.get('/einstellungen', (req, res) => {
 
 // ---------- Öffentliche Website: Texte und Einstellungen ----------
 router.get('/website', (req, res) => {
-  res.render('admin/website', { title: 'Öffentliche Website', c: siteContent(), FIELDS, FLAGS, photos: Photos.allPhotos(), pages: pagesState() });
+  res.render('admin/website', { title: 'Öffentliche Website', c: siteContent(), FIELDS, FLAGS, photos: Photos.allPhotos(), pages: pagesState(), board: boardUsers() });
+});
+
+// Porträts für die Vorstandsliste auf der Seite «Verein»
+const boardUsers = () => db.prepare(
+  "SELECT id, display_name, photo FROM users WHERE active = 1 AND account_type = 'vorstand' AND position IS NOT NULL ORDER BY display_name"
+).all();
+
+router.post('/website/vorstand/:id/foto', withUpload('files'), (req, res) => {
+  const user = boardUsers().find((u) => u.id === Number(req.params.id));
+  let error = req.uploadError || (!user ? 'Diese Person ist nicht im Vorstand.' : !req.file ? 'Bitte wähle ein Foto aus.' : null);
+  if (!error) error = Photos.setPortrait(user, req.file);
+  if (req.file) removeFile(req.file.path);
+  flash(req, error ? 'error' : 'success', error || `Foto von ${user.display_name} gespeichert.`);
+  res.redirect('/admin/website#vorstand');
+});
+
+router.post('/website/vorstand/:id/foto-loeschen', (req, res) => {
+  const user = boardUsers().find((u) => u.id === Number(req.params.id));
+  if (user && user.photo) {
+    Photos.setPortrait(user, null);
+    flash(req, 'success', `Foto von ${user.display_name} entfernt.`);
+  }
+  res.redirect('/admin/website#vorstand');
 });
 
 // Kopie der öffentlichen Seiten auf GitHub Pages: einschalten, sofort aktualisieren, ausschalten
