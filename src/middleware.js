@@ -163,6 +163,7 @@ const UPLOAD_PATHS = [
   /^\/finanzen\/(neu|\d+\/bearbeiten)$/,
   /^\/abstimmungen\/neu$/,
   /^\/dokumente$/,
+  /^\/admin\/website\/vorstand\/\d+\/foto$/,
   /^\/events\/\d+\/(dateien|titelbild|rueckblick\/fotos)$/,
 ];
 
