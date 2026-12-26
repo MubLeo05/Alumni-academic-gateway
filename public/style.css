@@ -199,9 +199,9 @@ form.inline { display: inline; }
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   font: inherit; font-weight: 500; font-size: .92rem; line-height: 1.3; padding: 10px 20px; border-radius: 999px; cursor: pointer;
   border: 1.5px solid var(--accent); background: transparent; color: var(--ink); white-space: nowrap;
-  transition: background .15s, color .15s, border-color .15s;
+  transition: background .15s, color .15s, border-color .15s, box-shadow .15s, transform .15s;
 }
-.btn:hover { background: var(--soft); text-decoration: none; color: var(--ink); }
+.btn:hover { background: #dbe6f5; text-decoration: none; color: var(--ink); }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); color: #fff; }
@@ -220,6 +220,11 @@ form.inline { display: inline; }
 .btn-icon { background: none; border: 0; font-size: 1.25rem; line-height: 1; color: var(--muted); cursor: pointer; padding: 4px 8px; border-radius: 999px; }
 .btn-icon:hover { background: var(--red-bg); color: var(--red); text-decoration: none; }
 a.btn-icon:hover, .copy-btn:hover { background: var(--soft); color: var(--ink); }
+/* Anheben nur mit Maus: auf dem Handy bliebe der Effekt nach dem Antippen stehen. */
+@media (hover: hover) {
+  .btn:not(:disabled):hover, .pay-btn:not(:disabled):hover { box-shadow: 0 5px 14px rgba(0, 15, 49, .22); transform: translateY(-2px); }
+  .btn:not(:disabled):active, .pay-btn:not(:disabled):active { box-shadow: none; transform: none; }
+}
 .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
 /* ---------- Meldungen ---------- */
@@ -299,6 +304,7 @@ details summary { cursor: pointer; color: var(--accent-dark); margin: 10px 0 6px
 .pay-btn {
   font: inherit; font-size: .72rem; font-weight: 600; padding: 5px 10px; border-radius: 999px; cursor: pointer;
   border: 1.5px solid #c8d2e2; background: #fff; color: var(--muted);
+  transition: box-shadow .15s, transform .15s;
 }
 .pay-btn:hover { border-color: var(--accent); color: var(--ink); }
 .guest.is-paid .pay-btn { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -466,9 +472,10 @@ fieldset.pub-settings legend { padding: 0 6px; }
 body.public { background: #fff; }
 .pub-topbar .topbar-inner { min-height: 76px; }
 .pub-nav { display: flex; gap: 4px; flex: 1; justify-content: center; }
-.pub-nav a { color: var(--ink); padding: 8px 14px; border-radius: 999px; font-weight: 500; font-size: .95rem; white-space: nowrap; }
+.pub-nav a { color: var(--ink); padding: 8px 14px; border-radius: 999px; font-weight: 500; font-size: .95rem; white-space: nowrap; transition: background .15s; }
 .pub-nav a:hover { background: var(--soft); text-decoration: none; }
-.pub-nav a.active { box-shadow: inset 0 -2px 0 var(--accent); border-radius: 0; }
+.pub-nav a.active { position: relative; }
+.pub-nav a.active::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: 3px; height: 2px; border-radius: 2px; background: var(--accent); }
 .pub-actions { display: flex; gap: 8px; }
 
 .pub-hero { background: var(--ink); color: #dfe7f3; }
@@ -477,7 +484,7 @@ body.public { background: #fff; }
 .pub-eyebrow-light { color: #9fb6d9; }
 .pub-lead { font-size: 1.15rem; max-width: 620px; margin: 0 0 26px; }
 .pub-btn-light { color: #fff; border-color: rgba(255, 255, 255, .6); }
-.pub-btn-light:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+.pub-btn-light:hover { background: #fff; border-color: #fff; color: var(--ink); }
 .pub-hero-logo { width: 260px; height: 260px; border-radius: 50%; background: #fff; padding: 10px; box-shadow: 0 10px 40px rgba(0, 0, 0, .35); }
 
 .pub-hero.has-photo { position: relative; isolation: isolate; overflow: hidden; }
@@ -487,6 +494,12 @@ body.public { background: #fff; }
 .pub-pillars { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 28px; }
 .pub-pillars li { border-top: 3px solid var(--accent); padding-top: 14px; display: flex; flex-direction: column; gap: 4px; }
 .pub-pillars strong { font-family: var(--serif); font-size: 1.2rem; font-weight: 600; color: var(--ink); line-height: 1.35; }
+/* Mit Maus erst beim Darüberfahren sichtbar, der Platz bleibt frei, damit nichts springt. Ohne Maus (Handy) immer sichtbar. */
+.pub-pillar-detail { font-size: .92rem; line-height: 1.5; }
+@media (hover: hover) {
+  .pub-pillar-detail { opacity: 0; transition: opacity .2s; }
+  .pub-pillars li:hover .pub-pillar-detail, .pub-pillars li:focus-visible .pub-pillar-detail { opacity: 1; }
+}
 .pub-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
 .pub-gallery img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; object-position: 50% 35%; border-radius: 16px; background: var(--soft); }
 .pub-photos { padding-top: 0; }
