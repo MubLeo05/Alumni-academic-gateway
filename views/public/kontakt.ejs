@@ -8,6 +8,8 @@
       <p>Der Vorstand hat sie erhalten und meldet sich per E-Mail bei dir.</p>
       <p><a href="/">Zurück zur Startseite</a></p>
     </div>
+  <% } else if (staticSite) { %>
+    <%- include('_mail-form', { text: 'Hast du eine Frage oder eine Idee? Schreib uns eine E-Mail.', button: 'E-Mail schreiben', subject: 'Nachricht über die Website', lines: [] }) %>
   <% } else { %>
     <p class="pub-text">Hast du eine Frage oder eine Idee? Schreib uns hier. Möchtest du Mitglied werden, benutze bitte das <a href="/mitglied-werden">Anmeldeformular</a>.</p>
     <form method="post" action="/kontakt" class="card stack">

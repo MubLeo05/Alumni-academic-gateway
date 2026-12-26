@@ -1,0 +1,9 @@
+<%# Fassung ohne Server (GitHub Pages): statt eines Formulars eine vorbereitete E-Mail %>
+<div class="card stack top-gap">
+  <p><%= text %></p>
+  <% if (site.contact_email) { %>
+    <p><a class="btn btn-primary" href="mailto:<%= site.contact_email %>?subject=<%= encodeURIComponent(subject) %>&amp;body=<%= encodeURIComponent(lines.join('\r\n')) %>"><%= button %></a></p>
+    <p class="muted small">Es öffnet sich dein E-Mail-Programm mit einer vorbereiteten Nachricht. Klappt das nicht, schreib direkt an <a href="mailto:<%= site.contact_email %>"><%= site.contact_email %></a>.</p>
+  <% } %>
+  <p class="muted small">Deine Angaben brauchen wir nur dafür (<a href="/datenschutz">Datenschutz</a>).</p>
+</div>

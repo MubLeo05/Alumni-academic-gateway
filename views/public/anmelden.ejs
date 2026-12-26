@@ -30,6 +30,16 @@
   <% } else { %>
     <% if (ev.public_text) { %><p class="prose pub-text"><%= ev.public_text %></p><% } %>
     <p class="pub-fee">Teilnahmebeitrag: <strong><%= ev.fee_cents ? fmtCHF(ev.fee_cents) + ' pro Person' : 'gratis' %></strong><% if (ev.signup_until) { %><br>Anmelden bis: <strong><%= fmtDate(ev.signup_until) %></strong><% } %></p>
+    <% if (staticSite) { %>
+      <% if (ev.share_with_school) { %><div class="flash flash-info">Die Schule unterstützt diesen Anlass. Wir geben ihr deshalb die Namen der Teilnehmenden bekannt. Möchtest du das nicht, schreib es in deine E-Mail.</div><% } %>
+      <%- include('_mail-form', {
+        text: 'Melde dich per E-Mail an. Gültig ist deine Anmeldung, sobald wir sie dir bestätigt haben.', button: 'Anmeldung per E-Mail schreiben', subject: 'Anmeldung ' + ev.name,
+        lines: ['Vorname: ', 'Nachname: '].concat(questions.map(function (q) { return q.label + (q.options.length ? ' (' + q.options.join(' / ') + ')' : '') + (q.required ? '' : ' (optional)') + ': '; }),
+          ev.share_with_school ? ['Mein Name darf an die Schule weitergegeben werden (ja / nein): '] : [],
+          ['', 'Ich melde mich verbindlich an' + (ev.fee_cents ? ' und verpflichte mich, den Teilnahmebeitrag von ' + fmtCHF(ev.fee_cents) + ' zu bezahlen.' : '.')]),
+      }) %>
+      <p class="muted small">Jede Person meldet sich einzeln an. Die Teilnahme erfolgt auf eigene Verantwortung, und es gilt die Hausordnung des Veranstaltungsorts.</p>
+    <% } else { %>
     <% if (!currentUser) { %>
       <div class="login-hint">
         <p><strong>Hast du ein Mitglieder-Login?</strong> Dann geht es schneller, und du siehst die Anmeldung in deinem Bereich.</p>
@@ -78,6 +88,7 @@
       <button class="btn btn-primary" type="submit">Verbindlich anmelden<%= ev.fee_cents ? ' (' + fmtCHF(ev.fee_cents) + ')' : '' %></button>
       <p class="muted small">Jede Person meldet sich einzeln an. Die Teilnahme erfolgt auf eigene Verantwortung, und es gilt die Hausordnung des Veranstaltungsorts. Deine <%= ev.share_with_school ? 'übrigen ' : '' %>Angaben sieht nur der Vorstand (<a href="/datenschutz">Datenschutz</a>).</p>
     </form>
+    <% } %>
   <% } %>
 </section>
 <%- include('_footer') %>

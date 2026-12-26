@@ -7,6 +7,11 @@
       <% if (s.title) { %><h2><%= s.title %></h2><% } %>
       <% if (s.text) { %><p class="prose"><%= s.text %></p><% } %>
     <% }) %>
+    <% if (staticSite) { %>
+      <h2>Diese öffentlichen Seiten</h2>
+      <p>Diese Seiten liegen bei GitHub Pages, einem Dienst der GitHub, Inc. in den USA. Beim Aufrufen verarbeitet GitHub technische Angaben wie deine IP-Adresse, auch in den USA. Mehr dazu steht in der <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">Datenschutzerklärung von GitHub</a>.</p>
+      <p>Wir selbst setzen hier keine Cookies und haben keine Formulare. Was oben zu Formularen, Cookies und Login steht, gilt für unseren Mitgliederbereich. Schreibst du uns eine E-Mail, bearbeiten wir deine Angaben so, wie es oben für das passende Formular beschrieben ist. Für deine Rechte erreichst du uns ebenfalls per E-Mail.</p>
+    <% } %>
   </div>
   <% if (site.contact_email) { %><p class="muted small top-gap">Kontakt für Fragen zum Datenschutz: <a href="mailto:<%= site.contact_email %>"><%= site.contact_email %></a></p><% } %>
 </section>

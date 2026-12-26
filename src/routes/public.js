@@ -7,6 +7,7 @@ const { profileOf, rememberEmail, registrationsFor } = require('../identity');
 const { siteContent, parsePillars, parseSections } = require('../site');
 const { heroPhoto, galleryPhotos, eventPhotos, teaserPhoto, sendPhoto } = require('../photos');
 const { POSITIONS, positionsOf } = require('../permissions');
+const { STATIC_HEADER } = require('../pages');
 const { flash, str, today, fmtCHF } = require('../helpers');
 
 const router = express.Router();
@@ -14,6 +15,8 @@ const router = express.Router();
 // Allgemeine Daten für alle öffentlichen Seiten
 router.use((req, res, next) => {
   res.locals.site = siteContent();
+  // Fassung für GitHub Pages: ohne Formulare und Login (siehe src/pages.js)
+  res.locals.staticSite = !!req.get(STATIC_HEADER);
   next();
 });
 

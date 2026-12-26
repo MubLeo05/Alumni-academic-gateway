@@ -7,6 +7,7 @@ const { flash, str, randomPassword, parseAmount, centsToInput, isIsoDate } = req
 const { POSITIONS, positionsOf, positionsValue } = require('../permissions');
 const { FIELDS, FLAGS, siteContent, saveSiteContent } = require('../site');
 const Photos = require('../photos');
+const { pagesState, setPagesEnabled, publishPages, missing } = require('../pages');
 const { memberForNewUser } = require('../identity');
 const Mail = require('../mail');
 const { checkInbox, inboxReady } = require('../inbox');
@@ -182,7 +183,23 @@ router.get('/einstellungen', (req, res) => {
 
 // ---------- Öffentliche Website: Texte und Einstellungen ----------
 router.get('/website', (req, res) => {
-  res.render('admin/website', { title: 'Öffentliche Website', c: siteContent(), FIELDS, FLAGS, photos: Photos.allPhotos() });
+  res.render('admin/website', { title: 'Öffentliche Website', c: siteContent(), FIELDS, FLAGS, photos: Photos.allPhotos(), pages: pagesState() });
+});
+
+// Kopie der öffentlichen Seiten auf GitHub Pages: einschalten, sofort aktualisieren, ausschalten
+router.post('/website/pages', async (req, res) => {
+  const off = req.body.aktion === 'aus';
+  const problem = off ? null : missing();
+  if (problem) flash(req, 'error', problem);
+  else {
+    setPagesEnabled(!off);
+    const error = off ? null : await publishPages({ force: true });
+    if (error) flash(req, 'error', error);
+    else flash(req, 'success', off
+      ? 'Automatisches Aktualisieren ausgeschaltet. Die letzte Fassung bleibt online, bis du sie auf GitHub entfernst.'
+      : 'Hochgeladen. In ein paar Minuten ist die neue Fassung online.');
+  }
+  res.redirect('/admin/website#pages');
 });
 
 router.post('/website/fotos/:id/startbild', (req, res) => {
