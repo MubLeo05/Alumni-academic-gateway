@@ -8,7 +8,8 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "user": "node scripts/user.js",
-    "tunnel": "node scripts/tunnel.js"
+    "tunnel": "node scripts/tunnel.js",
+    "pages": "node scripts/pages.js"
   },
   "engines": {
     "node": ">=22.13"

@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const crypto = require('node:crypto');
 const { db, tx, DATA_DIR } = require('./db');
 const { removeFile, today } = require('./helpers');
+const { siteContent } = require('./site');
 
 const PHOTO_DIR = path.join(DATA_DIR, 'fotos');
 fs.mkdirSync(PHOTO_DIR, { recursive: true });
@@ -109,6 +110,28 @@ function setCover(eventId, id) {
   ).run(eventId, id, eventId);
 }
 
+// ---------- Porträts für die Vorstandsliste ----------
+/** Setzt, ersetzt oder entfernt (file = null) das Porträt eines Kontos. Liefert eine Fehlermeldung oder null. */
+function setPortrait(user, file) {
+  let name = null;
+  if (file) {
+    const clean = file.size <= MAX_PHOTO_BYTES ? stripJpeg(fs.readFileSync(file.path)) : null;
+    if (!clean) return 'Das Foto konnte nicht übernommen werden. Bitte lade ein normales Foto (JPG) hoch.';
+    name = `p${user.id}-${crypto.randomBytes(8).toString('hex')}.jpg`;
+    fs.writeFileSync(path.join(PHOTO_DIR, name), clean);
+  }
+  db.prepare('UPDATE users SET photo = ? WHERE id = ?').run(name, user.id);
+  if (user.photo) removeFile(path.join(PHOTO_DIR, user.photo));
+  return null;
+}
+
+/** Porträts sind nur öffentlich, solange die Person in der Vorstandsliste auf der Website steht. */
+function portraitIsPublic(filename) {
+  return siteContent().show_board && !!db.prepare(
+    "SELECT 1 FROM users WHERE photo = ? AND active = 1 AND account_type = 'vorstand' AND position IS NOT NULL"
+  ).get(filename);
+}
+
 /** Dateien eines Events löschen (die Einträge verschwinden mit dem Event). */
 const removeEventPhotoFiles = (photos) => photos.forEach((p) => removeFile(path.join(PHOTO_DIR, p.filename)));
 
@@ -121,16 +144,17 @@ function sendPhoto(req, res) {
     `SELECT p.filename, p.event_id, p.is_teaser, e.is_public, e.recap_published, e.date FROM site_photos p
      LEFT JOIN events e ON e.id = p.event_id WHERE p.filename = ?`
   ).get(String(req.params.name));
-  const isPublic = p && (p.event_id === null || (p.is_teaser ? p.is_public : p.recap_published && p.date <= today()));
+  const isPortrait = !p && !!db.prepare('SELECT 1 FROM users WHERE photo = ?').get(String(req.params.name));
+  const isPublic = isPortrait ? portraitIsPublic(req.params.name) : p && (p.event_id === null || (p.is_teaser ? p.is_public : p.recap_published && p.date <= today()));
   const isBoard = req.user && req.user.account_type === 'vorstand';
-  if (!p || !(isPublic || isBoard)) return res.status(404).end();
+  if (!(p || isPortrait) || !(isPublic || isBoard)) return res.status(404).end();
   if (!isPublic) res.set('Cache-Control', 'private, no-store');
-  return res.sendFile(p.filename, { root: PHOTO_DIR, ...(isPublic ? { maxAge: '1h' } : { cacheControl: false }) }, (err) => {
+  return res.sendFile(p ? p.filename : req.params.name, { root: PHOTO_DIR, ...(isPublic ? { maxAge: '1h' } : { cacheControl: false }) }, (err) => {
     if (err && !res.headersSent) res.status(404).end();
   });
 }
 
 module.exports = {
   PHOTO_DIR, MAX_EVENT_PHOTOS, allPhotos, heroPhoto, galleryPhotos, setHero, deletePhoto,
-  eventPhotos, allEventPhotos, teaserPhoto, setTeaser, addEventPhotos, setCover, removeEventPhotoFiles, stripJpeg, sendPhoto,
+  eventPhotos, allEventPhotos, teaserPhoto, setTeaser, setPortrait, addEventPhotos, setCover, removeEventPhotoFiles, stripJpeg, sendPhoto,
 };

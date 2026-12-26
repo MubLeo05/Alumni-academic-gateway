@@ -144,6 +144,16 @@ Gibt der Website vorübergehend eine öffentliche HTTPS-Adresse (`https://….tr
 - Startet nicht, solange ein aktives Konto ein leicht zu erratendes Passwort hat.
 - Der Laptop muss an und online sein. Bei jedem Start gibt es eine neue Adresse. Nur für Tests gedacht, nicht für den Dauerbetrieb.
 
+## Öffentliche Seiten auf GitHub Pages
+
+Unter **Admin → Öffentliche Website → Im Internet (GitHub Pages)** lassen sich die öffentlichen Seiten samt Fotos als Kopie ins Internet stellen.
+
+- Die laufende Website ruft ihre eigenen Seiten **ohne Login** ab und lädt sie als Branch `gh-pages` hoch, danach alle 5 Minuten, falls sich etwas geändert hat. Der Branch enthält immer nur den neusten Stand.
+- Einmalig auf GitHub: Settings → Pages → «Deploy from a branch» → `gh-pages`, Ordner `/ (root)`.
+- Auf dem Computer braucht es Git und einen eingerichteten Zugang zum Repository. Ist die Website ausgeschaltet, bleibt die letzte Fassung online.
+- Login und Mitgliederbereich gibt es dort nicht. Statt der Formulare (Kontakt, Mitglied werden, Anmeldung zu Anlässen) öffnet sich eine vorbereitete E-Mail an die Kontakt-E-Mail.
+- Nur anschauen, ohne etwas hochzuladen (die Website muss laufen): `npm run pages -- <Ordner>`
+
 ## Online stellen
 
 Die App ist ein normaler Node.js-Server und läuft z.B. auf einem kleinen VPS, bei Render, Railway oder Fly.io.

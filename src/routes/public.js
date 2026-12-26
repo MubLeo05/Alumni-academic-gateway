@@ -4,9 +4,10 @@ const express = require('express');
 const { db, tx } = require('../db');
 const { questionsFor, readAnswers, saveAnswers } = require('../questions');
 const { profileOf, rememberEmail, registrationsFor } = require('../identity');
-const { siteContent, parsePillars, parseSections } = require('../site');
+const { siteContent, parsePillars, homePillars, parseSections } = require('../site');
 const { heroPhoto, galleryPhotos, eventPhotos, teaserPhoto, sendPhoto } = require('../photos');
 const { POSITIONS, positionsOf } = require('../permissions');
+const { STATIC_HEADER } = require('../pages');
 const { flash, str, today, fmtCHF } = require('../helpers');
 
 const router = express.Router();
@@ -14,6 +15,8 @@ const router = express.Router();
 // Allgemeine Daten für alle öffentlichen Seiten
 router.use((req, res, next) => {
   res.locals.site = siteContent();
+  // Fassung für GitHub Pages: ohne Formulare und Login (siehe src/pages.js)
+  res.locals.staticSite = !!req.get(STATIC_HEADER);
   next();
 });
 
@@ -53,15 +56,20 @@ function currentFee() {
 }
 
 function board() {
-  const users = db.prepare("SELECT display_name, position FROM users WHERE active = 1 AND account_type = 'vorstand' AND position IS NOT NULL").all();
-  return Object.keys(POSITIONS)
-    .map((key) => ({ label: POSITIONS[key], holder: users.find((u) => positionsOf(u).includes(key)) }))
-    .filter((b) => b.holder)
-    .map((b) => ({ label: b.label, name: b.holder.display_name }));
+  const users = db.prepare("SELECT display_name, position, photo FROM users WHERE active = 1 AND account_type = 'vorstand' AND position IS NOT NULL").all();
+  // Eine Karte pro Person, auch bei mehreren Ämtern
+  const people = new Map();
+  for (const key of Object.keys(POSITIONS)) {
+    const u = users.find((x) => positionsOf(x).includes(key));
+    if (!u) continue;
+    if (!people.has(u)) people.set(u, { name: u.display_name, photo: u.photo, labels: [] });
+    people.get(u).labels.push(POSITIONS[key]);
+  }
+  return [...people.values()].map((p) => ({ ...p, label: p.labels.join(', ') }));
 }
 
 router.get('/', (req, res) => {
-  res.render('public/home', { title: 'Startseite', page: 'home', events: publicEvents(true, 3), hero: heroPhoto(), photos: galleryPhotos(), pillars: parsePillars(res.locals.site.pillars) });
+  res.render('public/home', { title: 'Startseite', page: 'home', events: publicEvents(true, 3), hero: heroPhoto(), photos: galleryPhotos(), pillars: homePillars(res.locals.site) });
 });
 
 router.get('/verein', (req, res) => {

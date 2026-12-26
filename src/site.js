@@ -16,6 +16,15 @@ const FIELDS = {
     default: 'Vernetzen: Generationen vereinen\nAustauschen: Erfahrungen aus Studium und Beruf\nWeitergeben: Den Weg für die Nächsten ebnen',
     max: 1000, multiline: true,
   },
+  pillar_details: {
+    label: 'Zusatztext zu den Punkten, erscheint beim Darüberfahren mit der Maus (einer pro Zeile: «Titel: Text», gleicher Titel wie oben)',
+    default: [
+      'Vernetzen: Bei uns treffen sich Ehemalige aus verschiedenen Jahrgängen und bleiben auch nach dem Abschluss in Kontakt.',
+      'Austauschen: Wie ist das Studium wirklich, und wie gelingt der Einstieg in den Beruf? Frag Leute, die es schon erlebt haben.',
+      'Weitergeben: Was uns geholfen hat, geben wir an aktuelle Schülerinnen und Schüler weiter.',
+    ].join('\n'),
+    max: 1500, multiline: true,
+  },
   about_text: {
     label: 'Text «Über den Verein»',
     default: 'Hier stellen wir uns bald ausführlicher vor: wer wir sind, was wir machen und wie du dabei sein kannst.',
@@ -79,7 +88,9 @@ const FIELDS = {
       'Auf der Website zeigen wir Fotos von unseren Anlässen. Bist du auf einem Foto zu sehen und möchtest das nicht, melde dich bei uns. Wir entfernen es dann. Aufnahmeort und andere versteckte Angaben löschen wir, bevor ein Foto online geht.',
       '',
       '## Wer deine Daten sieht',
-      'Zugang haben nur die Mitglieder des Vorstands. An andere geben wir Daten nur weiter, wenn du einverstanden bist, wenn ein Gesetz es verlangt oder wenn unsere Statuten es vorsehen, zum Beispiel bei den Teilnehmerlisten oben oder wenn nach einem schweren Verstoss an einem Anlass eine Absprache mit der Schule nötig ist.',
+      'Zugang haben die Mitglieder des Vorstands. Mitglieder sehen mit ihrem Login ihre eigenen Angaben und das, was oben beschrieben ist.',
+      'Die Schule unterstützt Anlässe des Vereins finanziell und hat dafür ein eigenes Login, nur zum Lesen. Sie sieht geplante Anlässe, ihre Budgets und freigegebene Abrechnungen. In den Abrechnungen stehen die Namen der Personen, die etwas bezahlt haben, mit den Quittungen. Mitgliederliste, Gästelisten, Nachrichten und Wahlen sieht sie über dieses Login nicht.',
+      'An andere geben wir Daten nur weiter, wenn du einverstanden bist, wenn ein Gesetz es verlangt oder wenn unsere Statuten es vorsehen, zum Beispiel bei den Teilnehmerlisten oben oder wenn nach einem schweren Verstoss an einem Anlass eine Absprache mit der Schule nötig ist.',
       '',
       '## Cookies und Technik',
       'Die Website setzt ein technisch notwendiges Cookie (Sitzung), damit Formulare sicher abgeschickt werden können und das Login funktioniert. Es gibt keine Werbe- oder Analyse-Cookies. Zum Schutz vor Missbrauch merkt sich die Website kurzzeitig, von welcher IP-Adresse Formulare abgeschickt wurden.',
@@ -90,7 +101,7 @@ const FIELDS = {
       '## Deine Rechte',
       'Du kannst jederzeit Auskunft über deine Daten verlangen, sie berichtigen oder löschen lassen und der Bearbeitung widersprechen. Schreib uns dazu über das Kontaktformular. Du kannst dich auch an den Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB) wenden.',
       '',
-      'Stand: 22. Dezember 2026',
+      'Stand: 26. Dezember 2026',
     ].join('\n'),
     max: 15000, multiline: true,
   },
@@ -107,6 +118,13 @@ function parsePillars(text, max = 6) {
     const i = l.indexOf(':');
     return i < 0 ? { title: l, text: '' } : { title: l.slice(0, i).trim(), text: l.slice(i + 1).trim() };
   });
+}
+
+/** Punkte der Startseite, ergänzt um den Zusatztext mit demselben Titel (detail, sonst leer) */
+function homePillars(site) {
+  const key = (p) => p.title.toLowerCase();
+  const details = new Map(parsePillars(site.pillar_details).map((p) => [key(p), p.text]));
+  return parsePillars(site.pillars).map((p) => ({ ...p, detail: details.get(key(p)) || '' }));
 }
 
 /** Einfacher Text mit «## Zwischentitel» -> [{ title, text }] */
@@ -141,4 +159,4 @@ function saveSiteContent(body) {
   return null;
 }
 
-module.exports = { parsePillars, parseSections, FIELDS, FLAGS, siteContent, saveSiteContent };
+module.exports = { parsePillars, homePillars, parseSections, FIELDS, FLAGS, siteContent, saveSiteContent };

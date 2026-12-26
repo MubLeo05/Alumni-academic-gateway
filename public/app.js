@@ -212,7 +212,7 @@ document.addEventListener('DOMContentLoaded', () => {
         button.textContent = `Verkleinere ${++n} von ${input.files.length} …`;
         try {
           const img = await createImageBitmap(file);
-          const f = Math.min(1, 1600 / Math.max(img.width, img.height));
+          const f = Math.min(1, (Number(form.dataset.resizePhotos) || 1600) / Math.max(img.width, img.height));
           const canvas = document.createElement('canvas');
           canvas.width = Math.round(img.width * f);
           canvas.height = Math.round(img.height * f);

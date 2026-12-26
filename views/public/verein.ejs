@@ -24,7 +24,7 @@
     <div class="pub-board">
       <% board.forEach(function (b) { %>
         <div class="card pub-person">
-          <span class="avatar pub-avatar" aria-hidden="true"><%= b.name.split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase() %></span>
+          <% if (b.photo) { %><img class="pub-portrait" src="/fotos/<%= b.photo %>" alt="" loading="lazy"><% } else { %><span class="avatar pub-avatar" aria-hidden="true"><%= b.name.split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase() %></span><% } %>
           <strong><%= b.name %></strong>
           <span class="muted small"><%= b.label %></span>
         </div>

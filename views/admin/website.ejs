@@ -30,6 +30,38 @@
   <div class="actions"><button class="btn btn-primary" type="submit">Speichern</button></div>
 </form>
 
+<section class="card" id="pages">
+  <h2>Im Internet (GitHub Pages)</h2>
+  <p>Alle öffentlichen Seiten samt Fotos werden als Kopie auf GitHub hochgeladen. Login und Mitgliederbereich gehören nicht dazu. Statt der Formulare gibt es dort eine vorbereitete E-Mail an die Kontakt-E-Mail.</p>
+  <p><% if (pages.enabled) { %><span class="badge badge-ok">Eingeschaltet</span> Solange diese Website läuft, sucht sie alle <%= pages.minutes %> Minuten nach Änderungen und lädt sie hoch.<% } else { %><span class="badge">Ausgeschaltet</span><% } %></p>
+  <% if (pages.publishedAt) { %><p class="muted small">Zuletzt hochgeladen: <%= fmtDateTime(pages.publishedAt) %></p><% } %>
+  <% if (pages.enabled && pages.error) { %><div class="flash flash-error"><%= pages.error %></div><% } %>
+  <p class="muted small">Entfernst du ein Foto, verschwindet es beim nächsten Hochladen auch dort. Wer es vorher gespeichert hat, behält es.</p>
+  <div class="actions">
+    <form method="post" action="/admin/website/pages" class="inline" <% if (!pages.enabled) { %>data-confirm="Alle öffentlichen Seiten und Fotos jetzt ins Internet stellen und automatisch aktuell halten?"<% } %>><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="aktion" value="ein"><button class="btn btn-primary" type="submit"><%= pages.enabled ? 'Jetzt hochladen' : 'Einschalten und hochladen' %></button></form>
+    <% if (pages.enabled) { %><form method="post" action="/admin/website/pages" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="aktion" value="aus"><button class="btn btn-outline" type="submit">Ausschalten</button></form><% } %>
+  </div>
+</section>
+
+<section class="card" id="vorstand">
+  <h2>Fotos des Vorstands</h2>
+  <p class="muted small">Sie erscheinen auf der Seite «Verein», wenn die Vorstandsliste oben eingeschaltet ist. Lade nur Fotos hoch, mit denen die Person einverstanden ist.</p>
+  <% board.forEach(function (u) { %>
+    <div class="portrait-row">
+      <% if (u.photo) { %><img class="pub-portrait" src="/fotos/<%= u.photo %>" alt=""><% } %>
+      <div>
+        <strong><%= u.display_name %></strong>
+        <form method="post" action="/admin/website/vorstand/<%= u.id %>/foto" enctype="multipart/form-data" class="upload-row" data-resize-photos="800">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="file" name="files" accept="image/*" required aria-label="Foto von <%= u.display_name %> auswählen">
+          <button class="btn btn-small btn-primary" type="submit"><%= u.photo ? 'Foto ersetzen' : 'Foto hochladen' %></button>
+        </form>
+        <% if (u.photo) { %><form method="post" action="/admin/website/vorstand/<%= u.id %>/foto-loeschen" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-outline" type="submit">Entfernen</button></form><% } %>
+      </div>
+    </div>
+  <% }) %>
+</section>
+
 <section class="card" id="fotos">
   <h2>Fotos</h2>
   <% if (!photos.length) { %><p class="muted">Noch keine Fotos auf der Website.</p><% } else { %>
