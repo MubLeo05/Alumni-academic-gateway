@@ -17,7 +17,7 @@
       <img class="brand-logo" src="/static/logo-128.png" alt="" width="46" height="46">
       <span class="brand-text">Alumni Academic Gateway</span>
     </a>
-    <%- include('../partials/test-badge') %>
+    <% if (!staticSite) { %><%- include('../partials/test-badge') %><% } %>
     <nav class="pub-nav" aria-label="Hauptnavigation">
       <a href="/" class="<%= page === 'home' ? 'active' : '' %>">Start</a>
       <a href="/verein" class="<%= page === 'verein' ? 'active' : '' %>">Verein</a>
