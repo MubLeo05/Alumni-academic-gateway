@@ -16,6 +16,15 @@ const FIELDS = {
     default: 'Vernetzen: Generationen vereinen\nAustauschen: Erfahrungen aus Studium und Beruf\nWeitergeben: Den Weg für die Nächsten ebnen',
     max: 1000, multiline: true,
   },
+  pillar_details: {
+    label: 'Zusatztext zu den Punkten, erscheint beim Darüberfahren mit der Maus (einer pro Zeile: «Titel: Text», gleicher Titel wie oben)',
+    default: [
+      'Vernetzen: Bei uns treffen sich Ehemalige aus verschiedenen Jahrgängen und bleiben auch nach dem Abschluss in Kontakt.',
+      'Austauschen: Wie ist das Studium wirklich, und wie gelingt der Einstieg in den Beruf? Frag Leute, die es schon erlebt haben.',
+      'Weitergeben: Was uns geholfen hat, geben wir an aktuelle Schülerinnen und Schüler weiter.',
+    ].join('\n'),
+    max: 1500, multiline: true,
+  },
   about_text: {
     label: 'Text «Über den Verein»',
     default: 'Hier stellen wir uns bald ausführlicher vor: wer wir sind, was wir machen und wie du dabei sein kannst.',
@@ -111,6 +120,13 @@ function parsePillars(text, max = 6) {
   });
 }
 
+/** Punkte der Startseite, ergänzt um den Zusatztext mit demselben Titel (detail, sonst leer) */
+function homePillars(site) {
+  const key = (p) => p.title.toLowerCase();
+  const details = new Map(parsePillars(site.pillar_details).map((p) => [key(p), p.text]));
+  return parsePillars(site.pillars).map((p) => ({ ...p, detail: details.get(key(p)) || '' }));
+}
+
 /** Einfacher Text mit «## Zwischentitel» -> [{ title, text }] */
 function parseSections(text) {
   const out = [];
@@ -143,4 +159,4 @@ function saveSiteContent(body) {
   return null;
 }
 
-module.exports = { parsePillars, parseSections, FIELDS, FLAGS, siteContent, saveSiteContent };
+module.exports = { parsePillars, homePillars, parseSections, FIELDS, FLAGS, siteContent, saveSiteContent };

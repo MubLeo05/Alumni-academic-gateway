@@ -494,6 +494,12 @@ body.public { background: #fff; }
 .pub-pillars { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 28px; }
 .pub-pillars li { border-top: 3px solid var(--accent); padding-top: 14px; display: flex; flex-direction: column; gap: 4px; }
 .pub-pillars strong { font-family: var(--serif); font-size: 1.2rem; font-weight: 600; color: var(--ink); line-height: 1.35; }
+/* Mit Maus erst beim Darüberfahren sichtbar, der Platz bleibt frei, damit nichts springt. Ohne Maus (Handy) immer sichtbar. */
+.pub-pillar-detail { font-size: .92rem; line-height: 1.5; }
+@media (hover: hover) {
+  .pub-pillar-detail { opacity: 0; transition: opacity .2s; }
+  .pub-pillars li:hover .pub-pillar-detail, .pub-pillars li:focus-visible .pub-pillar-detail { opacity: 1; }
+}
 .pub-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
 .pub-gallery img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; object-position: 50% 35%; border-radius: 16px; background: var(--soft); }
 .pub-photos { padding-top: 0; }

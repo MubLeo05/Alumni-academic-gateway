@@ -4,7 +4,7 @@ const express = require('express');
 const { db, tx } = require('../db');
 const { questionsFor, readAnswers, saveAnswers } = require('../questions');
 const { profileOf, rememberEmail, registrationsFor } = require('../identity');
-const { siteContent, parsePillars, parseSections } = require('../site');
+const { siteContent, parsePillars, homePillars, parseSections } = require('../site');
 const { heroPhoto, galleryPhotos, eventPhotos, teaserPhoto, sendPhoto } = require('../photos');
 const { POSITIONS, positionsOf } = require('../permissions');
 const { STATIC_HEADER } = require('../pages');
@@ -69,7 +69,7 @@ function board() {
 }
 
 router.get('/', (req, res) => {
-  res.render('public/home', { title: 'Startseite', page: 'home', events: publicEvents(true, 3), hero: heroPhoto(), photos: galleryPhotos(), pillars: parsePillars(res.locals.site.pillars) });
+  res.render('public/home', { title: 'Startseite', page: 'home', events: publicEvents(true, 3), hero: heroPhoto(), photos: galleryPhotos(), pillars: homePillars(res.locals.site) });
 });
 
 router.get('/verein', (req, res) => {

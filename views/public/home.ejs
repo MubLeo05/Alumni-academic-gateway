@@ -22,7 +22,7 @@
     <% if (site.slogan) { %><h2 class="pub-h2"><%= site.slogan %></h2><% } %>
     <% if (pillars.length) { %>
       <ul class="pub-pillars">
-        <% pillars.forEach(function (p) { %><li><span class="eyebrow"><%= p.title %></span><% if (p.text) { %><strong><%= p.text %></strong><% } %></li><% }) %>
+        <% pillars.forEach(function (p) { %><li<% if (p.detail) { %> tabindex="0"<% } %>><span class="eyebrow"><%= p.title %></span><% if (p.text) { %><strong><%= p.text %></strong><% } %><% if (p.detail) { %><span class="pub-pillar-detail"><%= p.detail %></span><% } %></li><% }) %>
       </ul>
     <% } %>
   </div>
