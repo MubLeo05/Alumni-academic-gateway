@@ -40,7 +40,7 @@ function formData() {
          FROM budgets b LEFT JOIN events e ON e.id = b.event_id ORDER BY b.created_at DESC`
       )
       .all(),
-    users: db.prepare("SELECT id, display_name FROM users WHERE active = 1 AND account_type != 'schule' ORDER BY display_name").all(),
+    users: db.prepare("SELECT p.id, p.display_name FROM users u JOIN person_names p ON p.id = u.id WHERE u.active = 1 AND u.account_type != 'schule' ORDER BY p.display_name").all(),
   };
 }
 
@@ -48,11 +48,12 @@ function formData() {
 function getTx(id) {
   return db
     .prepare(
-      `SELECT t.*, s.display_name AS submitter, r.display_name AS reviewer, r.role AS reviewer_role, r.position AS reviewer_position,
+      `SELECT t.*, s.display_name AS submitter, rn.display_name AS reviewer, r.role AS reviewer_role, r.position AS reviewer_position,
               e.name AS event_name, e.closed_at AS event_closed_at, b.title AS budget_title
        FROM transactions t
-       LEFT JOIN users s ON s.id = t.submitted_by
+       LEFT JOIN person_names s ON s.id = t.submitted_by
        LEFT JOIN users r ON r.id = t.reviewed_by
+       LEFT JOIN person_names rn ON rn.id = t.reviewed_by
        LEFT JOIN events e ON e.id = t.event_id
        LEFT JOIN budgets b ON b.id = t.budget_id
        WHERE t.id = ?`
@@ -79,7 +80,7 @@ function listFilters(q) {
 }
 
 const LIST_SQL = `SELECT t.*, s.display_name AS submitter, e.name AS event_name, b.title AS budget_title
-  FROM transactions t LEFT JOIN users s ON s.id = t.submitted_by LEFT JOIN events e ON e.id = t.event_id
+  FROM transactions t LEFT JOIN person_names s ON s.id = t.submitted_by LEFT JOIN events e ON e.id = t.event_id
   LEFT JOIN budgets b ON b.id = t.budget_id`;
 
 router.get('/', (req, res) => {
@@ -108,7 +109,7 @@ router.get('/', (req, res) => {
  */
 function reviewReceipt(user, t, { status, comment, refundBy: wanted }) {
   if (t.source) return { error: 'Diese Buchung wird automatisch berechnet.' };
-  if (!canApproveReceipt(user, t)) return { error: 'Das ist deine eigene Quittung – sie muss jemand anderes aus Präsidium oder Quästor prüfen.' };
+  if (!canApproveReceipt(user, t)) return { error: 'Diese Quittung hast du selbst eingereicht, erfasst oder geändert. Prüfen muss sie jemand anderes aus Präsidium oder Quästor.' };
   if (!STATUS_LABELS[status]) return { error: 'Ungültige Aktion.' };
   if (status === 'abgelehnt' && !comment) return { error: 'Bitte gib beim Ablehnen einen Grund an.' };
   // Private Auslage: Wer genehmigt, legt fest, wer das Geld zurückzahlt – der Verein oder die Schule.
@@ -256,17 +257,19 @@ function readForm(req, existing) {
     refund_by: existing ? existing.refund_by : null,
     // Nur Quästor/Admin dürfen Status und «eingereicht von» setzen
     status: fin && STATUS_LABELS[req.body.status] ? req.body.status : existing ? existing.status : 'offen',
+    edited_by: existing ? existing.edited_by : null,
     submitted_by: fin && Number(req.body.submitted_by) ? Number(req.body.submitted_by) : existing ? existing.submitted_by : req.user.id,
   };
   if (existing && !fin) t.kind = existing.kind;
   // Ausgaben (Quittungen) genehmigt man nie über dieses Formular, sondern nur über «Prüfung»
   if (t.kind === 'ausgabe') {
     t.status = existing && existing.kind === 'ausgabe' ? existing.status : 'offen';
-    // Wird eine genehmigte Quittung in wichtigen Punkten geändert, gilt die Genehmigung nicht mehr –
-    // ausser die bearbeitende Person dürfte sie selbst genehmigen.
-    const changed = existing && t.status === 'genehmigt' && (existing.amount_cents !== t.amount_cents || existing.paid_by !== t.paid_by
+    // Wer etwas Wichtiges ändert, darf die Quittung danach nicht selbst genehmigen (siehe canApproveReceipt).
+    // War sie schon genehmigt, gilt die Genehmigung nicht mehr.
+    const changed = existing && (existing.kind !== t.kind || existing.amount_cents !== t.amount_cents || existing.paid_by !== t.paid_by
       || existing.submitted_by !== t.submitted_by || !!req.file);
-    if (changed && !(canApproveReceipt(req.user, existing) && canApproveReceipt(req.user, t))) t.reopened = true;
+    if (changed) t.edited_by = req.user.id;
+    if (changed && t.status === 'genehmigt') t.reopened = true;
   }
   // Vereinsmitglieder reichen nur private Auslagen ein (Rückerstattung legt der Quästor bei der Prüfung fest)
   if (req.user.account_type === 'mitglied') {
@@ -277,6 +280,7 @@ function readForm(req, existing) {
   if (t.paid_by !== 'privat') t.refund_by = null;
   t.reimburse = t.paid_by === 'privat' ? 1 : 0;
   let error = req.uploadError || null;
+  const clubRefund = t.refund_by === 'verein'; // vor dem Zurücksetzen merken
   if (t.reopened) {
     if (existing.reimbursed_at) error ||= 'Diese Quittung ist schon bezahlt. Betrag, Beleg und Person können nicht mehr geändert werden.';
     else { t.status = 'offen'; t.refund_by = null; }
@@ -285,9 +289,9 @@ function readForm(req, existing) {
     error = 'Bitte wähle beim Genehmigen, wer das Geld zurückzahlt: der Verein oder die Schule.';
   }
   // Abgeschlossenes Event: keine neuen privaten Auslagen, die der Verein zurückzahlt – sonst stimmt die Abrechnung nicht
-  if (!error && t.event_id && t.paid_by === 'privat' && t.refund_by === 'verein' && t.status !== 'abgelehnt') {
+  if (!error && t.event_id && t.paid_by === 'privat' && clubRefund && t.status !== 'abgelehnt') {
     const ev = db.prepare('SELECT name, closed_at FROM events WHERE id = ?').get(t.event_id);
-    const unchanged = existing && existing.event_id === t.event_id && existing.paid_by === 'privat'
+    const unchanged = existing && !t.reopened && existing.event_id === t.event_id && existing.paid_by === 'privat'
       && (existing.refund_by || 'verein') === 'verein' && existing.amount_cents === t.amount_cents;
     if (ev && ev.closed_at && !unchanged) {
       error = `Das Event «${ev.name}» ist bereits abgeschlossen und abgerechnet. Die Präsidentin oder der Admin muss es zuerst wieder öffnen.`;
@@ -309,7 +313,7 @@ function readForm(req, existing) {
       t.status = 'offen';
       t.needsOtherReviewer = true;
     } else {
-      error = 'Du darfst diese Quittung nicht selbst genehmigen oder ablehnen – sie ist deine eigene. Das muss jemand anderes aus Präsidium oder Quästor machen.';
+      error = 'Du darfst diese Quittung nicht selbst genehmigen oder ablehnen. Das muss jemand anderes aus Präsidium oder Quästor machen.';
     }
   }
   // Ausgabe zu einem Event ohne Budget-Angabe: automatisch dem Event-Budget zuordnen
@@ -405,7 +409,7 @@ router.post('/:id/bearbeiten', withUpload('receipt'), (req, res) => {
   const statusChanged = t.status !== existing.status;
   db.prepare(
     `UPDATE transactions SET kind = ?, amount_cents = ?, date = ?, description = ?, category = ?, event_id = ?, budget_id = ?,
-       reimburse = ?, paid_by = ?, refund_by = ?, receipt_file = ?, receipt_name = ?, status = ?, submitted_by = ?
+       reimburse = ?, paid_by = ?, refund_by = ?, receipt_file = ?, receipt_name = ?, status = ?, submitted_by = ?, edited_by = ?
        ${statusChanged ? `, reviewed_by = ?, reviewed_at = ${t.status === 'offen' ? 'NULL' : "datetime('now')"}` : ''}
        ${t.paid_by !== existing.paid_by || t.refund_by !== existing.refund_by ? ', reimbursed_at = NULL' : ''}
      WHERE id = ?`
@@ -414,7 +418,7 @@ router.post('/:id/bearbeiten', withUpload('receipt'), (req, res) => {
     t.reimburse, t.paid_by, t.refund_by,
     req.file ? req.file.filename : existing.receipt_file,
     req.file ? req.file.originalname.slice(0, 200) : existing.receipt_name,
-    t.status, t.submitted_by,
+    t.status, t.submitted_by, t.edited_by,
     ...(statusChanged ? [t.status === 'offen' ? null : req.user.id] : []),
     existing.id
   );

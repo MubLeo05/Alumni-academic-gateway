@@ -52,7 +52,7 @@ in den Finanzen. Deren Betrag wird aus den abgehakten Zahlungen berechnet und ä
 ### Event-Abrechnung
 
 1. **Abschliessen** (Präsidentin oder Admin) – geht erst, wenn alle Quittungen des Events geprüft sind. Pro Person wird zusammengezählt, was sie privat ausgelegt hat.
-2. **Freigabe** durch das Präsidium (Präsidentin oder Vize-Präsident) **und** durch den Quästor. Dieselbe Person kann nicht beide Freigaben geben. Wer freigibt, unterschreibt dabei mit dem Finger oder der Maus.
+2. **Freigabe** durch das Präsidium (Präsidentin oder Vize-Präsident) **und** durch den Quästor. Dieselbe Person kann nicht beide Freigaben geben. Wer freigibt, unterschreibt dabei mit dem Finger oder der Maus. Ändert sich danach etwas an der Abrechnung, verfallen beide Freigaben, und die Schule sieht sie erst nach einer neuen Freigabe wieder.
 3. **Überweisen**: Der Quästor markiert pro Person «überwiesen».
 4. **Erhalt bestätigen**: Jede Person hakt selbst ab, dass sie das Geld bekommen hat (auch direkt auf der Startseite).
 
@@ -88,7 +88,7 @@ Ein Konto kann mehrere Ämter haben; jedes Amt kann aber nur von einem aktiven K
 | **Quästor** | Quittungen genehmigen/ablehnen (nie die eigenen), Buchungen bearbeiten, Budgets erfassen, Rückerstattungen markieren, Mitgliederbeiträge erfassen |
 | **Mitgliederverantwortlicher** | Mitgliederliste und Mitgliederbeiträge führen |
 
-Niemand genehmigt seine eigene Quittung. Entscheidend ist, wer das Geld ausgelegt hat, nicht wer die Quittung erfasst. Das gilt auch für den Admin (Ausstand nach Art. 21 der Statuten).
+Niemand genehmigt seine eigene Quittung. Auch wer eine Quittung für jemand anderen erfasst oder Betrag, Beleg, Person oder Zahlungsart ändert, kann sie nicht selbst genehmigen. Es braucht immer eine zweite Person. Das gilt auch für den Admin (Ausstand nach Art. 21 der Statuten).
 
 **Admin** ist unabhängig vom Amt ein Häkchen beim Benutzer und darf alles (Benutzer, Einstellungen, alles bearbeiten und löschen), ausser eigene Quittungen genehmigen.
 Abstimmungen und Events kann zusätzlich die Person verwalten, die sie erstellt hat.
@@ -167,7 +167,8 @@ Weitere Einstellungen: siehe [`.env.example`](.env.example).
 ## Sicherheit
 
 - Passwörter mit bcrypt gehasht, mind. 10 Zeichen, Startpasswort muss geändert werden
-- Schutz vor Passwort-Raten (Sperre nach 8 Fehlversuchen für 15 Minuten)
+- Schutz vor Passwort-Raten (Sperre für 15 Minuten nach 8 Fehlversuchen pro Benutzername oder 40 pro Internetanschluss)
+- Nach einem Passwortwechsel sind alle anderen Logins dieser Person beendet
 - CSRF-Schutz für alle Formulare, Session-Cookies `HttpOnly` + `SameSite`
 - Belege sind nur für eingeloggte Personen abrufbar; nur PDF und Bilder bis 10 MB
 - Deaktivierte Konten werden sofort abgemeldet

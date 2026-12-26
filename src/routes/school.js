@@ -34,12 +34,12 @@ router.get('/', (req, res) => {
 
 router.get('/abrechnung/:id', (req, res) => {
   const e = db.prepare(
-    `SELECT e.id, e.name, e.date, e.location, e.closed_at, e.approved_praes_at, e.approved_quaestor_at,
+    `SELECT e.id, e.name, e.date, e.location, e.closed_at, e.approved_praes_at, e.approved_quaestor_at, e.approved_praes_by, e.approved_quaestor_by,
             c.display_name AS closed_by_name, ap.display_name AS approved_praes_name, aq.display_name AS approved_quaestor_name
      FROM events e
-     LEFT JOIN users c ON c.id = e.closed_by
-     LEFT JOIN users ap ON ap.id = e.approved_praes_by
-     LEFT JOIN users aq ON aq.id = e.approved_quaestor_by
+     LEFT JOIN person_names c ON c.id = e.closed_by
+     LEFT JOIN person_names ap ON ap.id = e.approved_praes_by
+     LEFT JOIN person_names aq ON aq.id = e.approved_quaestor_by
      WHERE e.id = ? AND ${RELEASED}`
   ).get(Number(req.params.id));
   if (!e) return res.status(404).render('error', { title: 'Nicht gefunden', message: 'Diese Abrechnung gibt es nicht oder sie ist noch nicht freigegeben.' });

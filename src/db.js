@@ -455,6 +455,45 @@ CREATE TABLE IF NOT EXISTS documents (
 );
 `);
 
+// v26: Name für alles, was mit Geld und Freigaben zu tun hat: aus der Mitgliederliste, denn den Anzeigenamen kann jede Person selbst ändern
+db.exec(`
+DROP VIEW IF EXISTS person_names;
+CREATE VIEW person_names AS
+  SELECT u.id, COALESCE(m.name, u.display_name) AS display_name FROM users u LEFT JOIN members m ON m.id = u.member_id;
+`);
+
+// v26: Wer zuletzt Betrag, Beleg, Person oder Zahlungsart einer Quittung geändert hat, darf sie nicht genehmigen
+addColumn('transactions', 'edited_by', 'INTEGER REFERENCES users(id)');
+
+// v26: Eine Freigabe gilt nur für den Stand, der freigegeben wurde. Ändert sich danach etwas, das in der Abrechnung steht,
+// verfallen beide Freigaben – egal, über welche Seite die Änderung kommt. Rückzahlungen (reimbursed_at) zählen nicht dazu.
+addColumn('events', 'approvals_reset_at', 'TEXT');
+const resetApprovals = (id) => `UPDATE events SET approved_praes_by = NULL, approved_praes_at = NULL,
+    approved_quaestor_by = NULL, approved_quaestor_at = NULL, approvals_reset_at = datetime('now')
+  WHERE id IN (${id}) AND (approved_praes_at IS NOT NULL OR approved_quaestor_at IS NOT NULL);`;
+const changedAny = (cols) => cols.map((c) => `OLD.${c} IS NOT NEW.${c}`).join(' OR ');
+const TX_COLS = ['kind', 'amount_cents', 'date', 'description', 'event_id', 'status', 'paid_by', 'submitted_by', 'receipt_file'];
+const BUDGET_COLS = ['title', 'amount_cents', 'event_id'];
+const EVENT_COLS = ['name', 'date', 'location'];
+db.exec(`
+DROP TRIGGER IF EXISTS approvals_tx_insert;
+CREATE TRIGGER approvals_tx_insert AFTER INSERT ON transactions WHEN NEW.status = 'genehmigt' BEGIN ${resetApprovals('NEW.event_id')} END;
+DROP TRIGGER IF EXISTS approvals_tx_update;
+CREATE TRIGGER approvals_tx_update AFTER UPDATE ON transactions
+  WHEN (OLD.status = 'genehmigt' OR NEW.status = 'genehmigt') AND (${changedAny(TX_COLS)}
+    OR (NEW.kind = 'einnahme' AND OLD.budget_id IS NOT NEW.budget_id)) BEGIN ${resetApprovals('OLD.event_id, NEW.event_id')} END;
+DROP TRIGGER IF EXISTS approvals_tx_delete;
+CREATE TRIGGER approvals_tx_delete AFTER DELETE ON transactions WHEN OLD.status = 'genehmigt' BEGIN ${resetApprovals('OLD.event_id')} END;
+DROP TRIGGER IF EXISTS approvals_budget_insert;
+CREATE TRIGGER approvals_budget_insert AFTER INSERT ON budgets BEGIN ${resetApprovals('NEW.event_id')} END;
+DROP TRIGGER IF EXISTS approvals_budget_update;
+CREATE TRIGGER approvals_budget_update AFTER UPDATE ON budgets WHEN ${changedAny(BUDGET_COLS)} BEGIN ${resetApprovals('OLD.event_id, NEW.event_id')} END;
+DROP TRIGGER IF EXISTS approvals_budget_delete;
+CREATE TRIGGER approvals_budget_delete AFTER DELETE ON budgets BEGIN ${resetApprovals('OLD.event_id')} END;
+DROP TRIGGER IF EXISTS approvals_event_update;
+CREATE TRIGGER approvals_event_update AFTER UPDATE ON events WHEN ${changedAny(EVENT_COLS)} BEGIN ${resetApprovals('NEW.id')} END;
+`);
+
 function getSetting(key, fallback = null) {
   const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
   return row ? row.value : fallback;

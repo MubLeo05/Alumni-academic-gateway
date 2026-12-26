@@ -36,7 +36,7 @@ function eventExpenses(eventId) {
     .prepare(
       `SELECT t.*, s.display_name AS submitter, r.role AS reviewer_role, r.position AS reviewer_position, e.closed_at AS event_closed_at
        FROM transactions t
-       LEFT JOIN users s ON s.id = t.submitted_by
+       LEFT JOIN person_names s ON s.id = t.submitted_by
        LEFT JOIN users r ON r.id = t.reviewed_by
        LEFT JOIN events e ON e.id = t.event_id
        WHERE t.event_id = ? AND t.kind = 'ausgabe' AND t.status = 'genehmigt' AND t.paid_by IN ('privat', 'schule')
@@ -106,7 +106,7 @@ function undoLast(eventId, key, at, onlyOf = null) {
 const OPEN_SQL = `SELECT t.*, s.display_name AS submitter, r.role AS reviewer_role, r.position AS reviewer_position,
     e.closed_at AS event_closed_at, e.name AS event_name, e.date AS event_date
   FROM transactions t
-  LEFT JOIN users s ON s.id = t.submitted_by
+  LEFT JOIN person_names s ON s.id = t.submitted_by
   LEFT JOIN users r ON r.id = t.reviewed_by
   LEFT JOIN events e ON e.id = t.event_id
   WHERE t.kind = 'ausgabe' AND t.status = 'genehmigt' AND t.paid_by IN ('privat', 'schule') AND t.reimbursed_at IS NULL

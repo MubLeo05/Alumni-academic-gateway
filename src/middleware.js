@@ -158,12 +158,23 @@ function requireRole(...roles) {
 }
 
 // ---------- CSRF-Schutz ----------
+// Alle Adressen mit withUpload/withUploads. Neue Upload-Formulare hier eintragen, sonst werden sie abgelehnt.
+const UPLOAD_PATHS = [
+  /^\/finanzen\/(neu|\d+\/bearbeiten)$/,
+  /^\/abstimmungen\/neu$/,
+  /^\/dokumente$/,
+  /^\/admin\/website\/vorstand\/\d+\/foto$/,
+  /^\/events\/\d+\/(dateien|titelbild|rueckblick\/fotos)$/,
+];
+
 function csrf(req, res, next) {
   if (!req.session.csrf) req.session.csrf = crypto.randomBytes(24).toString('hex');
   res.locals.csrf = req.session.csrf;
-  // Multipart-Formulare werden erst nach dem Upload-Parser geprüft (siehe withUpload).
-  if (req.method === 'POST' && !req.is('multipart/form-data')) return verifyCsrf(req, res, next);
-  next();
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  // Formulare mit Datei werden erst nach dem Upload-Parser geprüft (siehe withUpload). Das gilt nur für diese Adressen:
+  // Überall sonst würde niemand mehr nachprüfen.
+  if (req.is('multipart/form-data') && UPLOAD_PATHS.some((re) => re.test(req.path))) return next();
+  verifyCsrf(req, res, next);
 }
 
 function verifyCsrf(req, res, next) {

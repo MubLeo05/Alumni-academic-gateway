@@ -10,6 +10,7 @@
 const crypto = require('node:crypto');
 const { db } = require('./db');
 const { POSITIONS, positionsOf } = require('./permissions');
+const { officialName } = require('./identity');
 
 // Zeichenfläche: Koordinaten der Linie liegen immer in diesem Feld (gleiche Werte im viewBox der Seiten und in app.js)
 const WIDTH = 600;
@@ -49,11 +50,14 @@ function fingerprint(e, s) {
   return crypto.createHash('sha256').update(JSON.stringify(content)).digest('hex');
 }
 
-/** Alle Unterschriften eines Events; valid = gilt für den heutigen Stand der Abrechnung. */
+/** Hat diese Person die Abrechnung freigegeben (und gilt die Freigabe noch)? */
+const isApprover = (e, userId) => (!!e.approved_praes_at && e.approved_praes_by === userId) || (!!e.approved_quaestor_at && e.approved_quaestor_by === userId);
+
+/** Alle Unterschriften eines Events; valid = gilt für den heutigen Stand der Abrechnung und die Freigabe besteht noch. */
 function signaturesFor(e, statement) {
   const now = fingerprint(e, statement);
   return db.prepare('SELECT * FROM statement_signatures WHERE event_id = ? ORDER BY signed_at, user_id').all(e.id)
-    .map((x) => ({ ...x, valid: !!e.closed_at && x.fingerprint === now }));
+    .map((x) => ({ ...x, valid: !!e.closed_at && x.fingerprint === now && isApprover(e, x.user_id) }));
 }
 
 function saveSignature(e, statement, user, drawing) {
@@ -61,10 +65,10 @@ function saveSignature(e, statement, user, drawing) {
     `INSERT INTO statement_signatures (event_id, user_id, name, office, drawing, fingerprint) VALUES (?, ?, ?, ?, ?, ?)
      ON CONFLICT(event_id, user_id) DO UPDATE SET name = excluded.name, office = excluded.office, drawing = excluded.drawing,
        fingerprint = excluded.fingerprint, signed_at = datetime('now')`
-  ).run(e.id, user.id, user.display_name, officeOf(user), drawing, fingerprint(e, statement));
+  ).run(e.id, user.id, officialName(user.id), officeOf(user), drawing, fingerprint(e, statement));
 }
 
 const removeSignature = (eventId, userId) => db.prepare('DELETE FROM statement_signatures WHERE event_id = ? AND user_id = ?').run(eventId, userId);
 const clearSignatures = (eventId) => db.prepare('DELETE FROM statement_signatures WHERE event_id = ?').run(eventId);
 
-module.exports = { WIDTH, HEIGHT, parseDrawing, signaturesFor, saveSignature, removeSignature, clearSignatures };
+module.exports = { WIDTH, HEIGHT, isApprover, parseDrawing, signaturesFor, saveSignature, removeSignature, clearSignatures };

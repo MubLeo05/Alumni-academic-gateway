@@ -23,7 +23,7 @@ function previewSettlement(eventId) {
   return db
     .prepare(
       `SELECT t.submitted_by AS user_id, u.display_name, SUM(t.amount_cents) AS amount_cents, COUNT(*) AS receipts
-       FROM transactions t LEFT JOIN users u ON u.id = t.submitted_by
+       FROM transactions t LEFT JOIN person_names u ON u.id = t.submitted_by
        WHERE t.event_id = ? AND t.kind = 'ausgabe' AND t.status = 'genehmigt' AND t.paid_by = 'privat'
          AND COALESCE(t.refund_by, 'verein') = 'verein' AND t.reimbursed_at IS NULL
        GROUP BY t.submitted_by ORDER BY u.display_name`
@@ -39,7 +39,7 @@ function settlementRows(eventId) {
   return db
     .prepare(
       `SELECT s.*, u.display_name, p.display_name AS paid_out_by_name
-       FROM event_settlements s JOIN users u ON u.id = s.user_id LEFT JOIN users p ON p.id = s.paid_out_by
+       FROM event_settlements s JOIN person_names u ON u.id = s.user_id LEFT JOIN person_names p ON p.id = s.paid_out_by
        WHERE s.event_id = ? ORDER BY u.display_name`
     )
     .all(eventId);
@@ -61,7 +61,7 @@ function closeEvent(eventId, userId) {
     for (const p of previewSettlement(eventId)) if (p.user_id) insert.run(eventId, p.user_id, p.amount_cents);
     db.prepare(
       `UPDATE events SET closed_at = datetime('now'), closed_by = ?,
-         approved_praes_by = NULL, approved_praes_at = NULL, approved_quaestor_by = NULL, approved_quaestor_at = NULL
+         approved_praes_by = NULL, approved_praes_at = NULL, approved_quaestor_by = NULL, approved_quaestor_at = NULL, approvals_reset_at = NULL
        WHERE id = ?`
     ).run(userId, eventId);
   });
@@ -73,7 +73,7 @@ function reopenEvent(eventId) {
     clearSignatures(eventId);
     db.prepare(
       `UPDATE events SET closed_at = NULL, closed_by = NULL,
-         approved_praes_by = NULL, approved_praes_at = NULL, approved_quaestor_by = NULL, approved_quaestor_at = NULL
+         approved_praes_by = NULL, approved_praes_at = NULL, approved_quaestor_by = NULL, approved_quaestor_at = NULL, approvals_reset_at = NULL
        WHERE id = ?`
     ).run(eventId);
   });

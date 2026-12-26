@@ -26,9 +26,9 @@ function loadEvent(req, res) {
               ap.display_name AS approved_praes_name, aq.display_name AS approved_quaestor_name
        FROM events e
        LEFT JOIN users u ON u.id = e.created_by
-       LEFT JOIN users c ON c.id = e.closed_by
-       LEFT JOIN users ap ON ap.id = e.approved_praes_by
-       LEFT JOIN users aq ON aq.id = e.approved_quaestor_by
+       LEFT JOIN person_names c ON c.id = e.closed_by
+       LEFT JOIN person_names ap ON ap.id = e.approved_praes_by
+       LEFT JOIN person_names aq ON aq.id = e.approved_quaestor_by
        WHERE e.id = ?`
     )
     .get(Number(req.params.id));
@@ -198,7 +198,6 @@ router.post('/:id/oeffnen', (req, res) => {
 });
 
 const NO_DRAWING = 'Bitte unterschreibe zuerst im Feld, mit dem Finger oder der Maus.';
-const isApprover = (e, u) => (!!e.approved_praes_at && e.approved_praes_by === u.id) || (!!e.approved_quaestor_at && e.approved_quaestor_by === u.id);
 
 router.post('/:id/freigeben', (req, res) => {
   const e = loadEvent(req, res);
@@ -243,7 +242,7 @@ router.post('/:id/freigeben', (req, res) => {
 router.post('/:id/unterschreiben', (req, res) => {
   const e = loadEvent(req, res);
   if (!e) return;
-  if (req.impersonator || !e.closed_at || !isApprover(e, req.user)) return forbidden(res);
+  if (req.impersonator || !e.closed_at || !Sig.isApprover(e, req.user.id)) return forbidden(res);
   const drawing = Sig.parseDrawing(req.body.drawing);
   if (!drawing) flash(req, 'error', NO_DRAWING);
   else {
