@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="/static/style.css?v=<%= assetVersion %>">
   <link rel="icon" type="image/png" href="/static/logo-128.png">
   <link rel="apple-touch-icon" href="/static/logo-512.png">
-  <script src="/static/app.js?v=<%= assetVersion %>" defer></script>
+  <% if (!staticSite) { %><script src="/static/app.js?v=<%= assetVersion %>" defer></script><% } %>
 </head>
 <body class="public">
 <header class="topbar pub-topbar">
@@ -26,7 +26,7 @@
     </nav>
     <div class="pub-actions">
       <a class="btn btn-primary btn-small" href="/mitglied-werden">Mitglied werden</a>
-      <a class="btn btn-outline btn-small" href="<%= currentUser ? '/mitgliederbereich' : '/login' %>"><%= currentUser ? 'Mitgliederbereich' : 'Login' %></a>
+      <% if (!staticSite) { %><a class="btn btn-outline btn-small" href="<%= currentUser ? '/mitgliederbereich' : '/login' %>"><%= currentUser ? 'Mitgliederbereich' : 'Login' %></a><% } %>
     </div>
   </div>
 </header>

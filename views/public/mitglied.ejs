@@ -18,6 +18,13 @@
     <% if (site.show_fee && fee) { %>
       <p class="pub-fee">Mitgliederbeitrag <%= fee.label %>: <strong><%= fmtCHF(fee.amount_cents) %></strong></p>
     <% } %>
+    <% if (staticSite) { %>
+      <%- include('_mail-form', {
+        text: 'Möchtest du Mitglied werden? Schick uns diese Angaben per E-Mail. Der Vorstand meldet sich dann bei dir.', button: 'Anmeldung per E-Mail schreiben', subject: 'Mitglied werden',
+        lines: ['Vorname: ', 'Nachname: ', 'Telefon (optional): ', 'Lehrgang und Abschlussjahr (optional): ', 'Alter (18 oder älter / 16 oder 17): ', '', 'Ich bin einverstanden, dass der Vorstand meine Angaben speichert, um mit mir Kontakt aufzunehmen.'],
+      }) %>
+      <p class="muted small">Bist du noch nicht 18, melden wir uns für die Zustimmung deiner Eltern oder deiner gesetzlichen Vertretung.</p>
+    <% } else { %>
     <form method="post" action="/mitglied-werden" class="card stack">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <div class="row">
@@ -48,6 +55,7 @@
       </label>
       <button class="btn btn-primary" type="submit">Anmeldung senden</button>
     </form>
+    <% } %>
   <% } %>
 </section>
 <%- include('_footer') %>

@@ -10,6 +10,7 @@ const SqliteStore = require('./session-store')(session);
 const { loadUser, readOnlyWhileImpersonating, memberAccessGuard, schoolAccessGuard, requireLogin, csrf } = require('./middleware');
 const { locals, randomPassword } = require('./helpers');
 const { startInbox } = require('./inbox');
+const { startPages } = require('./pages');
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -136,4 +137,5 @@ app.use((err, req, res, next) => {
 app.listen(PORT, () => {
   console.log(`Alumni Academic Gateway läuft auf http://localhost:${PORT}`);
   startInbox();
+  startPages(PORT);
 });
