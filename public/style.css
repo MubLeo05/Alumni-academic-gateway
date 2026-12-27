@@ -494,12 +494,12 @@ main > .pub-hero:first-child, main > .pub-event-head:first-child, main > .pub-po
 .pub-actions { display: flex; gap: 8px; justify-content: flex-end; }
 .pub-topbar .btn-outline:hover { background: var(--strong); border-color: var(--strong); color: #fff; }
 @media (hover: hover) {
-  /* Runde Fläche rollt von oben nach unten aus, gleich wie bei den drei Punkten */
+  /* Runde Fläche blendet sanft ein und wächst dabei leicht */
   .pub-nav-link:not(.active)::before {
     content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 999px; background: #d3e0f3;
-    clip-path: inset(0 0 100% 0); transition: clip-path .25s ease-out;
+    opacity: 0; transform: scale(.88); transition: opacity .2s ease-out, transform .2s ease-out;
   }
-  .pub-nav-link:not(.active):hover::before { clip-path: inset(0); }
+  .pub-nav-link:not(.active):hover::before { opacity: 1; transform: none; }
   .pub-emblem:hover img { transform: rotate(-8deg) scale(1.04); }
 }
 @media (prefers-reduced-motion: reduce) {
