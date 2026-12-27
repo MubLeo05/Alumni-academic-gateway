@@ -528,8 +528,9 @@ main > .pub-hero:first-child, main > .pub-event-head:first-child, main > .pub-po
 .pub-pillars li { border-top: 3px solid var(--strong); padding-top: 14px; display: flex; flex-direction: column; gap: 4px; }
 .pub-pillars strong { font-family: var(--serif); font-size: 1.2rem; font-weight: 600; color: var(--ink); line-height: 1.35; }
 /* Mit Maus erst beim Darüberfahren sichtbar, der Platz bleibt frei, damit nichts springt. Ohne Maus (Handy) immer sichtbar. */
+.pub-pillar-head { display: contents; }
 .pub-pillar-detail { font-size: .92rem; line-height: 1.5; }
-@media (hover: hover) {
+@media (hover: hover) and (min-width: 861px) {
   /*
    * Strich und Fläche sind dasselbe Element (::before): Zuerst sind nur die obersten 3px sichtbar, beim Hovern rollt der Rest aus.
    * Die Schrift folgt leicht versetzt von oben nach unten. Beim Verlassen verschwindet zuerst der Zusatztext, dann rollt die Fläche ein.
@@ -542,16 +543,39 @@ main > .pub-hero:first-child, main > .pub-event-head:first-child, main > .pub-po
     clip-path: inset(0 0 calc(100% - 3px) 0 round 2px); transition: clip-path .5s cubic-bezier(.45, 0, .2, 1);
   }
   .pub-pillars li::after { z-index: -2; box-shadow: 0 16px 30px -8px rgba(0, 15, 49, .38); opacity: 0; transition: opacity .1s ease-out; }
-  .pub-pillars li > * { transition: color .35s ease .06s; }
+  .pub-pillars li :is(.eyebrow, strong, .pub-pillar-detail) { transition: color .35s ease .06s; }
   .pub-pillars .pub-pillar-detail { color: #fff; opacity: 0; transform: translateY(-8px); transition: opacity .2s ease-out, transform .3s ease-out; }
   .pub-pillar-detail::before { content: ''; display: block; width: 32px; height: 2px; margin: 8px 0 12px; border-radius: 2px; background: rgba(255, 255, 255, .55); }
   .pub-pillars li:hover::before, .pub-pillars li:focus-visible::before { clip-path: inset(0 round 3px 3px 18px 18px); transition: clip-path .6s cubic-bezier(.22, .8, .24, 1); }
   .pub-pillars li:hover::after, .pub-pillars li:focus-visible::after { opacity: 1; transition: opacity .4s ease-out .4s; }
-  .pub-pillars li:hover > *, .pub-pillars li:focus-visible > * { color: #fff; transition: color .25s ease; }
+  .pub-pillars li:hover :is(.eyebrow, strong, .pub-pillar-detail), .pub-pillars li:focus-visible :is(.eyebrow, strong, .pub-pillar-detail) { color: #fff; transition: color .25s ease; }
   .pub-pillars li:hover .pub-pillar-detail, .pub-pillars li:focus-visible .pub-pillar-detail { opacity: 1; transform: none; transition: opacity .4s ease-out .2s, transform .5s cubic-bezier(.22, .8, .24, 1) .2s; }
 }
+/* Schmal: zwei oder drei Punkte nebeneinander wie Reiter, der Zusatztext des gewählten Punkts steht darunter auf ganzer Breite */
+@media (max-width: 860px) {
+  .pub-pillars.is-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 8px; }
+  .pub-pillars.is-row:not(:has(> li:nth-child(3))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .is-row li { display: contents; }
+  .is-row .pub-pillar-head {
+    grid-row: 1; position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 4px; min-width: 0;
+    padding: 12px clamp(5px, 2.2vw, 16px) 14px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .is-row .pub-pillar-head::before {
+    content: ''; position: absolute; inset: 0 0 -1px; z-index: -1; background: var(--strong);
+    clip-path: inset(0 0 calc(100% - 3px) 0 round 2px); transition: clip-path .4s cubic-bezier(.22, .8, .24, 1);
+  }
+  .is-row .is-open .pub-pillar-head::before { clip-path: inset(0 0 0 0 round 3px 3px 0 0); }
+  .is-row .eyebrow { font-size: clamp(.58rem, 2.75vw, .78rem); letter-spacing: .03em; }
+  .is-row strong { font-size: clamp(.78rem, 3.7vw, 1.1rem); line-height: 1.3; }
+  .is-row :is(.eyebrow, strong) { transition: color .25s ease; }
+  .is-row .is-open :is(.eyebrow, strong) { color: #fff; }
+  /* Alle Zusatztexte liegen in derselben Zelle: Die Höhe bleibt beim Wechseln gleich, nichts springt */
+  .is-row .pub-pillar-detail { grid-area: 2 / 1 / 3 / -1; padding: 16px 18px 18px; color: #fff; opacity: 0; transition: opacity .25s ease; pointer-events: none; }
+  .is-row .is-open .pub-pillar-detail { opacity: 1; }
+  .is-row:has(.pub-pillar-detail)::after { content: ''; grid-area: 2 / 1 / 3 / -1; order: -1; background: linear-gradient(var(--strong), #3c5c92); border-radius: 0 0 18px 18px; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .pub-pillars li::before, .pub-pillars li::after, .pub-pillars li > *, .pub-pillars li .pub-pillar-detail { transition: none !important; }
+  .pub-pillars li::before, .pub-pillars li::after, .pub-pillars li :is(.eyebrow, strong, .pub-pillar-detail), .pub-pillar-head::before { transition: none !important; }
 }
 .pub-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
 .pub-gallery img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; object-position: 50% 35%; border-radius: 16px; background: var(--soft); }

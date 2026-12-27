@@ -21,8 +21,15 @@
     <p class="eyebrow">Von damals bis heute</p>
     <% if (site.slogan) { %><h2 class="pub-h2"><%= site.slogan %></h2><% } %>
     <% if (pillars.length) { %>
-      <ul class="pub-pillars">
-        <% pillars.forEach(function (p) { %><li<% if (p.detail) { %> tabindex="0"<% } %>><span class="eyebrow"><%= p.title %></span><% if (p.text) { %><strong><%= p.text %></strong><% } %><% if (p.detail) { %><span class="pub-pillar-detail"><%= p.detail %></span><% } %></li><% }) %>
+      <%# Zwei oder drei Punkte stehen auch am Handy nebeneinander, der Zusatztext des gewählten Punkts steht dann darunter (menu.js) %>
+      <% const opened = pillars.findIndex(function (p) { return p.detail; }); %>
+      <ul class="pub-pillars<%= pillars.length === 2 || pillars.length === 3 ? ' is-row' : '' %>">
+        <% pillars.forEach(function (p, i) { const tab = p.detail ? ' tabindex="0"' : ''; %>
+        <li<%- tab %><% if (i === opened) { %> class="is-open"<% } %>>
+          <span class="pub-pillar-head"<%- tab %>><span class="eyebrow"><%= p.title %></span><% if (p.text) { %><strong><%= p.text %></strong><% } %></span>
+          <% if (p.detail) { %><span class="pub-pillar-detail"><%= p.detail %></span><% } %>
+        </li>
+        <% }) %>
       </ul>
     <% } %>
   </div>
