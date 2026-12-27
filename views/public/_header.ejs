@@ -6,6 +6,7 @@
   <title><%= page === 'home' ? site.hero_title : title + ' · ' + site.hero_title %></title>
   <meta name="description" content="<%= site.hero_text %>">
   <link rel="stylesheet" href="/static/style.css?v=<%= assetVersion %>">
+  <link rel="stylesheet" href="/static/transition.css?v=<%= assetVersion %>">
   <link rel="icon" type="image/png" href="/static/logo-128.png">
   <link rel="apple-touch-icon" href="/static/logo-512.png">
   <% if (!staticSite) { %><script src="/static/app.js?v=<%= assetVersion %>" defer></script><% } %>
