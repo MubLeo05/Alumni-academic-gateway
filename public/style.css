@@ -478,7 +478,8 @@ body.public { background: #fff; }
 .pub-nav { display: flex; gap: 4px; margin: 0 auto; padding: 5px; border-radius: 999px; background: #fff; box-shadow: 0 3px 12px rgba(0, 15, 49, .1); }
 .pub-nav a { position: relative; isolation: isolate; color: var(--ink); padding: 7px 16px; border-radius: 999px; font-weight: 500; font-size: .95rem; white-space: nowrap; transition: color .2s; }
 .pub-nav a:hover { color: var(--ink); text-decoration: none; }
-.pub-nav a.active, .pub-nav a.active:hover { background: var(--strong); color: #fff; }
+.pub-nav a.active, .pub-nav a.active:hover { color: #fff; }
+.pub-nav a.active::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 999px; background: var(--strong); }
 .pub-actions { display: flex; gap: 8px; }
 .pub-topbar .btn-outline { background: #fff; }
 .pub-topbar .btn-outline:hover { background: var(--strong); border-color: var(--strong); color: #fff; }
