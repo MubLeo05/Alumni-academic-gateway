@@ -530,21 +530,28 @@ main > .pub-hero:first-child, main > .pub-event-head:first-child, main > .pub-po
 /* Mit Maus erst beim Darüberfahren sichtbar, der Platz bleibt frei, damit nichts springt. Ohne Maus (Handy) immer sichtbar. */
 .pub-pillar-detail { font-size: .92rem; line-height: 1.5; }
 @media (hover: hover) {
-  .pub-pillar-detail { opacity: 0; color: #fff; }
-  /* Strich und Fläche sind dasselbe Element: Zuerst sind nur die obersten 3px sichtbar, beim Hovern rollt der Rest aus. */
+  /*
+   * Strich und Fläche sind dasselbe Element (::before): Zuerst sind nur die obersten 3px sichtbar, beim Hovern rollt der Rest aus.
+   * Die Schrift folgt leicht versetzt von oben nach unten. Beim Verlassen verschwindet zuerst der Zusatztext, dann rollt die Fläche ein.
+   */
   .pub-pillars { column-gap: 34px; }
-  .pub-pillars li { position: relative; isolation: isolate; padding: 14px 16px 16px; border-top-color: transparent; }
+  .pub-pillars li { position: relative; isolation: isolate; padding: 20px 22px 26px; border-top-color: transparent; }
+  .pub-pillars li::before, .pub-pillars li::after { content: ''; position: absolute; inset: -3px 0 0; border-radius: 3px 3px 18px 18px; }
   .pub-pillars li::before {
-    content: ''; position: absolute; inset: -3px 0 0; z-index: -1; background: var(--strong);
-    border-radius: 0 0 14px 14px; clip-path: inset(0 0 calc(100% - 3px) 0); transition: clip-path .35s ease-out;
+    z-index: -1; background: linear-gradient(var(--strong) 30%, #3c5c92);
+    clip-path: inset(0 0 calc(100% - 3px) 0 round 2px); transition: clip-path .5s cubic-bezier(.45, 0, .2, 1);
   }
-  .pub-pillars li > * { transition: color .2s, opacity .2s; }
-  .pub-pillars li:hover::before, .pub-pillars li:focus-visible::before { clip-path: inset(0); }
-  .pub-pillars li:hover > *, .pub-pillars li:focus-visible > * { color: #fff; }
-  .pub-pillars li:hover .pub-pillar-detail, .pub-pillars li:focus-visible .pub-pillar-detail { opacity: 1; transition-delay: .12s; }
+  .pub-pillars li::after { z-index: -2; box-shadow: 0 16px 30px -8px rgba(0, 15, 49, .38); opacity: 0; transition: opacity .1s ease-out; }
+  .pub-pillars li > * { transition: color .35s ease .06s; }
+  .pub-pillars .pub-pillar-detail { color: #fff; opacity: 0; transform: translateY(-8px); transition: opacity .2s ease-out, transform .3s ease-out; }
+  .pub-pillar-detail::before { content: ''; display: block; width: 32px; height: 2px; margin: 8px 0 12px; border-radius: 2px; background: rgba(255, 255, 255, .55); }
+  .pub-pillars li:hover::before, .pub-pillars li:focus-visible::before { clip-path: inset(0 round 3px 3px 18px 18px); transition: clip-path .6s cubic-bezier(.22, .8, .24, 1); }
+  .pub-pillars li:hover::after, .pub-pillars li:focus-visible::after { opacity: 1; transition: opacity .4s ease-out .4s; }
+  .pub-pillars li:hover > *, .pub-pillars li:focus-visible > * { color: #fff; transition: color .25s ease; }
+  .pub-pillars li:hover .pub-pillar-detail, .pub-pillars li:focus-visible .pub-pillar-detail { opacity: 1; transform: none; transition: opacity .4s ease-out .2s, transform .5s cubic-bezier(.22, .8, .24, 1) .2s; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pub-pillars li::before, .pub-pillars li > * { transition: none; }
+  .pub-pillars li::before, .pub-pillars li::after, .pub-pillars li > *, .pub-pillars li .pub-pillar-detail { transition: none !important; }
 }
 .pub-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
 .pub-gallery img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; object-position: 50% 35%; border-radius: 16px; background: var(--soft); }
