@@ -9,15 +9,13 @@
   <link rel="stylesheet" href="/static/transition.css?v=<%= assetVersion %>">
   <link rel="icon" type="image/png" href="/static/logo-128.png">
   <link rel="apple-touch-icon" href="/static/logo-512.png">
+  <script src="/static/menu.js?v=<%= assetVersion %>" defer></script>
   <% if (!staticSite) { %><script src="/static/app.js?v=<%= assetVersion %>" defer></script><% } %>
 </head>
 <body class="public">
 <header class="topbar pub-topbar">
   <div class="wrap topbar-inner">
-    <div class="pub-brand">
-      <a class="brand" href="/">Alumni Academic Gateway</a>
-      <% if (!staticSite) { %><%- include('../partials/test-badge') %><% } %>
-    </div>
+    <div class="pub-brand"><a class="brand" href="/">Alumni Academic Gateway</a></div>
     <nav class="pub-nav" aria-label="Hauptnavigation">
       <a href="/" class="pub-nav-link <%= page === 'home' ? 'active' : '' %>">Start</a>
       <a href="/verein" class="pub-nav-link <%= page === 'verein' ? 'active' : '' %>">Verein</a>
