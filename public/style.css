@@ -492,7 +492,7 @@ body.public { background: #fff; }
 .pub-hero.has-photo::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(0, 15, 49, .93) 0%, rgba(0, 15, 49, .8) 42%, rgba(0, 15, 49, .2) 100%); }
 .pub-hero.has-photo .pub-hero-inner { min-height: 500px; }
 /* --pillar: Strich und Fläche der drei Punkte, dunkler als --accent, damit weisse Schrift darauf lesbar ist */
-.pub-pillars { --pillar: #4a6da6; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 28px; }
+.pub-pillars { --pillar: #4a6da6; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 28px 48px; }
 .pub-pillars li { border-top: 3px solid var(--pillar); padding-top: 14px; display: flex; flex-direction: column; gap: 4px; }
 .pub-pillars strong { font-family: var(--serif); font-size: 1.2rem; font-weight: 600; color: var(--ink); line-height: 1.35; }
 /* Mit Maus erst beim Darüberfahren sichtbar, der Platz bleibt frei, damit nichts springt. Ohne Maus (Handy) immer sichtbar. */
