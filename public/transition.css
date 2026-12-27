@@ -15,10 +15,15 @@
 .pub-emblem { view-transition-name: menue-logo; }
 
 /* Die Schrift bleibt über der gleitenden Fläche. */
-::view-transition-group(menue-flaeche) { z-index: 1; animation-duration: .4s; animation-timing-function: cubic-bezier(.3, .8, .3, 1); }
+::view-transition-group(menue-flaeche) { z-index: 1; animation-duration: .5s; animation-timing-function: cubic-bezier(.3, .8, .3, 1); }
 ::view-transition-group(menue-1), ::view-transition-group(menue-2), ::view-transition-group(menue-3), ::view-transition-group(menue-4) { z-index: 2; }
 /* Zwischen Verein und Anlässe gleitet die Fläche hinter dem Logo durch. */
 ::view-transition-group(menue-logo) { z-index: 3; }
 /* Die Fläche wird mitgezogen statt überblendet, damit sie unterwegs nicht durchscheint. */
 ::view-transition-old(menue-flaeche) { display: none; }
-::view-transition-new(menue-flaeche) { animation: none; width: 100%; height: 100%; }
+::view-transition-new(menue-flaeche) { animation: menue-federn .5s ease-in-out; width: 100%; height: 100%; }
+/* Unterwegs etwas kleiner, am Ziel kurz etwas grösser und dann normal. */
+@keyframes menue-federn {
+  35% { transform: scale(.78); }
+  78% { transform: scale(1.07); }
+}
