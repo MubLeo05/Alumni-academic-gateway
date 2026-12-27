@@ -474,8 +474,7 @@ body.public { background: #fff; }
 .pub-nav { display: flex; gap: 4px; flex: 1; justify-content: center; }
 .pub-nav a { color: var(--ink); padding: 8px 14px; border-radius: 999px; font-weight: 500; font-size: .95rem; white-space: nowrap; transition: background .15s; }
 .pub-nav a:hover { background: var(--soft); text-decoration: none; }
-.pub-nav a.active { position: relative; }
-.pub-nav a.active::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: 3px; height: 2px; border-radius: 2px; background: var(--accent); }
+.pub-nav a.active { background: #dbe6f5; }
 .pub-actions { display: flex; gap: 8px; }
 
 .pub-hero { background: var(--ink); color: #dfe7f3; }
