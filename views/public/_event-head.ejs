@@ -1,0 +1,10 @@
+<%# Kopf einer Eventseite: Titel auf Dunkelblau, das Titelbild ragt in den weissen Bereich hinein. photo darf null sein. %>
+<header class="pub-event-head <%= photo ? 'has-photo' : '' %>">
+  <div class="wrap">
+    <p class="pub-back"><a href="/anlaesse">← Alle Anlässe</a></p>
+    <p class="eyebrow pub-eyebrow-light"><%= label %></p>
+    <h1><%= ev.name %></h1>
+    <p class="pub-event-when"><%= fmtDateLong(ev.date) %><% if (ev.location) { %><span><%= ev.location %></span><% } %></p>
+  </div>
+</header>
+<% if (photo) { %><div class="wrap pub-event-cover"><img src="/fotos/<%= photo.filename %>" alt="<%= photo.alt %>" fetchpriority="high"></div><% } %>
