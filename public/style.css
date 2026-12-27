@@ -532,11 +532,12 @@ main > .pub-hero:first-child, main > .pub-event-head:first-child, main > .pub-po
 .pub-pillar-detail { font-size: .92rem; line-height: 1.5; }
 @media (hover: hover) {
   .pub-pillar-detail { opacity: 0; color: #fff; }
-  /* Fläche in der Farbe des Strichs, rollt von ihm aus nach unten. Ragt über den Text hinaus, ohne ihn zu verschieben. */
-  .pub-pillars li { position: relative; isolation: isolate; }
+  /* Strich und Fläche sind dasselbe Element: Zuerst sind nur die obersten 3px sichtbar, beim Hovern rollt der Rest aus. */
+  .pub-pillars { column-gap: 34px; }
+  .pub-pillars li { position: relative; isolation: isolate; padding: 14px 16px 16px; border-top-color: transparent; }
   .pub-pillars li::before {
-    content: ''; position: absolute; inset: -3px -14px -14px; z-index: -1; background: var(--strong);
-    border-radius: 0 0 14px 14px; clip-path: inset(0 0 100% 0); transition: clip-path .35s ease-out;
+    content: ''; position: absolute; inset: -3px 0 0; z-index: -1; background: var(--strong);
+    border-radius: 0 0 14px 14px; clip-path: inset(0 0 calc(100% - 3px) 0); transition: clip-path .35s ease-out;
   }
   .pub-pillars li > * { transition: color .2s, opacity .2s; }
   .pub-pillars li:hover::before, .pub-pillars li:focus-visible::before { clip-path: inset(0); }
