@@ -8,6 +8,7 @@
   --ink-2: #0c2250;
   --accent: #7696ca;
   --accent-dark: #5a7cb5;
+  --strong: #4a6da6; /* kräftiger als --accent, weisse Schrift darauf ist gut lesbar */
   --eyebrow: #6382aa;
   --soft: #eaf0f6;
   --bg: #fafafa;
@@ -470,12 +471,32 @@ fieldset.pub-settings legend { padding: 0 6px; }
 
 /* ---------- Öffentliche Vereinswebsite ---------- */
 body.public { background: #fff; }
+/* Menübalken: dunkel wie das Startbild, unten der Strich wie bei den drei Punkten der Startseite */
+.pub-topbar { background: var(--ink); border-bottom: 3px solid var(--strong); }
 .pub-topbar .topbar-inner { min-height: 76px; }
+.pub-topbar .brand, .pub-topbar .brand:hover { color: #fff; }
+.pub-topbar .brand-logo { transition: transform .35s ease-out; }
 .pub-nav { display: flex; gap: 4px; flex: 1; justify-content: center; }
-.pub-nav a { color: var(--ink); padding: 8px 14px; border-radius: 999px; font-weight: 500; font-size: .95rem; white-space: nowrap; transition: background .15s; }
-.pub-nav a:hover { background: var(--soft); text-decoration: none; }
-.pub-nav a.active { background: #dbe6f5; }
+.pub-nav a { position: relative; isolation: isolate; color: #dfe7f3; padding: 8px 14px; border-radius: 999px; font-weight: 500; font-size: .95rem; white-space: nowrap; transition: color .2s; }
+.pub-nav a:hover { color: #fff; text-decoration: none; }
+.pub-nav a.active { background: var(--strong); color: #fff; }
 .pub-actions { display: flex; gap: 8px; }
+.pub-topbar .btn-outline { color: #fff; border-color: rgba(255, 255, 255, .6); }
+.pub-topbar .btn-outline:hover { background: #fff; border-color: #fff; color: var(--ink); }
+.pub-topbar .btn-primary:hover { background: #fff; border-color: #fff; color: var(--ink); }
+.pub-topbar a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (hover: hover) {
+  /* Runde Fläche rollt von oben nach unten aus, gleich wie bei den drei Punkten */
+  .pub-nav a:not(.active)::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 999px; background: rgba(255, 255, 255, .16);
+    clip-path: inset(0 0 100% 0); transition: clip-path .25s ease-out;
+  }
+  .pub-nav a:not(.active):hover::before { clip-path: inset(0); }
+  .pub-topbar .brand:hover .brand-logo { transform: rotate(-8deg) scale(1.06); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pub-nav a::before, .pub-topbar .brand-logo { transition: none; }
+}
 
 .pub-hero { background: var(--ink); color: #dfe7f3; }
 .pub-hero-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 48px; align-items: center; padding-top: 72px; padding-bottom: 72px; }
@@ -490,9 +511,8 @@ body.public { background: #fff; }
 .pub-hero-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; z-index: -2; }
 .pub-hero.has-photo::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(0, 15, 49, .93) 0%, rgba(0, 15, 49, .8) 42%, rgba(0, 15, 49, .2) 100%); }
 .pub-hero.has-photo .pub-hero-inner { min-height: 500px; }
-/* --pillar: Strich und Fläche der drei Punkte, dunkler als --accent, damit weisse Schrift darauf lesbar ist */
-.pub-pillars { --pillar: #4a6da6; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 28px 48px; }
-.pub-pillars li { border-top: 3px solid var(--pillar); padding-top: 14px; display: flex; flex-direction: column; gap: 4px; }
+.pub-pillars { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 28px 48px; }
+.pub-pillars li { border-top: 3px solid var(--strong); padding-top: 14px; display: flex; flex-direction: column; gap: 4px; }
 .pub-pillars strong { font-family: var(--serif); font-size: 1.2rem; font-weight: 600; color: var(--ink); line-height: 1.35; }
 /* Mit Maus erst beim Darüberfahren sichtbar, der Platz bleibt frei, damit nichts springt. Ohne Maus (Handy) immer sichtbar. */
 .pub-pillar-detail { font-size: .92rem; line-height: 1.5; }
@@ -501,7 +521,7 @@ body.public { background: #fff; }
   /* Fläche in der Farbe des Strichs, rollt von ihm aus nach unten. Ragt über den Text hinaus, ohne ihn zu verschieben. */
   .pub-pillars li { position: relative; isolation: isolate; }
   .pub-pillars li::before {
-    content: ''; position: absolute; inset: -3px -14px -14px; z-index: -1; background: var(--pillar);
+    content: ''; position: absolute; inset: -3px -14px -14px; z-index: -1; background: var(--strong);
     border-radius: 0 0 14px 14px; clip-path: inset(0 0 100% 0); transition: clip-path .35s ease-out;
   }
   .pub-pillars li > * { transition: color .2s, opacity .2s; }
