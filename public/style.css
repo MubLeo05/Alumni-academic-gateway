@@ -471,24 +471,21 @@ fieldset.pub-settings legend { padding: 0 6px; }
 
 /* ---------- Öffentliche Vereinswebsite ---------- */
 body.public { background: #fff; }
-/* Menübalken: dunkel wie das Startbild, unten der Strich wie bei den drei Punkten der Startseite */
-.pub-topbar { background: var(--ink); border-bottom: 3px solid var(--strong); }
+/* Menübalken: hellblau, das Menü liegt als weisse Kapsel darauf, unten der Strich wie bei den drei Punkten der Startseite */
+.pub-topbar { background: #e3ecf8; border-bottom: 3px solid var(--strong); }
 .pub-topbar .topbar-inner { min-height: 76px; }
-.pub-topbar .brand, .pub-topbar .brand:hover { color: #fff; }
-.pub-topbar .brand-logo { transition: transform .35s ease-out; }
-.pub-nav { display: flex; gap: 4px; flex: 1; justify-content: center; }
-.pub-nav a { position: relative; isolation: isolate; color: #dfe7f3; padding: 8px 14px; border-radius: 999px; font-weight: 500; font-size: .95rem; white-space: nowrap; transition: color .2s; }
-.pub-nav a:hover { color: #fff; text-decoration: none; }
-.pub-nav a.active { background: var(--strong); color: #fff; }
+.pub-topbar .brand-logo { box-shadow: 0 0 0 3px #fff, 0 4px 12px rgba(0, 15, 49, .16); transition: transform .35s ease-out; }
+.pub-nav { display: flex; gap: 4px; margin: 0 auto; padding: 5px; border-radius: 999px; background: #fff; box-shadow: 0 3px 12px rgba(0, 15, 49, .1); }
+.pub-nav a { position: relative; isolation: isolate; color: var(--ink); padding: 7px 16px; border-radius: 999px; font-weight: 500; font-size: .95rem; white-space: nowrap; transition: color .2s; }
+.pub-nav a:hover { color: var(--ink); text-decoration: none; }
+.pub-nav a.active, .pub-nav a.active:hover { background: var(--strong); color: #fff; }
 .pub-actions { display: flex; gap: 8px; }
-.pub-topbar .btn-outline { color: #fff; border-color: rgba(255, 255, 255, .6); }
-.pub-topbar .btn-outline:hover { background: #fff; border-color: #fff; color: var(--ink); }
-.pub-topbar .btn-primary:hover { background: #fff; border-color: #fff; color: var(--ink); }
-.pub-topbar a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.pub-topbar .btn-outline { background: #fff; }
+.pub-topbar .btn-outline:hover { background: var(--strong); border-color: var(--strong); color: #fff; }
 @media (hover: hover) {
   /* Runde Fläche rollt von oben nach unten aus, gleich wie bei den drei Punkten */
   .pub-nav a:not(.active)::before {
-    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 999px; background: rgba(255, 255, 255, .16);
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 999px; background: #d3e0f3;
     clip-path: inset(0 0 100% 0); transition: clip-path .25s ease-out;
   }
   .pub-nav a:not(.active):hover::before { clip-path: inset(0); }
@@ -660,7 +657,8 @@ body.public { background: #fff; }
 
 @media (max-width: 860px) {
   .pub-topbar .topbar-inner { flex-wrap: wrap; padding-top: 10px; padding-bottom: 10px; }
-  .pub-nav { order: 3; flex: 1 1 100%; justify-content: flex-start; overflow-x: auto; }
+  .pub-nav { order: 3; max-width: 100%; margin: 0 auto; overflow-x: auto; }
+  .pub-nav a { padding: 7px 12px; }
   .pub-hero-inner { grid-template-columns: 1fr; padding-top: 44px; padding-bottom: 44px; }
   .pub-hero.has-photo .pub-hero-inner { min-height: 440px; align-items: end; }
   .pub-hero.has-photo::after { background: linear-gradient(0deg, rgba(0, 15, 49, .95) 0%, rgba(0, 15, 49, .82) 55%, rgba(0, 15, 49, .25) 100%); }
