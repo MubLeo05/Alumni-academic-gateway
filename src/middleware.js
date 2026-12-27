@@ -62,7 +62,7 @@ function loadUser(req, res, next) {
 function readOnlyWhileImpersonating(req, res, next) {
   res.locals.testPhase = req.impersonator ? isTestPhase() : false;
   if (!req.impersonator || req.method === 'GET' || req.method === 'HEAD') return next();
-  if (['/ansicht', '/ansicht/beenden', '/logout'].includes(req.path)) return next();
+  if (['/mitgliederbereich/ansicht', '/mitgliederbereich/ansicht/beenden', '/mitgliederbereich/logout'].includes(req.path)) return next();
   if (res.locals.testPhase) {
     console.log(`[Testphase] ${req.impersonator.username} als ${req.user.username}: ${req.method} ${req.originalUrl}`);
     return next();
@@ -93,20 +93,20 @@ function memberAccessGuard(req, res, next) {
   if (!req.user || req.user.account_type !== 'mitglied') return next();
   const p = req.path;
   if (/^\/anlaesse\/\d+(\/anmelden)?$/.test(p) || /^\/fotos\/[\w.-]+$/.test(p)) return next();
-  if (PUBLIC_PATHS.includes(p) || p === '/mitgliederbereich' || p === '/vorstand' || p === '/login' || p === '/logout'
-    || p.startsWith('/konto') || p.startsWith('/ansicht')) return next();
+  if (PUBLIC_PATHS.includes(p) || p === '/mitgliederbereich' || p === '/mitgliederbereich/login' || p === '/mitgliederbereich/logout'
+    || p.startsWith('/mitgliederbereich/konto') || p.startsWith('/mitgliederbereich/ansicht')) return next();
   if (/^\/mitgliederbereich\/anmeldung\/\d+\/(ja|nein)$/.test(p)) return next();
-  if (/^\/wahlen(\/\d+(\/(stimme|kandidatur|kandidatur-zurueck))?)?$/.test(p)) return next();
-  if (/^\/dokumente(\/\d+)?$/.test(p) && req.method === 'GET') return next();
-  if (p === '/finanzen/neu' || p === '/finanzen/rueckerstattungen') return next();
-  let m = /^\/finanzen\/(\d+)(?:\/(?:bearbeiten|loeschen|erstattet))?$/.exec(p);
+  if (/^\/mitgliederbereich\/wahlen(\/\d+(\/(stimme|kandidatur|kandidatur-zurueck))?)?$/.test(p)) return next();
+  if (/^\/mitgliederbereich\/dokumente(\/\d+)?$/.test(p) && req.method === 'GET') return next();
+  if (p === '/mitgliederbereich/finanzen/neu' || p === '/mitgliederbereich/finanzen/rueckerstattungen') return next();
+  let m = /^\/mitgliederbereich\/finanzen\/(\d+)(?:\/(?:bearbeiten|loeschen|erstattet))?$/.exec(p);
   if (m) {
     const t = db.prepare('SELECT submitted_by FROM transactions WHERE id = ?').get(Number(m[1]));
     if (t && t.submitted_by === req.user.id) return next();
   }
-  m = /^\/dateien\/([\w.-]+)$/.exec(p);
+  m = /^\/mitgliederbereich\/dateien\/([\w.-]+)$/.exec(p);
   if (m && db.prepare('SELECT 1 FROM transactions WHERE receipt_file = ? AND submitted_by = ?').get(m[1], req.user.id)) return next();
-  m = /^\/events\/\d+\/abrechnung\/(\d+)\/bestaetigen$/.exec(p);
+  m = /^\/mitgliederbereich\/events\/\d+\/abrechnung\/(\d+)\/bestaetigen$/.exec(p);
   if (m && Number(m[1]) === req.user.id) return next();
   return res.status(403).render('error', {
     title: 'Kein Zugriff',
@@ -115,18 +115,18 @@ function memberAccessGuard(req, res, next) {
 }
 
 /*
- * Schul-Login (Kontotyp «schule»): nur lesen, und nur der Bereich /schule. Alles, was hier nicht steht, ist gesperrt –
- * auch Wahlen, Abstimmungen, Dokumente, /dateien und neue Seiten, die später dazukommen.
+ * Schul-Login (Kontotyp «schule»): nur lesen, und nur der Bereich /mitgliederbereich/schule. Alles, was hier nicht steht, ist gesperrt –
+ * auch Wahlen, Abstimmungen, Dokumente, Dateien und neue Seiten, die später dazukommen.
  */
 function schoolAccessGuard(req, res, next) {
   if (!req.user || req.user.account_type !== 'schule') return next();
   const p = req.path;
   const reading = req.method === 'GET' || req.method === 'HEAD';
   // Eigenes Konto, An- und Abmelden, «Ansicht als …»
-  if (['/login', '/logout', '/konto', '/konto/profil', '/konto/passwort', '/ansicht', '/ansicht/beenden'].includes(p)) return next();
+  if (['/mitgliederbereich/login', '/mitgliederbereich/logout', '/mitgliederbereich/konto', '/mitgliederbereich/konto/profil', '/mitgliederbereich/konto/passwort', '/mitgliederbereich/ansicht', '/mitgliederbereich/ansicht/beenden'].includes(p)) return next();
   if (p === '/kontakt') return next(); // öffentliches Formular
-  if (reading && (PUBLIC_PATHS.includes(p) || p === '/mitgliederbereich' || p === '/vorstand' || p === '/schule'
-    || /^\/schule\/abrechnung\/\d+(\/quittung\/\d+)?$/.test(p) || /^\/anlaesse\/\d+$/.test(p) || /^\/fotos\/[\w.-]+$/.test(p))) return next();
+  if (reading && (PUBLIC_PATHS.includes(p) || p === '/mitgliederbereich' || p === '/mitgliederbereich/schule'
+    || /^\/mitgliederbereich\/schule\/abrechnung\/\d+(\/quittung\/\d+)?$/.test(p) || /^\/anlaesse\/\d+$/.test(p) || /^\/fotos\/[\w.-]+$/.test(p))) return next();
   return res.status(403).render('error', {
     title: 'Kein Zugriff',
     message: 'Das Login der Schule ist nur zum Lesen: geplante Events, Budgets und Schlussabrechnungen mit den Quittungen.',
@@ -134,10 +134,10 @@ function schoolAccessGuard(req, res, next) {
 }
 
 function requireLogin(req, res, next) {
-  if (!req.user) return res.redirect('/login');
+  if (!req.user) return res.redirect('/mitgliederbereich/login');
   // Wer ein Startpasswort hat, muss es zuerst ändern (nicht im Ansichtsmodus des Admins).
-  if (req.user.must_change_password && !req.impersonator && !req.originalUrl.startsWith('/konto')) {
-    return res.redirect('/konto');
+  if (req.user.must_change_password && !req.impersonator && !req.originalUrl.startsWith('/mitgliederbereich/konto')) {
+    return res.redirect('/mitgliederbereich/konto');
   }
   next();
 }
@@ -151,7 +151,7 @@ function forbidden(res) {
 
 function requireRole(...roles) {
   return (req, res, next) => {
-    if (!req.user) return res.redirect('/login');
+    if (!req.user) return res.redirect('/mitgliederbereich/login');
     if (!roles.includes(req.user.role)) return forbidden(res);
     next();
   };
@@ -160,11 +160,11 @@ function requireRole(...roles) {
 // ---------- CSRF-Schutz ----------
 // Alle Adressen mit withUpload/withUploads. Neue Upload-Formulare hier eintragen, sonst werden sie abgelehnt.
 const UPLOAD_PATHS = [
-  /^\/finanzen\/(neu|\d+\/bearbeiten)$/,
-  /^\/abstimmungen\/neu$/,
-  /^\/dokumente$/,
-  /^\/admin\/website\/vorstand\/\d+\/foto$/,
-  /^\/events\/\d+\/(dateien|titelbild|rueckblick\/fotos)$/,
+  /^\/mitgliederbereich\/finanzen\/(neu|\d+\/bearbeiten)$/,
+  /^\/mitgliederbereich\/abstimmungen\/neu$/,
+  /^\/mitgliederbereich\/dokumente$/,
+  /^\/mitgliederbereich\/admin\/website\/vorstand\/\d+\/foto$/,
+  /^\/mitgliederbereich\/events\/\d+\/(dateien|titelbild|rueckblick\/fotos)$/,
 ];
 
 function csrf(req, res, next) {

@@ -1,8 +1,8 @@
 <%- include('../partials/header') %>
-<p class="crumbs"><a href="/mitglieder">← Mitglieder</a></p>
+<p class="crumbs"><a href="/mitgliederbereich/mitglieder">← Mitglieder</a></p>
 <h1><%= m.first_name %> <%= m.last_name %></h1>
 <div class="grid-2">
-  <form method="post" action="/mitglieder/<%= m.id %>" class="card stack">
+  <form method="post" action="/mitgliederbereich/mitglieder/<%= m.id %>" class="card stack">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <div class="row">
       <label>Vorname<input name="first_name" value="<%= m.first_name || '' %>" required maxlength="100"></label>
@@ -37,14 +37,14 @@
         <p><strong><%= p.label %></strong> <span class="badge <%= p.paid_at ? 'badge-ok' : 'badge-warn' %>"><%= p.paid_at ? 'bezahlt' : 'offen' %></span>
           <span class="muted small"><% if (p.paid_at) { %><%= fmtCHF(p.paid_cents) %> · <%= fmtDateTime(p.paid_at) %><%= p.recorder ? ' · erfasst von ' + p.recorder : '' %><% } else { %>Beitrag <%= fmtCHF(p.amount_cents) %><% } %></span></p>
         <% if (p.paid_at) { %>
-          <form method="post" action="/mitglieder/<%= m.id %>/zahlung" data-confirm="Zahlung von <%= m.first_name %> <%= m.last_name %> für <%= p.label %> (<%= fmtCHF(p.paid_cents) %>) wirklich zurücknehmen?">
+          <form method="post" action="/mitgliederbereich/mitglieder/<%= m.id %>/zahlung" data-confirm="Zahlung von <%= m.first_name %> <%= m.last_name %> für <%= p.label %> (<%= fmtCHF(p.paid_cents) %>) wirklich zurücknehmen?">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
             <input type="hidden" name="period_id" value="<%= p.id %>">
             <input type="hidden" name="present" value="0">
             <button class="btn btn-small btn-ghost" type="submit">Zahlung zurücknehmen</button>
           </form>
         <% } else if (m.active) { %>
-          <form method="post" action="/mitglieder/<%= m.id %>/zahlung" class="accept-form" data-confirm="Hat <%= m.first_name %> <%= m.last_name %> den Beitrag <%= p.label %> bezahlt?">
+          <form method="post" action="/mitgliederbereich/mitglieder/<%= m.id %>/zahlung" class="accept-form" data-confirm="Hat <%= m.first_name %> <%= m.last_name %> den Beitrag <%= p.label %> bezahlt?">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
             <input type="hidden" name="period_id" value="<%= p.id %>">
             <input type="hidden" name="present" value="1">
@@ -55,7 +55,7 @@
       </div>
     <% }) %>
     <hr>
-    <form method="post" action="/mitglieder/<%= m.id %>/loeschen" data-confirm="<%= m.first_name %> <%= m.last_name %> endgültig löschen? Bezahlte Beiträge werden aus den Einnahmen entfernt. Tipp: Bei einem Austritt lieber auf «nicht aktiv» setzen.">
+    <form method="post" action="/mitgliederbereich/mitglieder/<%= m.id %>/loeschen" data-confirm="<%= m.first_name %> <%= m.last_name %> endgültig löschen? Bezahlte Beiträge werden aus den Einnahmen entfernt. Tipp: Bei einem Austritt lieber auf «nicht aktiv» setzen.">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <button class="btn btn-danger btn-small" type="submit">Mitglied löschen</button>
     </form>

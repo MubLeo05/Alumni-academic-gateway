@@ -5,7 +5,7 @@
     <h1>Alumni Academic Gateway</h1>
     <p class="muted">Mitgliederbereich</p>
   </div>
-  <form method="post" action="/login" class="stack">
+  <form method="post" action="/mitgliederbereich/login" class="stack">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <% if (next) { %><input type="hidden" name="weiter" value="<%= next %>"><p class="muted small center">Nach dem Login geht es direkt weiter zur Anmeldung.</p><% } %>
     <label>Benutzername

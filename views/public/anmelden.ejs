@@ -39,7 +39,7 @@
     <% if (!currentUser) { %>
       <div class="login-hint">
         <p><strong>Hast du ein Mitglieder-Login?</strong> Dann geht es schneller, und du siehst die Anmeldung in deinem Bereich.</p>
-        <a class="btn btn-outline" href="/login?weiter=/anlaesse/<%= ev.id %>/anmelden">Mit Login anmelden</a>
+        <a class="btn btn-outline" href="/mitgliederbereich/login?weiter=/anlaesse/<%= ev.id %>/anmelden">Mit Login anmelden</a>
       </div>
     <% } %>
     <form method="post" action="/anlaesse/<%= ev.id %>/anmelden" class="card stack">

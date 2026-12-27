@@ -15,7 +15,7 @@
               <span class="refund-person-actions">
                 <strong class="nowrap"><%= fmtCHF(p.total) %></strong>
                 <% if (may) { %>
-                  <form method="post" action="/finanzen/event/<%= e.id %>/erstattet" class="inline"
+                  <form method="post" action="/mitgliederbereich/finanzen/event/<%= e.id %>/erstattet" class="inline"
                         data-confirm="<%= fmtCHF(p.total) %> von <%= mine ? 'dir' : p.name %> als «<%= g.done %>» markieren?">
                     <input type="hidden" name="_csrf" value="<%= csrf %>">
                     <input type="hidden" name="group" value="<%= g.key %>">
@@ -28,7 +28,7 @@
           <% }) %>
         </ul>
         <% if (isFinance && g.persons.length > 1) { %>
-          <form method="post" action="/finanzen/event/<%= e.id %>/erstattet" data-refund-form data-confirm="Die ausgewählten Beträge als «<%= g.done %>» markieren?">
+          <form method="post" action="/mitgliederbereich/finanzen/event/<%= e.id %>/erstattet" data-refund-form data-confirm="Die ausgewählten Beträge als «<%= g.done %>» markieren?">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
             <input type="hidden" name="group" value="<%= g.key %>">
             <details>
@@ -47,7 +47,7 @@
         <p class="small"><span class="badge badge-ok">erledigt</span> <%= g.doneCount %> <%= g.doneCount === 1 ? 'Beleg' : 'Belege' %>, <%= fmtCHF(g.doneTotal) %></p>
       <% } %>
       <% if (g.last && (isFinance || (g.key === 'schule' && g.last.byPerson === currentUser.id))) { %>
-        <form method="post" action="/finanzen/event/<%= e.id %>/erstattet" class="inline" data-confirm="Die Bestätigung vom <%= fmtDateTime(g.last.at) %> (<%= g.last.count %> <%= g.last.count === 1 ? 'Beleg' : 'Belege' %>, <%= fmtCHF(g.last.total) %>) zurücknehmen?">
+        <form method="post" action="/mitgliederbereich/finanzen/event/<%= e.id %>/erstattet" class="inline" data-confirm="Die Bestätigung vom <%= fmtDateTime(g.last.at) %> (<%= g.last.count %> <%= g.last.count === 1 ? 'Beleg' : 'Belege' %>, <%= fmtCHF(g.last.total) %>) zurücknehmen?">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <input type="hidden" name="group" value="<%= g.key %>">
           <input type="hidden" name="undo" value="<%= g.last.at %>">

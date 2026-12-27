@@ -28,7 +28,7 @@ function weakAccounts() {
 
 async function isUp() {
   try {
-    const r = await fetch(`${LOCAL}/login`, { signal: AbortSignal.timeout(2000) });
+    const r = await fetch(`${LOCAL}/mitgliederbereich/login`, { signal: AbortSignal.timeout(2000) });
     return r.ok && (await r.text()).includes('Alumni Academic Gateway');
   } catch {
     return false;
@@ -43,7 +43,7 @@ async function announceWhenReachable(host) {
   const started = Date.now();
   const probe = () => new Promise((resolve) => {
     const req = https.get(
-      { host: 'api.trycloudflare.com', servername: host, headers: { host }, path: '/login', timeout: 6000 },
+      { host: 'api.trycloudflare.com', servername: host, headers: { host }, path: '/mitgliederbereich/login', timeout: 6000 },
       (r) => { r.resume(); resolve(r.statusCode === 200); }
     );
     req.on('error', () => resolve(false));
@@ -70,7 +70,7 @@ async function main() {
   if (weak.length) {
     console.error('\nTunnel NICHT gestartet: Diese Konten haben ein leicht zu erratendes Passwort:');
     weak.forEach((u) => console.error(`  - ${u.display_name} (${u.username})`));
-    console.error(`\nBitte zuerst anmelden und unter «Mein Konto» ändern: http://localhost:${PORT}/konto\n`);
+    console.error(`\nBitte zuerst anmelden und unter «Mein Konto» ändern: http://localhost:${PORT}/mitgliederbereich/konto\n`);
     process.exit(1);
   }
 

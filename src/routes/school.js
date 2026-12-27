@@ -44,7 +44,7 @@ router.get('/abrechnung/:id', (req, res) => {
   ).get(Number(req.params.id));
   if (!e) return res.status(404).render('error', { title: 'Nicht gefunden', message: 'Diese Abrechnung gibt es nicht oder sie ist noch nicht freigegeben.' });
   const s = eventStatement(e);
-  res.render('events/statement', { title: `Abrechnung ${e.name}`, e, s, signatures: signaturesFor(e, s), backUrl: '/schule#abrechnungen', backLabel: 'Zurück zur Übersicht', receiptBase: `/schule/abrechnung/${e.id}/quittung` });
+  res.render('events/statement', { title: `Abrechnung ${e.name}`, e, s, signatures: signaturesFor(e, s), backUrl: '/mitgliederbereich/schule#abrechnungen', backLabel: 'Zurück zur Übersicht', receiptBase: `/mitgliederbereich/schule/abrechnung/${e.id}/quittung` });
 });
 
 // Quittung zu einer Position: nur genehmigte Ausgaben eines Events, dessen Abrechnung freigegeben ist.

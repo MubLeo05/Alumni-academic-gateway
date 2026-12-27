@@ -5,13 +5,13 @@
     <h1>Hallo <%= currentUser.display_name %></h1>
     <p class="muted">Hier siehst du deine Anlässe. Hast du für den Verein etwas bezahlt, reichst du hier die Quittung ein und siehst, ob du dein Geld schon zurückbekommen hast.</p>
   </div>
-  <a class="btn btn-primary" href="/finanzen/neu">+ Quittung einreichen</a>
+  <a class="btn btn-primary" href="/mitgliederbereich/finanzen/neu">+ Quittung einreichen</a>
 </div>
 
 <% if (openVotes) { %>
 <section class="card highlight-card vote-hint">
   <div><p class="eyebrow">Deine Stimme zählt</p><p><strong><%= openVotes === 1 ? 'Eine Wahl oder Abstimmung wartet' : openVotes + ' Wahlen oder Abstimmungen warten' %> auf deine Stimme.</strong></p></div>
-  <a class="btn btn-primary" href="/wahlen">Jetzt abstimmen</a>
+  <a class="btn btn-primary" href="/mitgliederbereich/wahlen">Jetzt abstimmen</a>
 </section>
 <% } %>
 
@@ -25,7 +25,7 @@
         <span class="settle-name"><%= s.event_name %></span>
         <% if (s.paid_out_at) { %>
           <span class="settle-state">Überwiesen am <%= fmtDateTime(s.paid_out_at) %></span>
-          <form method="post" action="/events/<%= s.event_id %>/abrechnung/<%= s.user_id %>/bestaetigen">
+          <form method="post" action="/mitgliederbereich/events/<%= s.event_id %>/abrechnung/<%= s.user_id %>/bestaetigen">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
             <input type="hidden" name="back" value="start">
             <label class="check confirm-check"><input type="checkbox" required> Ich habe das Geld erhalten</label>
@@ -53,7 +53,7 @@
     <ul class="list">
       <% receipts.forEach(function (t) { %>
         <li>
-          <a href="/finanzen/<%= t.id %>"><%= t.description %></a>
+          <a href="/mitgliederbereich/finanzen/<%= t.id %>"><%= t.description %></a>
           <span class="muted small"><%= fmtDate(t.date) %> · <%= fmtCHF(t.amount_cents) %></span>
           <span class="badge status-<%= t.status %>"><%= STATUS_LABELS[t.status] %></span>
           <% if (t.status === 'genehmigt') { %>

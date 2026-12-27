@@ -5,10 +5,10 @@
     <p class="muted">Aktueller Stand des Vereinsvermögens<% if (summary.openingDate) { %> (seit <%= fmtDate(summary.openingDate) %>)<% } %>.</p>
   </div>
   <div class="actions">
-    <% if (toReview) { %><a class="btn btn-primary" href="/finanzen/pruefen">Quittungen prüfen (<%= toReview %>)</a><% } %>
-    <a class="btn" href="/finanzen/rueckerstattungen">Offene Rückerstattungen</a>
-    <a class="btn <%= toReview ? '' : 'btn-primary' %>" href="/finanzen/neu"><%= isFinance ? '+ Neue Buchung' : '+ Quittung einreichen' %></a>
-    <a class="btn" href="/finanzen/export.csv?jahr=<%= filters.jahr %>&status=<%= filters.status %>&art=<%= filters.art %>">CSV-Export</a>
+    <% if (toReview) { %><a class="btn btn-primary" href="/mitgliederbereich/finanzen/pruefen">Quittungen prüfen (<%= toReview %>)</a><% } %>
+    <a class="btn" href="/mitgliederbereich/finanzen/rueckerstattungen">Offene Rückerstattungen</a>
+    <a class="btn <%= toReview ? '' : 'btn-primary' %>" href="/mitgliederbereich/finanzen/neu"><%= isFinance ? '+ Neue Buchung' : '+ Quittung einreichen' %></a>
+    <a class="btn" href="/mitgliederbereich/finanzen/export.csv?jahr=<%= filters.jahr %>&status=<%= filters.status %>&art=<%= filters.art %>">CSV-Export</a>
   </div>
 </div>
 
@@ -51,7 +51,7 @@
     <tbody>
     <% settlementsPending.forEach(function (s) { %>
       <tr>
-        <td><a href="/events/<%= s.id %>#abrechnung"><%= s.name %></a> <span class="muted small"><%= fmtDate(s.date) %></span></td>
+        <td><a href="/mitgliederbereich/events/<%= s.id %>#abrechnung"><%= s.name %></a> <span class="muted small"><%= fmtDate(s.date) %></span></td>
         <td><%- s.approved_praes_at ? '<span class="badge badge-ok">freigegeben</span>' : '<span class="badge badge-warn">offen</span>' %></td>
         <td><%- s.approved_quaestor_at ? '<span class="badge badge-ok">freigegeben</span>' : '<span class="badge badge-warn">offen</span>' %></td>
         <td class="num"><%= s.persons %></td>
@@ -67,7 +67,7 @@
 <section class="card">
   <div class="card-head">
     <h2>Budgets der Schule</h2>
-    <% if (isFinance) { %><a class="btn btn-small" href="/finanzen/budgets/neu">+ Budget erfassen</a><% } %>
+    <% if (isFinance) { %><a class="btn btn-small" href="/mitgliederbereich/finanzen/budgets/neu">+ Budget erfassen</a><% } %>
   </div>
   <% if (!budgets.length) { %>
     <p class="muted">Noch keine Budgets erfasst.<% if (isFinance) { %> Erfasse hier das Budget, das die Schule für ein Event oder ein Semester zuspricht.<% } %></p>
@@ -77,7 +77,7 @@
       <tbody>
       <% budgets.forEach(function (b) { %>
         <tr>
-          <td><a href="/finanzen/budgets/<%= b.id %>"><%= b.title %></a></td>
+          <td><a href="/mitgliederbereich/finanzen/budgets/<%= b.id %>"><%= b.title %></a></td>
           <td class="nowrap"><%= b.scope === 'event' ? (b.event_name || 'Event') : b.semester %></td>
           <td class="num nowrap"><%= fmtCHF(b.amount_cents) %></td>
           <td class="num nowrap <%= b.received < b.amount_cents ? 'muted' : 'pos' %>"><%= fmtCHF(b.received) %></td>
@@ -91,7 +91,7 @@
   <% } %>
 </section>
 
-<form method="get" action="/finanzen" class="filters card">
+<form method="get" action="/mitgliederbereich/finanzen" class="filters card">
   <label>Jahr
     <select name="jahr">
       <option value="">alle</option>
@@ -127,7 +127,7 @@
       <tr class="<%= t.status === 'abgelehnt' ? 'dim' : '' %>">
         <td class="nowrap"><%= fmtDate(t.date) %></td>
         <td>
-          <a href="/finanzen/<%= t.id %>"><%= t.description %></a>
+          <a href="/mitgliederbereich/finanzen/<%= t.id %>"><%= t.description %></a>
           <% if (t.receipt_file) { %><span title="Beleg vorhanden">📎</span><% } %>
           <% if (t.source) { %><span class="badge" title="Wird automatisch aus den erfassten Zahlungen berechnet">automatisch</span><% } %>
           <% if (t.paid_by === 'schule') { %><span class="badge badge-info" title="Rechnung, die Schule zahlt direkt – nicht im Kontostand">Rechnung Schule</span><% } %>

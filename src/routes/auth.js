@@ -54,7 +54,7 @@ router.post('/login', async (req, res, next) => {
 
   if (isLocked(key, MAX_ATTEMPTS) || isLocked(ipKey, MAX_ATTEMPTS_IP)) {
     flash(req, 'error', 'Zu viele Fehlversuche. Bitte warte 15 Minuten.');
-    return res.redirect(target ? `/login?weiter=${encodeURIComponent(target)}` : '/login');
+    return res.redirect(target ? `/mitgliederbereich/login?weiter=${encodeURIComponent(target)}` : '/mitgliederbereich/login');
   }
 
   const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
@@ -79,14 +79,14 @@ router.post('/login', async (req, res, next) => {
     req.session.userId = user.id;
     db.prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ?").run(user.id);
     if (user.must_change_password && target) req.session.afterPassword = target; // zuerst eigenes Passwort wählen
-    res.redirect(user.must_change_password ? '/konto' : target || '/mitgliederbereich');
+    res.redirect(user.must_change_password ? '/mitgliederbereich/konto' : target || '/mitgliederbereich');
   });
 });
 
 router.post('/logout', (req, res) => {
   req.session.destroy(() => {
     res.clearCookie('aag.sid');
-    res.redirect('/login');
+    res.redirect('/mitgliederbereich/login');
   });
 });
 
@@ -126,7 +126,7 @@ router.post('/ansicht/beenden', (req, res) => {
 
 // ---------- Eigenes Konto ----------
 function requireUser(req, res, next) {
-  if (!req.user) return res.redirect('/login');
+  if (!req.user) return res.redirect('/mitgliederbereich/login');
   next();
 }
 
@@ -139,16 +139,16 @@ router.post('/konto/profil', requireUser, (req, res) => {
   const email = str(req.body.email, 200);
   if (!displayName) {
     flash(req, 'error', 'Bitte gib einen Namen an.');
-    return res.redirect('/konto');
+    return res.redirect('/mitgliederbereich/konto');
   }
   const problem = nameProblem(displayName, req.user);
   if (problem) {
     flash(req, 'error', problem);
-    return res.redirect('/konto');
+    return res.redirect('/mitgliederbereich/konto');
   }
   db.prepare('UPDATE users SET display_name = ?, email = ? WHERE id = ?').run(displayName, email || null, req.user.id);
   flash(req, 'success', 'Profil gespeichert.');
-  res.redirect('/konto');
+  res.redirect('/mitgliederbereich/konto');
 });
 
 router.post('/konto/passwort', requireUser, (req, res) => {
@@ -156,19 +156,19 @@ router.post('/konto/passwort', requireUser, (req, res) => {
   const row = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(req.user.id);
   if (typeof current !== 'string' || !bcrypt.compareSync(current, row.password_hash)) {
     flash(req, 'error', 'Das aktuelle Passwort ist falsch.');
-    return res.redirect('/konto');
+    return res.redirect('/mitgliederbereich/konto');
   }
   if (typeof password !== 'string' || password.length < 10) {
     flash(req, 'error', 'Das neue Passwort muss mindestens 10 Zeichen lang sein.');
-    return res.redirect('/konto');
+    return res.redirect('/mitgliederbereich/konto');
   }
   if (password !== password2) {
     flash(req, 'error', 'Die beiden neuen Passwörter stimmen nicht überein.');
-    return res.redirect('/konto');
+    return res.redirect('/mitgliederbereich/konto');
   }
   if (password === current) {
     flash(req, 'error', 'Das neue Passwort muss sich vom alten unterscheiden.');
-    return res.redirect('/konto');
+    return res.redirect('/mitgliederbereich/konto');
   }
   db.prepare('UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?').run(
     bcrypt.hashSync(password, 12),

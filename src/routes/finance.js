@@ -159,7 +159,7 @@ router.post('/pruefen', (req, res) => {
   const ids = [...new Set([].concat(req.body.ids || []).map(Number).filter(Number.isInteger))].slice(0, 300);
   if (!ids.length) {
     flash(req, 'error', 'Bitte wähle mindestens eine Quittung aus.');
-    return res.redirect('/finanzen/pruefen');
+    return res.redirect('/mitgliederbereich/finanzen/pruefen');
   }
   let done = 0;
   let sum = 0;
@@ -180,7 +180,7 @@ router.post('/pruefen', (req, res) => {
   // Gleiche Hinweise nicht zehnmal zeigen
   problems.slice(0, 5).forEach((p) => flash(req, 'error', p));
   if (problems.length > 5) flash(req, 'error', `… und ${problems.length - 5} weitere nicht genehmigt.`);
-  res.redirect('/finanzen/pruefen');
+  res.redirect('/mitgliederbereich/finanzen/pruefen');
 });
 
 router.get('/export.csv', (req, res) => {
@@ -214,7 +214,7 @@ router.post('/rueckerstattungen', (req, res) => {
   flash(req, r.count ? 'success' : 'error', r.count
     ? `${r.count} ${r.count === 1 ? 'Beleg' : 'Belege'} (${fmtCHF(r.total)}) als erledigt markiert.`
     : 'Es wurde nichts markiert – nichts ausgewählt, schon erledigt oder nicht deine Rückerstattung.');
-  res.redirect(`/finanzen/rueckerstattungen${req.body.ansicht === 'alle' ? '?ansicht=alle' : ''}`);
+  res.redirect(`/mitgliederbereich/finanzen/rueckerstattungen${req.body.ansicht === 'alle' ? '?ansicht=alle' : ''}`);
 });
 
 router.get('/neu', (req, res) => {
@@ -357,7 +357,7 @@ router.post('/neu', withUpload('receipt'), (req, res) => {
       : canApproveReceipt(req.user, t) ? 'Quittung erfasst. Du kannst sie jetzt prüfen und genehmigen.'
       : canReviewReceipts(req.user) ? 'Quittung eingereicht. Genehmigen muss sie jemand anderes aus Präsidium oder Quästor.'
         : 'Quittung eingereicht. Sie wird vom Quästor oder vom Präsidium geprüft.');
-  res.redirect(`/finanzen/${info.lastInsertRowid}`);
+  res.redirect(`/mitgliederbereich/finanzen/${info.lastInsertRowid}`);
 });
 
 // ---------- Detail / Bearbeiten ----------
@@ -424,7 +424,7 @@ router.post('/:id/bearbeiten', withUpload('receipt'), (req, res) => {
   );
   if (req.file && existing.receipt_file) removeFile(path.join(UPLOAD_DIR, existing.receipt_file));
   flash(req, 'success', t.reopened ? 'Gespeichert. Weil sich etwas Wichtiges geändert hat, muss jemand anderes die Quittung nochmals genehmigen.' : 'Buchung gespeichert.');
-  res.redirect(`/finanzen/${existing.id}`);
+  res.redirect(`/mitgliederbereich/finanzen/${existing.id}`);
 });
 
 // ---------- Prüfen (Quästor/Admin) ----------
@@ -432,7 +432,7 @@ router.post('/:id/pruefen', (req, res) => {
   const t = loadTx(req, res);
   if (!t) return;
   const back = req.body.back === 'start' ? '/mitgliederbereich'
-    : req.body.back === 'event' && t.event_id ? `/events/${t.event_id}#beitraege` : `/finanzen/${t.id}`;
+    : req.body.back === 'event' && t.event_id ? `/mitgliederbereich/events/${t.event_id}#beitraege` : `/mitgliederbereich/finanzen/${t.id}`;
   if (isEventFees(t)) {
     // Teilnahmebeiträge: nur Präsidentin/Vize (oder Admin) schreiben sie dem Konto gut
     if (!canApproveEventFees(req.user)) return forbidden(res);
@@ -448,12 +448,12 @@ router.post('/:id/pruefen', (req, res) => {
   }
   if (t.source) return forbidden(res);
   if (!canReviewReceipts(req.user) && !canApproveReceipt(req.user, t)) return forbidden(res);
-  const target = req.body.back === 'liste' ? '/finanzen/pruefen' : `/finanzen/${t.id}`;
+  const target = req.body.back === 'liste' ? '/mitgliederbereich/finanzen/pruefen' : `/mitgliederbereich/finanzen/${t.id}`;
   const status = { genehmigen: 'genehmigt', ablehnen: 'abgelehnt', zuruecksetzen: 'offen' }[req.body.action];
   const result = reviewReceipt(req.user, t, { status, comment: str(req.body.comment, 1000), refundBy: req.body.refund_by });
   if (result.error) {
     flash(req, 'error', result.error);
-    return res.redirect(req.body.back === 'liste' ? `/finanzen/${t.id}?von=liste` : `/finanzen/${t.id}`);
+    return res.redirect(req.body.back === 'liste' ? `/mitgliederbereich/finanzen/${t.id}?von=liste` : `/mitgliederbereich/finanzen/${t.id}`);
   }
   flash(req, 'success', status === 'genehmigt' && result.refundBy
     ? `Genehmigt. Zurückzahlen wird ${result.refundBy === 'schule' ? 'die Schule' : 'der Verein'}.`
@@ -480,7 +480,7 @@ router.post('/event/:eid/erstattet', (req, res) => {
     flash(req, r.count ? 'success' : 'error', r.count
       ? `${r.count} ${r.count === 1 ? 'Beleg' : 'Belege'} (${fmtCHF(r.total)}) als «${label}» markiert.` : 'Es wurde nichts ausgewählt oder alles ist schon erledigt.');
   }
-  res.redirect(`/events/${eid}#rueckerstattungen`);
+  res.redirect(`/mitgliederbereich/events/${eid}#rueckerstattungen`);
 });
 
 router.post('/:id/erstattet', (req, res) => {
@@ -492,16 +492,16 @@ router.post('/:id/erstattet', (req, res) => {
     const blocker = directPayoutBlocker(t);
     if (blocker) {
       flash(req, 'error', blocker);
-      return res.redirect(`/finanzen/${t.id}`);
+      return res.redirect(`/mitgliederbereich/finanzen/${t.id}`);
     }
   } else if (t.paid_by === 'privat' && t.refund_by !== 'schule' && t.event_closed_at) {
     flash(req, 'error', 'Das Event ist abgeschlossen – Überweisungen werden in der Event-Abrechnung zurückgesetzt.');
-    return res.redirect(`/finanzen/${t.id}`);
+    return res.redirect(`/mitgliederbereich/finanzen/${t.id}`);
   }
   db.prepare(`UPDATE transactions SET reimbursed_at = ${undo ? 'NULL' : "datetime('now')"} WHERE id = ?`).run(t.id);
   const what = settledLabel(t);
   flash(req, 'success', undo ? `«${what}» zurückgesetzt.` : `Als ${what} markiert.`);
-  res.redirect(`/finanzen/${t.id}`);
+  res.redirect(`/mitgliederbereich/finanzen/${t.id}`);
 });
 
 router.post('/:id/loeschen', (req, res) => {
@@ -511,7 +511,7 @@ router.post('/:id/loeschen', (req, res) => {
   db.prepare('DELETE FROM transactions WHERE id = ?').run(t.id);
   if (t.receipt_file) removeFile(path.join(UPLOAD_DIR, t.receipt_file));
   flash(req, 'success', 'Buchung gelöscht.');
-  res.redirect('/finanzen');
+  res.redirect('/mitgliederbereich/finanzen');
 });
 
 module.exports = router;

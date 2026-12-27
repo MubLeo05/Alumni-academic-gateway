@@ -1,5 +1,5 @@
 <%- include('../partials/header') %>
-<p class="crumbs"><a href="/nachrichten">← Nachrichten</a></p>
+<p class="crumbs"><a href="/mitgliederbereich/nachrichten">← Nachrichten</a></p>
 <h1>Antworten</h1>
 <article class="card message narrow">
   <h2><%= m.subject || 'Ohne Betreff' %></h2>
@@ -7,7 +7,7 @@
   <p class="prose"><%= m.message %></p>
   <%- include('_replies', { replies: replies }) %>
 </article>
-<form method="post" action="/nachrichten/<%= m.id %>/antworten" class="card stack narrow" data-once="Wird verschickt …">
+<form method="post" action="/mitgliederbereich/nachrichten/<%= m.id %>/antworten" class="card stack narrow" data-once="Wird verschickt …">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
   <input type="hidden" name="token" value="<%= token %>">
   <p class="muted small mail-route">Von <strong><%= from %></strong><br>An <strong><%= m.email %></strong></p>
@@ -21,7 +21,7 @@
   <label class="check"><input type="checkbox" name="done" value="1" <%= f.done ? 'checked' : '' %>> Nachricht danach als erledigt markieren</label>
   <div class="actions">
     <button class="btn btn-primary" type="submit">E-Mail verschicken</button>
-    <a class="btn btn-ghost" href="/nachrichten">Abbrechen</a>
+    <a class="btn btn-ghost" href="/mitgliederbereich/nachrichten">Abbrechen</a>
   </div>
 </form>
 <%- include('../partials/footer') %>

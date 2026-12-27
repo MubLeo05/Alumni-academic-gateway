@@ -5,11 +5,11 @@
     <p class="muted">Jedes Vorstandsmitglied bekommt ein eigenes Login.</p>
   </div>
   <div class="actions">
-    <a class="btn btn-primary" href="/admin/benutzer/neu">+ Vorstandskonto</a>
-    <a class="btn" href="/admin/benutzer/neu?typ=mitglied">+ Mitglieder-Konto</a>
-    <a class="btn" href="/admin/benutzer/neu?typ=schule">+ Schul-Login</a>
-    <a class="btn" href="/admin/website">Öffentliche Website</a>
-    <a class="btn" href="/admin/einstellungen">Einstellungen</a>
+    <a class="btn btn-primary" href="/mitgliederbereich/admin/benutzer/neu">+ Vorstandskonto</a>
+    <a class="btn" href="/mitgliederbereich/admin/benutzer/neu?typ=mitglied">+ Mitglieder-Konto</a>
+    <a class="btn" href="/mitgliederbereich/admin/benutzer/neu?typ=schule">+ Schul-Login</a>
+    <a class="btn" href="/mitgliederbereich/admin/website">Öffentliche Website</a>
+    <a class="btn" href="/mitgliederbereich/admin/einstellungen">Einstellungen</a>
   </div>
 </div>
 
@@ -44,8 +44,8 @@
       </td>
       <td class="nowrap"><%= u.last_login_at ? fmtDateTime(u.last_login_at) : '–' %></td>
       <td class="nowrap">
-        <a class="btn btn-small" href="/admin/benutzer/<%= u.id %>">Bearbeiten</a>
-        <form method="post" action="/admin/benutzer/<%= u.id %>/passwort" class="inline" data-confirm="Neues Startpasswort für <%= u.display_name %> erzeugen? Das alte Passwort funktioniert danach nicht mehr.">
+        <a class="btn btn-small" href="/mitgliederbereich/admin/benutzer/<%= u.id %>">Bearbeiten</a>
+        <form method="post" action="/mitgliederbereich/admin/benutzer/<%= u.id %>/passwort" class="inline" data-confirm="Neues Startpasswort für <%= u.display_name %> erzeugen? Das alte Passwort funktioniert danach nicht mehr.">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <button class="btn btn-small" type="submit">Passwort zurücksetzen</button>
         </form>

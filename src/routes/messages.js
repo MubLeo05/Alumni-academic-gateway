@@ -48,7 +48,7 @@ router.post('/abrufen', async (req, res) => {
   const n = count() - before;
   // Einen Fehler zeigt die Seite selbst an, bis das Abrufen wieder klappt
   if (!error) flash(req, 'success', (n ? `${n} neue ${n === 1 ? 'Antwort' : 'Antworten'} abgeholt.` : 'Keine neuen Antworten.'));
-  res.redirect('/nachrichten');
+  res.redirect('/mitgliederbereich/nachrichten');
 });
 
 // ---------- Antworten ----------
@@ -60,7 +60,7 @@ function loadForReply(req, res) {
   }
   if (!mailReady() || !isEmail(m.email)) {
     flash(req, 'error', mailReady() ? 'An diese E-Mail-Adresse kann die Website nicht antworten.' : 'Der E-Mail-Versand ist noch nicht eingerichtet.');
-    res.redirect('/nachrichten');
+    res.redirect('/mitgliederbereich/nachrichten');
     return null;
   }
   return m;
@@ -100,7 +100,7 @@ router.post('/:id/antworten', async (req, res) => {
   // Eine E-Mail lässt sich nicht zurückholen: nie im Namen einer anderen Person, auch nicht in der Testphase
   if (req.impersonator) {
     flash(req, 'error', 'In der «Ansicht als …» kannst du keine E-Mails verschicken. Beende zuerst die Ansicht.');
-    return res.redirect('/nachrichten');
+    return res.redirect('/mitgliederbereich/nachrichten');
   }
   const m = loadForReply(req, res);
   if (!m) return;
@@ -126,7 +126,7 @@ router.post('/:id/antworten', async (req, res) => {
     .run(m.id, token, mailId, f.subject, f.body, req.user.id);
   if (!added.changes) {
     flash(req, 'info', 'Diese Antwort wurde schon abgeschickt.');
-    return res.redirect(`/nachrichten#nachricht-${m.id}`);
+    return res.redirect(`/mitgliederbereich/nachrichten#nachricht-${m.id}`);
   }
   const id = added.lastInsertRowid;
   try {
@@ -136,7 +136,7 @@ router.post('/:id/antworten', async (req, res) => {
     if (err.maybeSent) {
       db.prepare("UPDATE message_replies SET status = 'unklar' WHERE id = ?").run(id);
       flash(req, 'error', 'Die Verbindung brach beim Versand ab. Es ist unklar, ob die E-Mail angekommen ist. Schau im Postfach nach, bevor du nochmals antwortest.');
-      return res.redirect(`/nachrichten#nachricht-${m.id}`);
+      return res.redirect(`/mitgliederbereich/nachrichten#nachricht-${m.id}`);
     }
     db.prepare('DELETE FROM message_replies WHERE id = ?').run(id);
     return fail(502, `Die E-Mail wurde nicht verschickt. ${mailError(err)} Dein Text ist noch da.`);
@@ -144,7 +144,7 @@ router.post('/:id/antworten', async (req, res) => {
   db.prepare("UPDATE message_replies SET status = 'gesendet' WHERE id = ?").run(id);
   if (f.done) db.prepare("UPDATE messages SET done_at = datetime('now'), done_by = ? WHERE id = ? AND done_at IS NULL").run(req.user.id, m.id);
   flash(req, 'success', `Antwort an ${m.email} verschickt.`);
-  res.redirect(`/nachrichten#nachricht-${m.id}`);
+  res.redirect(`/mitgliederbereich/nachrichten#nachricht-${m.id}`);
 });
 
 router.post('/:id/erledigt', (req, res) => {
@@ -152,14 +152,14 @@ router.post('/:id/erledigt', (req, res) => {
   db.prepare(`UPDATE messages SET done_at = ${undo ? 'NULL' : "datetime('now')"}, done_by = ? WHERE id = ?`)
     .run(undo ? null : req.user.id, Number(req.params.id));
   flash(req, 'success', undo ? 'Nachricht ist wieder offen.' : 'Nachricht als erledigt markiert.');
-  res.redirect('/nachrichten');
+  res.redirect('/mitgliederbereich/nachrichten');
 });
 
 router.post('/:id/loeschen', (req, res) => {
   if (!canDelete(req.user)) return forbidden(res);
   db.prepare('DELETE FROM messages WHERE id = ?').run(Number(req.params.id));
   flash(req, 'success', 'Nachricht gelöscht.');
-  res.redirect('/nachrichten');
+  res.redirect('/mitgliederbereich/nachrichten');
 });
 
 module.exports = router;

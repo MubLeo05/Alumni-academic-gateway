@@ -62,7 +62,7 @@ function readMemberId(req, userId = 0) {
   return memberChoices(userId).some((m) => m.id === id) ? id : null;
 }
 
-router.get('/', (req, res) => res.redirect('/admin/benutzer'));
+router.get('/', (req, res) => res.redirect('/mitgliederbereich/admin/benutzer'));
 
 router.get('/benutzer', (req, res) => {
   const users = db
@@ -110,7 +110,7 @@ router.post('/benutzer/neu', (req, res) => {
     'success',
     `Benutzer «${username}» erstellt. Startpasswort: ${password} — bitte sicher weitergeben; es wird nur jetzt angezeigt. Beim ersten Login muss es geändert werden.`
   );
-  res.redirect('/admin/benutzer');
+  res.redirect('/mitgliederbereich/admin/benutzer');
 });
 
 function loadTarget(req, res) {
@@ -140,7 +140,7 @@ router.post('/benutzer/:id', (req, res) => {
     error = 'Es muss immer mindestens ein aktiver Admin bestehen bleiben.';
   if (error) {
     flash(req, 'error', error);
-    return res.redirect(`/admin/benutzer/${u.id}`);
+    return res.redirect(`/mitgliederbereich/admin/benutzer/${u.id}`);
   }
 
   // Deaktivierte Konten geben ihr Amt ab, damit es neu besetzt werden kann.
@@ -152,7 +152,7 @@ router.post('/benutzer/:id', (req, res) => {
   if (memberId !== undefined) db.prepare('UPDATE users SET member_id = ? WHERE id = ?').run(memberId, u.id);
   if (!active) endSessions(u.id);
   flash(req, 'success', 'Benutzer gespeichert.');
-  res.redirect('/admin/benutzer');
+  res.redirect('/mitgliederbereich/admin/benutzer');
 });
 
 router.post('/benutzer/:id/passwort', (req, res) => {
@@ -162,7 +162,7 @@ router.post('/benutzer/:id/passwort', (req, res) => {
   db.prepare('UPDATE users SET password_hash = ?, must_change_password = 1 WHERE id = ?').run(bcrypt.hashSync(password, 12), u.id);
   endSessions(u.id);
   flash(req, 'success', `Neues Startpasswort für «${u.username}»: ${password} — wird nur jetzt angezeigt.`);
-  res.redirect('/admin/benutzer');
+  res.redirect('/mitgliederbereich/admin/benutzer');
 });
 
 // ---------- Einstellungen ----------
@@ -198,7 +198,7 @@ router.post('/website/vorstand/:id/foto', withUploads('files'), (req, res) => {
   if (!error) error = Photos.setPortrait(user, req.files, { crop: req.body.crop, source: req.body.source });
   (req.files || []).forEach((f) => removeFile(f.path));
   flash(req, error ? 'error' : 'success', error || `Foto von ${user.display_name} gespeichert.`);
-  res.redirect('/admin/website#vorstand');
+  res.redirect('/mitgliederbereich/admin/website#vorstand');
 });
 
 router.post('/website/vorstand/:id/foto-loeschen', (req, res) => {
@@ -207,7 +207,7 @@ router.post('/website/vorstand/:id/foto-loeschen', (req, res) => {
     Photos.deletePortrait(user);
     flash(req, 'success', `Foto von ${user.display_name} entfernt.`);
   }
-  res.redirect('/admin/website#vorstand');
+  res.redirect('/mitgliederbereich/admin/website#vorstand');
 });
 
 // Kopie der öffentlichen Seiten auf GitHub Pages: einschalten, sofort aktualisieren, ausschalten
@@ -223,28 +223,28 @@ router.post('/website/pages', async (req, res) => {
       ? 'Automatisches Aktualisieren ausgeschaltet. Die letzte Fassung bleibt online, bis du sie auf GitHub entfernst.'
       : 'Hochgeladen. In ein paar Minuten ist die neue Fassung online.');
   }
-  res.redirect('/admin/website#pages');
+  res.redirect('/mitgliederbereich/admin/website#pages');
 });
 
 router.post('/website/fotos/:id/startbild', (req, res) => {
   Photos.setHero(Number(req.params.id));
   flash(req, 'success', 'Startbild geändert.');
-  res.redirect('/admin/website#fotos');
+  res.redirect('/mitgliederbereich/admin/website#fotos');
 });
 
 router.post('/website/fotos/:id/loeschen', (req, res) => {
   if (Photos.deletePhoto(Number(req.params.id))) flash(req, 'success', 'Foto von der Website entfernt und gelöscht.');
-  res.redirect('/admin/website#fotos');
+  res.redirect('/mitgliederbereich/admin/website#fotos');
 });
 
 router.post('/website', (req, res) => {
   const error = saveSiteContent(req.body);
   if (error) {
     flash(req, 'error', error);
-    return res.redirect('/admin/website');
+    return res.redirect('/mitgliederbereich/admin/website');
   }
   flash(req, 'success', 'Website gespeichert. Die Änderungen sind sofort öffentlich sichtbar.');
-  res.redirect('/admin/website');
+  res.redirect('/mitgliederbereich/admin/website');
 });
 
 // Testphase endgültig beenden: Die Test-Werkzeuge verschwinden, ein Wiedereinschalten gibt es nicht.
@@ -252,13 +252,13 @@ router.post('/testphase/beenden', (req, res) => {
   if (isTestPhase()) {
     if (req.body.sicher !== '1') {
       flash(req, 'error', 'Bitte bestätige zuerst, dass du die Testphase endgültig beenden willst.');
-      return res.redirect('/admin/einstellungen#testphase');
+      return res.redirect('/mitgliederbereich/admin/einstellungen#testphase');
     }
     endTestPhase();
     console.log(`[Testphase] endgültig beendet von ${(req.impersonator || req.user).username} (${new Date().toISOString()})`);
     flash(req, 'success', 'Die Testphase ist beendet. Die «Ansicht als …» ist ab jetzt nur noch zum Anschauen.');
   }
-  res.redirect('/admin/einstellungen');
+  res.redirect('/mitgliederbereich/admin/einstellungen');
 });
 
 // ---------- E-Mail-Versand ----------
@@ -270,7 +270,7 @@ router.post('/email', (req, res) => {
     password: typeof req.body.password === 'string' ? req.body.password.slice(0, 500) : '',
   });
   flash(req, error ? 'error' : 'success', error || 'E-Mail-Versand gespeichert. Prüfe ihn jetzt mit einer Test-E-Mail.');
-  res.redirect('/admin/einstellungen#email');
+  res.redirect('/mitgliederbereich/admin/einstellungen#email');
 });
 
 // Test-E-Mail vom Vereinspostfach an sich selbst: erreicht keine andere Person
@@ -290,13 +290,13 @@ router.post('/email/test', async (req, res) => {
     console.error(`[E-Mail] Test fehlgeschlagen: ${err.code || ''} ${err.responseCode || ''}`);
     flash(req, 'error', `Der Test hat nicht geklappt. ${Mail.mailError(err)}`);
   }
-  res.redirect('/admin/einstellungen#email');
+  res.redirect('/mitgliederbereich/admin/einstellungen#email');
 });
 
 router.post('/email/entfernen', (req, res) => {
   Mail.clearMailAccess();
   flash(req, 'success', 'Passwort entfernt. Die Website verschickt und empfängt keine E-Mails mehr.');
-  res.redirect('/admin/einstellungen#email');
+  res.redirect('/mitgliederbereich/admin/einstellungen#email');
 });
 
 router.post('/einstellungen', (req, res) => {
@@ -310,18 +310,18 @@ router.post('/einstellungen', (req, res) => {
 
   if (cents === null) {
     flash(req, 'error', 'Ungültiger Anfangsbestand (Beispiel: 1250.00).');
-    return res.redirect('/admin/einstellungen');
+    return res.redirect('/mitgliederbereich/admin/einstellungen');
   }
   if (date && !isIsoDate(date)) {
     flash(req, 'error', 'Ungültiges Datum.');
-    return res.redirect('/admin/einstellungen');
+    return res.redirect('/mitgliederbereich/admin/einstellungen');
   }
   setSetting('club_name', clubName);
   setSetting('opening_balance_cents', negative ? -cents : cents);
   setSetting('opening_balance_date', date);
   setSetting('categories', categories);
   flash(req, 'success', 'Einstellungen gespeichert.');
-  res.redirect('/admin/einstellungen');
+  res.redirect('/mitgliederbereich/admin/einstellungen');
 });
 
 module.exports = router;

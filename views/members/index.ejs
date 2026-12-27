@@ -4,7 +4,7 @@
     <h1>Mitglieder &amp; Beiträge</h1>
     <p class="muted">Vereinsmitglieder und wer den Mitgliederbeitrag bezahlt hat. Bezahlte Beiträge erscheinen automatisch als Einnahme in den Finanzen.</p>
   </div>
-  <a class="btn" href="/mitglieder/export.csv<%= period ? '?periode=' + period.id : '' %>">CSV-Export</a>
+  <a class="btn" href="/mitgliederbereich/mitglieder/export.csv<%= period ? '?periode=' + period.id : '' %>">CSV-Export</a>
 </div>
 
 <% if (applications.length) { %>
@@ -21,7 +21,7 @@
           <% if (a.message) { %><span class="small prose">«<%= a.message %>»</span><% } %>
         </div>
         <div class="actions">
-          <form method="post" action="/mitglieder/anmeldungen/<%= a.id %>/uebernehmen" class="accept-form">
+          <form method="post" action="/mitgliederbereich/mitglieder/anmeldungen/<%= a.id %>/uebernehmen" class="accept-form">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
             <select name="member_type" aria-label="Mitgliedstyp für <%= a.first_name %> <%= a.last_name %>">
               <% Object.entries(MEMBER_TYPES).forEach(function ([key, label]) { %><option value="<%= key %>"><%= label %></option><% }) %>
@@ -29,7 +29,7 @@
             <% if (a.is_minor) { %><label class="check small"><input type="checkbox" name="guardian_ok" value="1" required> Zustimmung liegt vor</label><% } %>
             <button class="btn btn-small btn-primary" type="submit">Als Mitglied übernehmen</button>
           </form>
-          <form method="post" action="/mitglieder/anmeldungen/<%= a.id %>/ablehnen" class="inline" data-confirm="Anmeldung von <%= a.first_name %> <%= a.last_name %> ablehnen und löschen?">
+          <form method="post" action="/mitgliederbereich/mitglieder/anmeldungen/<%= a.id %>/ablehnen" class="inline" data-confirm="Anmeldung von <%= a.first_name %> <%= a.last_name %> ablehnen und löschen?">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
             <button class="btn btn-small btn-ghost" type="submit">Ablehnen</button>
           </form>
@@ -43,7 +43,7 @@
 <% if (periods.length) { %>
 <div class="tabs">
   <% periods.forEach(function (p) { %>
-    <a class="tab <%= period && period.id === p.id ? 'active' : '' %>" href="/mitglieder?periode=<%= p.id %>"><%= p.label %></a>
+    <a class="tab <%= period && period.id === p.id ? 'active' : '' %>" href="/mitgliederbereich/mitglieder?periode=<%= p.id %>"><%= p.label %></a>
   <% }) %>
 </div>
 <% } %>
@@ -97,14 +97,14 @@
             <div class="checkin-btn static"><% memberLabel(); %></div>
             <span class="guest-meta muted small"><% if (m.paid_at) { %><%= fmtCHF(m.paid_cents) %> · <%= fmtDateTime(m.paid_at) %><% } %></span>
             <% if (m.phone) { %><a class="btn-icon" href="tel:<%= m.phone.replace(/[^\d+]/g, '') %>" title="Anrufen" aria-label="<%= m.first_name %> <%= m.last_name %> anrufen">📞</a><% } %>
-            <% if (canManageMembers) { %><a class="btn-icon" href="/mitglieder/<%= m.id %>" title="Bearbeiten" aria-label="<%= m.first_name %> <%= m.last_name %> bearbeiten">✎</a><% } %>
+            <% if (canManageMembers) { %><a class="btn-icon" href="/mitgliederbereich/mitglieder/<%= m.id %>" title="Bearbeiten" aria-label="<%= m.first_name %> <%= m.last_name %> bearbeiten">✎</a><% } %>
           </li>
         <% }) %>
       </ul>
     <% } %>
     <p class="small top-gap">
-      <% if (showInactive) { %><a href="/mitglieder<%= period ? '?periode=' + period.id : '' %>">Ausgetretene ausblenden</a>
-      <% } else { %><a href="/mitglieder?alle=1<%= period ? '&periode=' + period.id : '' %>">Ausgetretene Mitglieder anzeigen</a><% } %>
+      <% if (showInactive) { %><a href="/mitgliederbereich/mitglieder<%= period ? '?periode=' + period.id : '' %>">Ausgetretene ausblenden</a>
+      <% } else { %><a href="/mitgliederbereich/mitglieder?alle=1<%= period ? '&periode=' + period.id : '' %>">Ausgetretene Mitglieder anzeigen</a><% } %>
     </p>
   </section>
 
@@ -112,7 +112,7 @@
     <% if (canManageMembers) { %>
     <section class="card">
       <h2>Mitglied hinzufügen</h2>
-      <form method="post" action="/mitglieder/neu" class="stack">
+      <form method="post" action="/mitgliederbereich/mitglieder/neu" class="stack">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <% if (period) { %><input type="hidden" name="periode" value="<%= period.id %>"><% } %>
         <div class="row">
@@ -133,7 +133,7 @@
       </form>
       <details class="top-gap">
         <summary>Mehrere auf einmal einfügen (z.B. aus Excel)</summary>
-        <form method="post" action="/mitglieder/import" class="stack top-gap">
+        <form method="post" action="/mitgliederbereich/mitglieder/import" class="stack top-gap">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <% if (period) { %><input type="hidden" name="periode" value="<%= period.id %>"><% } %>
           <label>Eine Person pro Zeile: <span class="muted small">«Vorname; Nachname; Telefon; E-Mail», wenn nötig zusätzlich «; assoziiert» oder «; ausserordentlich» – aus Excel kopierte Spalten gehen auch</span>
@@ -147,7 +147,7 @@
     <section class="card">
       <h2>Beitragsperiode</h2>
       <% if (period) { %>
-        <form method="post" action="/mitglieder/perioden/<%= period.id %>" class="stack">
+        <form method="post" action="/mitgliederbereich/mitglieder/perioden/<%= period.id %>" class="stack">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <div class="row">
             <label>Bezeichnung<input name="label" value="<%= period.label %>" required maxlength="40"></label>
@@ -157,14 +157,14 @@
             <button class="btn" type="submit">Speichern</button>
           </div>
         </form>
-        <form method="post" action="/mitglieder/perioden/<%= period.id %>/loeschen" class="top-gap" data-confirm="Periode «<%= period.label %>» inkl. aller erfassten Zahlungen löschen?">
+        <form method="post" action="/mitgliederbereich/mitglieder/perioden/<%= period.id %>/loeschen" class="top-gap" data-confirm="Periode «<%= period.label %>» inkl. aller erfassten Zahlungen löschen?">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <button class="btn btn-danger btn-small" type="submit">Periode löschen</button>
         </form>
         <hr>
       <% } %>
       <h3>Neue Periode</h3>
-      <form method="post" action="/mitglieder/perioden" class="stack">
+      <form method="post" action="/mitgliederbereich/mitglieder/perioden" class="stack">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <div class="row">
           <label>Bezeichnung<input name="label" required maxlength="40" placeholder="z.B. 2026/27 oder HS 2026"></label>

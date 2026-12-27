@@ -6,7 +6,7 @@
 <div class="grid-2">
   <section class="card">
     <h2>Passwort ändern</h2>
-    <form method="post" action="/konto/passwort" class="stack">
+    <form method="post" action="/mitgliederbereich/konto/passwort" class="stack">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <input type="text" name="username" value="<%= currentUser.username %>" autocomplete="username" hidden>
       <label>Aktuelles Passwort
@@ -24,7 +24,7 @@
   <% if (!currentUser.must_change_password) { %>
   <section class="card">
     <h2>Profil</h2>
-    <form method="post" action="/konto/profil" class="stack">
+    <form method="post" action="/mitgliederbereich/konto/profil" class="stack">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <label>Benutzername
         <input value="<%= currentUser.username %>" disabled>

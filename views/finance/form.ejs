@@ -1,7 +1,7 @@
 <%- include('../partials/header') %>
-<p class="crumbs"><a href="<%= isMemberOnly ? '/mitgliederbereich' : '/finanzen' %>">← <%= isMemberOnly ? 'Übersicht' : 'Finanzen' %></a></p>
+<p class="crumbs"><a href="<%= isMemberOnly ? '/mitgliederbereich' : '/mitgliederbereich/finanzen' %>">← <%= isMemberOnly ? 'Übersicht' : 'Finanzen' %></a></p>
 <h1><%= title %></h1>
-<form method="post" action="<%= isNew ? '/finanzen/neu' : '/finanzen/' + t.id + '/bearbeiten' %>" enctype="multipart/form-data" class="card stack narrow">
+<form method="post" action="<%= isNew ? '/mitgliederbereich/finanzen/neu' : '/mitgliederbereich/finanzen/' + t.id + '/bearbeiten' %>" enctype="multipart/form-data" class="card stack narrow">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
 
   <% if (isFinance) { %>
@@ -54,7 +54,7 @@
   <% } %>
   <label>Quittung / Rechnung <span class="muted small">(PDF oder Foto, max. 10 MB<%= isFinance ? ', optional' : '' %>)</span>
     <input type="file" name="receipt" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif">
-    <% if (!isNew && t.receipt_file) { %><span class="muted small">Aktuell: <a href="/dateien/<%= t.receipt_file %>" target="_blank" rel="noopener"><%= t.receipt_name || 'Beleg' %></a> – neue Datei ersetzt den Beleg.</span><% } %>
+    <% if (!isNew && t.receipt_file) { %><span class="muted small">Aktuell: <a href="/mitgliederbereich/dateien/<%= t.receipt_file %>" target="_blank" rel="noopener"><%= t.receipt_name || 'Beleg' %></a> – neue Datei ersetzt den Beleg.</span><% } %>
   </label>
   <% if (!isMemberOnly) { %>
   <fieldset class="paid-by" data-show-for="ausgabe">
@@ -95,7 +95,7 @@
   <% } %>
   <div class="actions">
     <button class="btn btn-primary" type="submit"><%= isNew ? (isFinance ? 'Buchung speichern' : 'Quittung einreichen') : 'Speichern' %></button>
-    <a class="btn btn-ghost" href="<%= isNew ? (isMemberOnly ? '/mitgliederbereich' : '/finanzen') : '/finanzen/' + t.id %>">Abbrechen</a>
+    <a class="btn btn-ghost" href="<%= isNew ? (isMemberOnly ? '/mitgliederbereich' : '/mitgliederbereich/finanzen') : '/mitgliederbereich/finanzen/' + t.id %>">Abbrechen</a>
   </div>
 </form>
 <%- include('../partials/footer') %>

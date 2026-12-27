@@ -8,11 +8,11 @@
     <div class="photo-admin">
       <div>
         <img src="/fotos/<%= teaser.filename %>" alt="<%= teaser.alt %>">
-        <form method="post" action="/events/<%= e.id %>/titelbild/loeschen" class="inline" data-confirm="Titelbild entfernen?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-danger" type="submit">Entfernen</button></form>
+        <form method="post" action="/mitgliederbereich/events/<%= e.id %>/titelbild/loeschen" class="inline" data-confirm="Titelbild entfernen?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-danger" type="submit">Entfernen</button></form>
       </div>
     </div>
   <% } %>
-  <form method="post" action="/events/<%= e.id %>/titelbild" enctype="multipart/form-data" class="upload-row top-gap" data-resize-photos>
+  <form method="post" action="/mitgliederbereich/events/<%= e.id %>/titelbild" enctype="multipart/form-data" class="upload-row top-gap" data-resize-photos>
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <input type="file" name="files" accept="image/*" required aria-label="Titelbild auswählen">
     <button class="btn btn-primary" type="submit"><%= teaser ? 'Bild ersetzen' : 'Bild hochladen' %></button>

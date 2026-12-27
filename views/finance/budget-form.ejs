@@ -1,7 +1,7 @@
 <%- include('../partials/header') %>
-<p class="crumbs"><a href="<%= isNew ? '/finanzen' : '/finanzen/budgets/' + b.id %>">← zurück</a></p>
+<p class="crumbs"><a href="<%= isNew ? '/mitgliederbereich/finanzen' : '/mitgliederbereich/finanzen/budgets/' + b.id %>">← zurück</a></p>
 <h1><%= title %></h1>
-<form method="post" action="<%= isNew ? '/finanzen/budgets/neu' : '/finanzen/budgets/' + b.id + '/bearbeiten' %>" class="card stack narrow">
+<form method="post" action="<%= isNew ? '/mitgliederbereich/finanzen/budgets/neu' : '/mitgliederbereich/finanzen/budgets/' + b.id + '/bearbeiten' %>" class="card stack narrow">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
   <p class="muted">Budget, das die Schule dem Verein zuspricht. Ausgaben können diesem Budget zugeordnet werden; so siehst du jederzeit, wie viel noch übrig ist.</p>
   <fieldset class="segmented">
