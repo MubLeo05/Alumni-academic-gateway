@@ -471,29 +471,45 @@ fieldset.pub-settings legend { padding: 0 6px; }
 
 /* ---------- Öffentliche Vereinswebsite ---------- */
 body.public { background: #fff; }
-/* Menübalken: hellblau, das Menü liegt als weisse Kapsel darauf, unten der Strich wie bei den drei Punkten der Startseite */
-.pub-topbar { background: #e3ecf8; border-bottom: 3px solid var(--strong); }
-.pub-topbar .topbar-inner { min-height: 76px; }
-.pub-topbar .brand-logo { box-shadow: 0 0 0 3px #fff, 0 4px 12px rgba(0, 15, 49, .16); transition: transform .35s ease-out; }
-.pub-nav { display: flex; gap: 4px; margin: 0 auto; padding: 5px; border-radius: 999px; background: #fff; box-shadow: 0 3px 12px rgba(0, 15, 49, .1); }
-.pub-nav a { position: relative; isolation: isolate; color: var(--ink); padding: 7px 16px; border-radius: 999px; font-weight: 500; font-size: .95rem; white-space: nowrap; transition: color .2s; }
-.pub-nav a:hover { color: var(--ink); text-decoration: none; }
-.pub-nav a.active, .pub-nav a.active:hover { color: #fff; }
-.pub-nav a.active::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 999px; background: var(--strong); }
-.pub-actions { display: flex; gap: 8px; }
-.pub-topbar .btn-outline { background: #fff; }
+/*
+ * Menü: weisse, runde Leiste, die über der Seite schwebt. Das Logo sitzt in der Mitte und ragt unten hinaus.
+ * --bar ist die Höhe samt Abstand oben. Bei dunklem Seitenkopf (Startbild, Event) liegt die Leiste darüber.
+ */
+body.public { --bar: 90px; }
+.pub-topbar { background: none; border: 0; backdrop-filter: none; height: var(--bar); padding: 14px 24px 0; pointer-events: none; }
+.pub-topbar .topbar-inner {
+  pointer-events: auto; position: relative; display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px; max-width: 1152px; min-height: 76px;
+  padding: 0 18px 0 28px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 15, 49, .06), 0 10px 32px rgba(0, 15, 49, .18);
+}
+body.public:has(main > .pub-hero:first-child, main > .pub-event-head:first-child, main > .pub-post:first-child) .pub-topbar { margin-bottom: calc(-1 * var(--bar)); }
+main > .pub-hero:first-child, main > .pub-event-head:first-child, main > .pub-post:first-child .pub-event-head { padding-top: calc(var(--bar) + 34px); }
+.pub-brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.pub-nav { display: flex; align-items: center; gap: 4px; }
+.pub-nav-link { position: relative; isolation: isolate; color: var(--ink); padding: 8px 16px; border-radius: 999px; font-weight: 500; white-space: nowrap; transition: color .2s; }
+.pub-nav-link:hover { color: var(--ink); text-decoration: none; }
+.pub-nav-link.active, .pub-nav-link.active:hover { color: #fff; }
+.pub-nav-link.active::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 999px; background: var(--strong); }
+.pub-emblem { flex: none; align-self: flex-start; width: 120px; height: 120px; margin: 6px 14px -50px; padding: 3px; border-radius: 50%; background: #fff; border: 3px solid var(--strong); box-shadow: 0 10px 26px rgba(0, 15, 49, .28); }
+.pub-emblem img { display: block; width: 100%; height: 100%; border-radius: 50%; transition: transform .35s ease-out; }
+.pub-actions { display: flex; gap: 8px; justify-content: flex-end; }
 .pub-topbar .btn-outline:hover { background: var(--strong); border-color: var(--strong); color: #fff; }
 @media (hover: hover) {
   /* Runde Fläche rollt von oben nach unten aus, gleich wie bei den drei Punkten */
-  .pub-nav a:not(.active)::before {
+  .pub-nav-link:not(.active)::before {
     content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 999px; background: #d3e0f3;
     clip-path: inset(0 0 100% 0); transition: clip-path .25s ease-out;
   }
-  .pub-nav a:not(.active):hover::before { clip-path: inset(0); }
-  .pub-topbar .brand:hover .brand-logo { transform: rotate(-8deg) scale(1.06); }
+  .pub-nav-link:not(.active):hover::before { clip-path: inset(0); }
+  .pub-emblem:hover img { transform: rotate(-8deg) scale(1.04); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pub-nav a::before, .pub-topbar .brand-logo { transition: none; }
+  .pub-nav-link::before, .pub-emblem img { transition: none; }
+}
+@media (max-width: 1120px) {
+  .pub-topbar .brand { display: none; }
+  .pub-topbar .topbar-inner { grid-template-columns: auto 1fr auto; }
+  .pub-topbar .test-badge { position: absolute; top: calc(100% + 6px); left: 12px; }
+  .pub-nav { justify-content: center; }
 }
 
 .pub-hero { background: var(--ink); color: #dfe7f3; }
@@ -664,9 +680,19 @@ body.public { background: #fff; }
 .pub-motto { font-family: var(--serif); font-style: italic; }
 
 @media (max-width: 860px) {
-  .pub-topbar .topbar-inner { flex-wrap: wrap; padding-top: 10px; padding-bottom: 10px; }
-  .pub-nav { order: 3; max-width: 100%; margin: 0 auto; overflow-x: auto; }
-  .pub-nav a { padding: 7px 12px; }
+  /* Handy: Menü in der ersten Zeile, die Knöpfe links und rechts vom Logo darunter */
+  body.public { --bar: 110px; }
+  .pub-topbar { padding: 10px 10px 0; }
+  .pub-topbar .topbar-inner { display: block; min-height: 100px; padding: 8px; border-radius: 28px; }
+  .pub-nav { justify-content: center; gap: 0; }
+  .pub-nav-link { flex: 1 1 0; padding: 7px 0; text-align: center; font-size: .92rem; }
+  .pub-emblem { width: 84px; height: 84px; margin: 2px 6px -50px; }
+  .pub-actions { justify-content: space-between; margin-top: 10px; }
+  .pub-actions .btn { width: calc(50% - 52px); padding: 7px 4px; }
+  /* Öffentliche Kopie ohne Login: ein einzelner Knopf stünde schief neben dem Logo, er ist auch auf der Startseite und im Fuss */
+  body.public:has(.pub-actions > :only-child) { --bar: 66px; }
+  .topbar-inner:has(.pub-actions > :only-child) { min-height: 56px; }
+  .pub-actions:has(> :only-child) { display: none; }
   .pub-hero-inner { grid-template-columns: 1fr; padding-top: 44px; padding-bottom: 44px; }
   .pub-hero.has-photo .pub-hero-inner { min-height: 440px; align-items: end; }
   .pub-hero.has-photo::after { background: linear-gradient(0deg, rgba(0, 15, 49, .95) 0%, rgba(0, 15, 49, .82) 55%, rgba(0, 15, 49, .25) 100%); }
@@ -722,3 +748,5 @@ body.public { background: #fff; }
 .school-figures .pos { color: var(--green); }
 .school-figures .neg { color: var(--red); }
 @media (max-width: 640px) { .school-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+@media (max-width: 359px) { .pub-nav-link { font-size: .82rem; } .pub-actions .btn { font-size: .72rem; } }

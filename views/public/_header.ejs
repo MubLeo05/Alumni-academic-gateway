@@ -14,16 +14,16 @@
 <body class="public">
 <header class="topbar pub-topbar">
   <div class="wrap topbar-inner">
-    <a class="brand" href="/">
-      <img class="brand-logo" src="/static/logo-128.png" alt="" width="46" height="46">
-      <span class="brand-text">Alumni Academic Gateway</span>
-    </a>
-    <% if (!staticSite) { %><%- include('../partials/test-badge') %><% } %>
+    <div class="pub-brand">
+      <a class="brand" href="/">Alumni Academic Gateway</a>
+      <% if (!staticSite) { %><%- include('../partials/test-badge') %><% } %>
+    </div>
     <nav class="pub-nav" aria-label="Hauptnavigation">
-      <a href="/" class="<%= page === 'home' ? 'active' : '' %>">Start</a>
-      <a href="/verein" class="<%= page === 'verein' ? 'active' : '' %>">Verein</a>
-      <a href="/anlaesse" class="<%= page === 'anlaesse' ? 'active' : '' %>">Anlässe</a>
-      <a href="/kontakt" class="<%= page === 'kontakt' ? 'active' : '' %>">Kontakt</a>
+      <a href="/" class="pub-nav-link <%= page === 'home' ? 'active' : '' %>">Start</a>
+      <a href="/verein" class="pub-nav-link <%= page === 'verein' ? 'active' : '' %>">Verein</a>
+      <a class="pub-emblem" href="/" tabindex="-1" aria-hidden="true"><img src="/static/logo-512.png" alt="" width="120" height="120"></a>
+      <a href="/anlaesse" class="pub-nav-link <%= page === 'anlaesse' ? 'active' : '' %>">Anlässe</a>
+      <a href="/kontakt" class="pub-nav-link <%= page === 'kontakt' ? 'active' : '' %>">Kontakt</a>
     </nav>
     <div class="pub-actions">
       <a class="btn btn-primary btn-small" href="/mitglied-werden">Mitglied werden</a>
