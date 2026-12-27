@@ -152,6 +152,7 @@ Unter **Admin → Öffentliche Website → Im Internet (GitHub Pages)** lassen s
 - Einmalig auf GitHub: Settings → Pages → «Deploy from a branch» → `gh-pages`, Ordner `/ (root)`.
 - Auf dem Computer braucht es Git und einen eingerichteten Zugang zum Repository. Ist die Website ausgeschaltet, bleibt die letzte Fassung online.
 - Login und Mitgliederbereich gibt es dort nicht. Statt der Formulare (Kontakt, Mitglied werden, Anmeldung zu Anlässen) öffnet sich eine vorbereitete E-Mail an die Kontakt-E-Mail.
+- Die Kopie holt verlinkte Seiten und ihre ersten Bilder im Voraus (`public/preload.js`), damit der Seitenwechsel schnell geht. Die laufende Website tut das nicht.
 - Nur anschauen, ohne etwas hochzuladen (die Website muss laufen): `npm run pages -- <Ordner>`
 
 ## Online stellen
