@@ -483,7 +483,7 @@ body.public { --bar: 90px; }
 }
 body.public:has(main > .pub-hero:first-child, main > .pub-event-head:first-child, main > .pub-post:first-child) .pub-topbar { margin-bottom: calc(-1 * var(--bar)); }
 main > .pub-hero:first-child, main > .pub-event-head:first-child, main > .pub-post:first-child .pub-event-head { padding-top: calc(var(--bar) + 34px); }
-.pub-brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.pub-brand { min-width: 0; }
 .pub-nav { display: flex; align-items: center; gap: 4px; }
 .pub-nav-link { position: relative; isolation: isolate; color: var(--ink); padding: 8px 16px; border-radius: 999px; font-weight: 500; white-space: nowrap; transition: color .2s; }
 .pub-nav-link:hover { color: var(--ink); text-decoration: none; }
@@ -508,7 +508,6 @@ main > .pub-hero:first-child, main > .pub-event-head:first-child, main > .pub-po
 @media (max-width: 1120px) {
   .pub-topbar .brand { display: none; }
   .pub-topbar .topbar-inner { grid-template-columns: auto 1fr auto; }
-  .pub-topbar .test-badge { position: absolute; top: calc(100% + 6px); left: 12px; }
   .pub-nav { justify-content: center; }
 }
 
@@ -678,6 +677,15 @@ main > .pub-hero:first-child, main > .pub-event-head:first-child, main > .pub-po
 .pub-footer .eyebrow { color: #9fb6d9; }
 .pub-footer-inner { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; padding-top: 44px; padding-bottom: 44px; }
 .pub-footer-logo { width: 56px; height: 56px; border-radius: 50%; background: #fff; padding: 2px; }
+/* «Testphase»: am Computer klein in der Ecke unten links, auf dem Handy im Fuss, damit nichts verdeckt wird */
+.pub-test .test-badge { position: fixed; left: 16px; bottom: 16px; z-index: 20; }
+.pub-test .test-info { position: absolute; top: auto; right: auto; bottom: calc(100% + 8px); left: 0; width: min(280px, 80vw); color: var(--text); }
+.pub-test .test-info a { color: var(--accent-dark); }
+.pub-test .test-info strong { color: var(--ink); }
+@media (max-width: 1120px) {
+  .pub-test:has(.test-badge) { padding-top: 24px; }
+  .pub-test .test-badge { position: relative; left: auto; bottom: auto; width: max-content; }
+}
 .pub-motto { font-family: var(--serif); font-style: italic; }
 
 @media (max-width: 860px) {
@@ -749,5 +757,24 @@ main > .pub-hero:first-child, main > .pub-event-head:first-child, main > .pub-po
 .school-figures .pos { color: var(--green); }
 .school-figures .neg { color: var(--red); }
 @media (max-width: 640px) { .school-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Leiste auf schmalen Bildschirmen: bleibt beim Scrollen oben stehen und wird kleiner. Die Höhe --bar bleibt, damit der Inhalt nicht springt. */
+html:has(body.public) { scroll-padding-top: 110px; }
+@media (max-width: 1120px) {
+  .pub-topbar.topbar { position: sticky; }
+  .pub-topbar .topbar-inner { transition: min-height .25s ease-out, padding .25s ease-out; }
+  .pub-emblem { transition: width .25s ease-out, height .25s ease-out, margin .25s ease-out; }
+  .is-scrolled .pub-topbar .topbar-inner { min-height: 54px; }
+  .is-scrolled .pub-emblem { width: 76px; height: 76px; margin: 4px 10px -26px; }
+}
+@media (max-width: 860px) {
+  .pub-actions { max-height: 40px; transition: max-height .25s ease-out, margin .25s ease-out, opacity .15s, visibility .25s; }
+  .is-scrolled .pub-topbar .topbar-inner { min-height: 0; padding: 5px 8px; }
+  .is-scrolled .pub-emblem { width: 56px; height: 56px; margin: 0 6px -18px; }
+  .is-scrolled .pub-actions { max-height: 0; margin-top: 0; opacity: 0; visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pub-topbar .topbar-inner, .pub-emblem, .pub-actions { transition: none; }
+}
 
 @media (max-width: 359px) { .pub-nav-link { font-size: .82rem; } .pub-actions .btn { font-size: .72rem; } }
