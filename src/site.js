@@ -17,7 +17,7 @@ const FIELDS = {
     max: 1000, multiline: true,
   },
   pillar_details: {
-    label: 'Zusatztext zu den Punkten, erscheint beim Darüberfahren mit der Maus (einer pro Zeile: «Titel: Text», gleicher Titel wie oben)',
+    label: 'Zusatztext zu den Punkten, erscheint beim Darüberfahren mit der Maus, am Handy beim Antippen (einer pro Zeile: «Titel: Text», gleicher Titel wie oben)',
     default: [
       'Vernetzen: Bei uns treffen sich Ehemalige aus verschiedenen Jahrgängen und bleiben auch nach dem Abschluss in Kontakt.',
       'Austauschen: Wie ist das Studium wirklich, und wie gelingt der Einstieg in den Beruf? Frag Leute, die es schon erlebt haben.',
