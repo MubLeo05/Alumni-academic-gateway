@@ -51,15 +51,32 @@
       <% if (u.photo) { %><img class="pub-portrait" src="/fotos/<%= u.photo %>" alt=""><% } %>
       <div>
         <strong><%= u.display_name %></strong>
-        <form method="post" action="/admin/website/vorstand/<%= u.id %>/foto" enctype="multipart/form-data" class="upload-row" data-resize-photos="800">
+        <form method="post" action="/admin/website/vorstand/<%= u.id %>/foto" enctype="multipart/form-data" class="upload-row" data-portrait="<%= u.display_name %>">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <input type="file" name="files" accept="image/*" required aria-label="Foto von <%= u.display_name %> auswählen">
-          <button class="btn btn-small btn-primary" type="submit"><%= u.photo ? 'Foto ersetzen' : 'Foto hochladen' %></button>
+          <% if (u.photo) { %><button class="btn btn-small btn-primary" type="button" data-crop-source="<%= u.photo_original || u.photo %>" data-crop="<%= u.photo_crop %>" hidden>Zuschneiden</button><% } %>
+          <button class="btn btn-small <%= u.photo ? 'btn-outline' : 'btn-primary' %>" type="submit"><%= u.photo ? 'Foto ersetzen' : 'Foto hochladen' %></button>
         </form>
         <% if (u.photo) { %><form method="post" action="/admin/website/vorstand/<%= u.id %>/foto-loeschen" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-outline" type="submit">Entfernen</button></form><% } %>
       </div>
     </div>
   <% }) %>
+  <dialog class="crop-dialog" id="crop-dialog" aria-labelledby="crop-title">
+    <form method="post" enctype="multipart/form-data">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="crop">
+      <input type="hidden" name="source">
+      <input type="file" name="files" multiple hidden>
+      <h2 id="crop-title">Foto zuschneiden</h2>
+      <p class="muted small">Ziehe das Foto an die richtige Stelle. Auf der Website erscheint, was im Kreis ist.</p>
+      <canvas width="640" height="640" tabindex="0" role="img" aria-label="Ausschnitt, mit den Pfeiltasten verschiebbar"></canvas>
+      <label>Grösse <input type="range" min="1" max="5" step="0.01" value="1"></label>
+      <div class="actions">
+        <button class="btn btn-primary" type="submit">Speichern</button>
+        <button class="btn btn-outline" type="button" data-crop-cancel>Abbrechen</button>
+      </div>
+    </form>
+  </dialog>
 </section>
 
 <section class="card" id="fotos">

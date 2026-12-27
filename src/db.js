@@ -507,6 +507,10 @@ function setSetting(key, value) {
 
 // v27: Porträt für die Vorstandsliste der öffentlichen Website (Datei in data/fotos)
 addColumn('users', 'photo', 'TEXT');
+// v28: Gewählter Ausschnitt. photo ist das zugeschnittene, öffentliche Bild, photo_original das ganze Foto (nur intern),
+// photo_crop der Ausschnitt als «links oben Seitenlänge» (Anteile von Breite, Höhe und kürzerer Seite).
+addColumn('users', 'photo_original', 'TEXT');
+addColumn('users', 'photo_crop', 'TEXT');
 
 /** Führt fn in einer Transaktion aus. */
 function tx(fn) {

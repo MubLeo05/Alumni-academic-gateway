@@ -236,6 +236,170 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  // Fotos des Vorstands: Ausschnitt wählen. Hochgeladen werden der Ausschnitt und bei neuen Fotos auch das ganze Foto.
+  const cropDialog = document.getElementById('crop-dialog');
+  if (cropDialog) {
+    const MAX_ZOOM = 5;
+    const form = cropDialog.querySelector('form');
+    const canvas = form.querySelector('canvas');
+    const ctx = canvas.getContext('2d');
+    const range = form.querySelector('input[type="range"]');
+    const save = form.querySelector('button[type="submit"]');
+    let img = null; // ganzes Foto
+    let isNew = false;
+    let view = { x: 0, y: 0, size: 1 }; // Ausschnitt in Bildpunkten des Fotos
+    const shorter = () => Math.min(img.width, img.height);
+
+    /** Zeichnet einen Teil des Fotos auf eine Leinwand. */
+    const paint = (target, sx, sy, sw, sh) => {
+      const c = target.getContext('2d');
+      c.imageSmoothingQuality = 'high';
+      c.fillStyle = '#fff';
+      c.fillRect(0, 0, target.width, target.height);
+      c.drawImage(img, sx, sy, sw, sh, 0, 0, target.width, target.height);
+    };
+    const draw = () => {
+      const w = canvas.width;
+      paint(canvas, view.x, view.y, view.size, view.size);
+      ctx.fillStyle = 'rgba(0, 15, 49, .55)';
+      ctx.beginPath();
+      ctx.rect(0, 0, w, w);
+      ctx.arc(w / 2, w / 2, w / 2 - 2, 0, 2 * Math.PI);
+      ctx.fill('evenodd');
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(w / 2, w / 2, w / 2 - 2, 0, 2 * Math.PI);
+      ctx.stroke();
+    };
+    const setView = (x, y, size) => {
+      const s = Math.min(shorter(), Math.max(shorter() / MAX_ZOOM, size));
+      view = { x: Math.min(img.width - s, Math.max(0, x)), y: Math.min(img.height - s, Math.max(0, y)), size: s };
+      range.value = shorter() / s;
+      draw();
+    };
+    /** Vergrössern, dabei bleibt der Punkt (px, py) der Leinwand (0 bis 1) an seiner Stelle. */
+    const zoomTo = (size, px = 0.5, py = 0.5) => {
+      const s = Math.min(shorter(), Math.max(shorter() / MAX_ZOOM, size));
+      setView(view.x + px * (view.size - s), view.y + py * (view.size - s), s);
+    };
+    const toBlob = (sx, sy, sw, sh, width, height) => {
+      const c = document.createElement('canvas');
+      c.width = Math.round(width);
+      c.height = Math.round(height);
+      paint(c, sx, sy, sw, sh);
+      return new Promise((resolve, reject) => { c.toBlob((b) => (b ? resolve(b) : reject(new Error('Kein Bild'))), 'image/jpeg', 0.88); });
+    };
+
+    const open = async (row, blob, { source = '', crop = '' } = {}) => {
+      const loaded = await createImageBitmap(blob);
+      if (img) img.close();
+      img = loaded;
+      isNew = !source;
+      form.action = row.action;
+      form.elements.source.value = source;
+      cropDialog.querySelector('h2').textContent = `Foto von ${row.dataset.portrait} zuschneiden`;
+      const c = crop.split(' ').map(Number);
+      cropDialog.showModal();
+      // Ohne gespeicherten Ausschnitt: ganze Breite, oben beginnend (so wurden die Fotos bisher gezeigt)
+      if (c.length === 3) setView(c[0] * img.width, c[1] * img.height, c[2] * shorter());
+      else setView((img.width - shorter()) / 2, 0, shorter());
+    };
+
+    document.querySelectorAll('form[data-portrait]').forEach((row) => {
+      const input = row.querySelector('input[type="file"]');
+      const cropButton = row.querySelector('[data-crop-source]');
+      input.hidden = true;
+      row.addEventListener('submit', (ev) => ev.preventDefault());
+      row.querySelector('button[type="submit"]').addEventListener('click', (ev) => { ev.preventDefault(); input.click(); });
+      input.addEventListener('change', async () => {
+        const file = input.files[0];
+        if (!file) return;
+        try { await open(row, file); } catch {
+          window.alert(`Dein Browser kann «${file.name}» nicht als Foto lesen. Speichere es als JPG und versuche es nochmals.`);
+        }
+        input.value = ''; // damit dasselbe Foto nochmals gewählt werden kann
+      });
+      if (!cropButton) return;
+      cropButton.hidden = false;
+      cropButton.addEventListener('click', async () => {
+        const { cropSource: source, crop } = cropButton.dataset;
+        cropButton.disabled = true;
+        try {
+          const res = await fetch(`/fotos/${source}`);
+          if (!res.ok) throw new Error(String(res.status));
+          await open(row, await res.blob(), { source, crop });
+        } catch { window.alert('Das Foto konnte nicht geladen werden. Lade die Seite neu und versuche es nochmals.'); }
+        cropButton.disabled = false;
+      });
+    });
+
+    // Verschieben mit Maus oder Finger, Vergrössern mit zwei Fingern, Mausrad oder Regler
+    const pointers = new Map();
+    const at = (ev) => {
+      const r = canvas.getBoundingClientRect();
+      return { x: (ev.clientX - r.left) / r.width, y: (ev.clientY - r.top) / r.height };
+    };
+    const grip = () => {
+      const p = [...pointers.values()];
+      const b = p[1] || p[0];
+      return { x: (p[0].x + b.x) / 2, y: (p[0].y + b.y) / 2, dist: Math.hypot(p[0].x - b.x, p[0].y - b.y) };
+    };
+    canvas.addEventListener('pointerdown', (ev) => {
+      if (ev.button !== 0 || pointers.size === 2) return;
+      canvas.setPointerCapture(ev.pointerId);
+      pointers.set(ev.pointerId, at(ev));
+    });
+    canvas.addEventListener('pointermove', (ev) => {
+      if (!pointers.has(ev.pointerId)) return;
+      const before = grip();
+      pointers.set(ev.pointerId, at(ev));
+      const now = grip();
+      setView(view.x + (before.x - now.x) * view.size, view.y + (before.y - now.y) * view.size, view.size);
+      if (before.dist && now.dist) zoomTo(view.size * before.dist / now.dist, now.x, now.y);
+    });
+    ['pointerup', 'pointercancel'].forEach((type) => canvas.addEventListener(type, (ev) => pointers.delete(ev.pointerId)));
+    canvas.addEventListener('wheel', (ev) => {
+      ev.preventDefault();
+      const p = at(ev);
+      zoomTo(view.size * (ev.deltaY > 0 ? 1.08 : 1 / 1.08), p.x, p.y);
+    }, { passive: false });
+    range.addEventListener('input', () => zoomTo(shorter() / Number(range.value)));
+    canvas.addEventListener('keydown', (ev) => {
+      const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
+      if (!step) return;
+      ev.preventDefault();
+      setView(view.x + step[0] * view.size * 0.03, view.y + step[1] * view.size * 0.03, view.size);
+    });
+
+    form.querySelector('[data-crop-cancel]').addEventListener('click', () => cropDialog.close());
+    cropDialog.addEventListener('close', () => pointers.clear());
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      if (save.disabled) return;
+      save.disabled = true;
+      save.textContent = 'Speichere …';
+      try {
+        const { x, y, size } = view;
+        const side = Math.min(600, size);
+        const dt = new DataTransfer();
+        const add = (blob, name) => dt.items.add(new File([blob], name, { type: 'image/jpeg' }));
+        add(await toBlob(x, y, size, size, side, side), 'ausschnitt.jpg');
+        if (isNew) {
+          const f = Math.min(1, 1600 / Math.max(img.width, img.height));
+          add(await toBlob(0, 0, img.width, img.height, img.width * f, img.height * f), 'foto.jpg');
+        }
+        form.elements.crop.value = [x / img.width, y / img.height, size / shorter()].map((v) => v.toFixed(5)).join(' ');
+        form.elements.files.files = dt.files;
+        form.submit();
+      } catch {
+        window.alert('Das Foto konnte nicht zugeschnitten werden. Versuche es mit einem anderen Foto.');
+        save.disabled = false;
+        save.textContent = 'Speichern';
+      }
+    });
+  }
+
   // Wahl-Formular: nur die passenden Felder zeigen
   const voteRadios = document.querySelectorAll('[data-toggle-kind], [data-toggle-mode]');
   if (voteRadios.length) {
