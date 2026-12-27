@@ -769,13 +769,14 @@ main > .pub-hero:first-child, main > .pub-event-head:first-child, main > .pub-po
 html:has(body.public) { scroll-padding-top: 110px; }
 .pub-topbar.topbar { position: sticky; }
 .pub-topbar .topbar-inner { transition: min-height .25s ease-out, padding .25s ease-out; }
-.pub-emblem { transition: width .25s ease-out, height .25s ease-out, margin .25s ease-out; }
+.pub-emblem { transition: width .25s ease-out, height .25s ease-out, margin .25s ease-out, padding .25s ease-out, border-width .25s ease-out, box-shadow .25s ease-out; }
 .is-scrolled .pub-topbar .topbar-inner { min-height: 54px; }
-.is-scrolled .pub-emblem { width: 72px; height: 72px; margin: 4px 14px -22px; }
+/* Gescrollt sitzt das Logo ganz in der Leiste */
+.is-scrolled .pub-emblem { width: 46px; height: 46px; margin: 4px 14px; padding: 1px; border-width: 2px; box-shadow: none; }
 @media (max-width: 860px) {
   .pub-actions { max-height: 40px; transition: max-height .25s ease-out, margin .25s ease-out, opacity .15s, visibility .25s; }
   .is-scrolled .pub-topbar .topbar-inner { min-height: 0; padding: 5px 8px; }
-  .is-scrolled .pub-emblem { width: 56px; height: 56px; margin: 0 6px -18px; }
+  .is-scrolled .pub-emblem { width: 40px; height: 40px; margin: 0 6px; }
   .is-scrolled .pub-actions { max-height: 0; margin-top: 0; opacity: 0; visibility: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
