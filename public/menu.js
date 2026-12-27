@@ -1,5 +1,5 @@
 'use strict';
-// Öffentliche Seiten: merkt sich, ob hinuntergescrollt wurde. Die Leiste wird dann auf schmalen Bildschirmen kleiner (style.css).
+// Öffentliche Seiten: merkt sich, ob hinuntergescrollt wurde. Leiste und Logo werden dann kleiner (style.css).
 // Eigene kleine Datei, weil die Kopie auf GitHub Pages app.js nicht lädt.
 (() => {
   const root = document.documentElement;
