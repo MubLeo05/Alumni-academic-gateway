@@ -7,15 +7,18 @@
   @view-transition { navigation: auto; }
 }
 
-.pub-nav a.active::before { view-transition-name: menue-flaeche; }
-.pub-nav a:nth-child(1) { view-transition-name: menue-1; }
-.pub-nav a:nth-child(2) { view-transition-name: menue-2; }
-.pub-nav a:nth-child(3) { view-transition-name: menue-3; }
-.pub-nav a:nth-child(4) { view-transition-name: menue-4; }
+.pub-nav-link.active::before { view-transition-name: menue-flaeche; }
+.pub-nav-link:nth-child(1) { view-transition-name: menue-1; }
+.pub-nav-link:nth-child(2) { view-transition-name: menue-2; }
+.pub-nav-link:nth-child(4) { view-transition-name: menue-3; }
+.pub-nav-link:nth-child(5) { view-transition-name: menue-4; }
+.pub-emblem { view-transition-name: menue-logo; }
 
 /* Die Schrift bleibt über der gleitenden Fläche. */
 ::view-transition-group(menue-flaeche) { z-index: 1; animation-duration: .4s; animation-timing-function: cubic-bezier(.3, .8, .3, 1); }
 ::view-transition-group(menue-1), ::view-transition-group(menue-2), ::view-transition-group(menue-3), ::view-transition-group(menue-4) { z-index: 2; }
+/* Zwischen Verein und Anlässe gleitet die Fläche hinter dem Logo durch. */
+::view-transition-group(menue-logo) { z-index: 3; }
 /* Die Fläche wird mitgezogen statt überblendet, damit sie unterwegs nicht durchscheint. */
 ::view-transition-old(menue-flaeche) { display: none; }
 ::view-transition-new(menue-flaeche) { animation: none; width: 100%; height: 100%; }
