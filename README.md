@@ -18,6 +18,8 @@ Website des Alumni-Vereins: eine **öffentliche Vereinswebsite** (`/`) und der *
 
 Alle Texte bearbeitet der Admin unter **Admin → Öffentliche Website**.
 
+Dort lädt er auch die Fotos des Vorstands hoch und wählt den Ausschnitt (verschieben und vergrössern). Öffentlich ist nur der Ausschnitt; das ganze Foto bleibt in `data/fotos` und ist nur für den Vorstand abrufbar, damit der Ausschnitt später änderbar bleibt.
+
 ## Mitgliederbereich
 
 Jedes Vorstandsmitglied hat ein eigenes Login.

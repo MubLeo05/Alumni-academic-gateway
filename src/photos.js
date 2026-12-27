@@ -111,18 +111,42 @@ function setCover(eventId, id) {
 }
 
 // ---------- Porträts für die Vorstandsliste ----------
-/** Setzt, ersetzt oder entfernt (file = null) das Porträt eines Kontos. Liefert eine Fehlermeldung oder null. */
-function setPortrait(user, file) {
-  let name = null;
-  if (file) {
-    const clean = file.size <= MAX_PHOTO_BYTES ? stripJpeg(fs.readFileSync(file.path)) : null;
-    if (!clean) return 'Das Foto konnte nicht übernommen werden. Bitte lade ein normales Foto (JPG) hoch.';
-    name = `p${user.id}-${crypto.randomBytes(8).toString('hex')}.jpg`;
-    fs.writeFileSync(path.join(PHOTO_DIR, name), clean);
-  }
-  db.prepare('UPDATE users SET photo = ? WHERE id = ?').run(name, user.id);
-  if (user.photo) removeFile(path.join(PHOTO_DIR, user.photo));
+const savePortraitFile = (userId, data) => {
+  const name = `p${userId}-${crypto.randomBytes(8).toString('hex')}.jpg`;
+  fs.writeFileSync(path.join(PHOTO_DIR, name), data);
+  return name;
+};
+
+/** Ausschnitt aus dem Formular prüfen. Liefert ihn als Text für die Datenbank oder null. */
+function parseCrop(value) {
+  const n = String(value || '').split(' ').map(Number);
+  return n.length === 3 && n.every((v) => v >= 0 && v <= 1) && n[2] > 0 ? n.join(' ') : null;
+}
+
+/**
+ * Speichert ein Porträt. Liefert eine Fehlermeldung oder null.
+ * files: zuerst das Bild für die Website, danach bei einem neuen Foto das ganze Foto, damit der Ausschnitt später änderbar bleibt.
+ * source: Dateiname des bestehenden ganzen Fotos, wenn nur dessen Ausschnitt geändert wird.
+ */
+function setPortrait(user, files, { crop = null, source = null } = {}) {
+  const current = user.photo_original || user.photo;
+  if (source && source !== current) return 'Das Foto wurde inzwischen geändert. Bitte wähle den Ausschnitt nochmals.';
+  const clean = files.slice(0, source ? 1 : 2).map((f) => (f.size <= MAX_PHOTO_BYTES ? stripJpeg(fs.readFileSync(f.path)) : null));
+  if (!clean.length || clean.includes(null)) return 'Das Foto konnte nicht übernommen werden. Bitte lade ein normales Foto (JPG) hoch.';
+  const photo = savePortraitFile(user.id, clean[0]);
+  const original = source || (clean[1] ? savePortraitFile(user.id, clean[1]) : null);
+  db.prepare('UPDATE users SET photo = ?, photo_original = ?, photo_crop = ? WHERE id = ?').run(photo, original, original && parseCrop(crop), user.id);
+  removePortraitFiles(user, original);
   return null;
+}
+
+function removePortraitFiles(user, keep = null) {
+  [user.photo, user.photo_original].forEach((name) => { if (name && name !== keep) removeFile(path.join(PHOTO_DIR, name)); });
+}
+
+function deletePortrait(user) {
+  db.prepare('UPDATE users SET photo = NULL, photo_original = NULL, photo_crop = NULL WHERE id = ?').run(user.id);
+  removePortraitFiles(user);
 }
 
 /** Porträts sind nur öffentlich, solange die Person in der Vorstandsliste auf der Website steht. */
@@ -137,14 +161,14 @@ const removeEventPhotoFiles = (photos) => photos.forEach((p) => removeFile(path.
 
 /**
  * Liefert nur Bilder aus, die auf der Website sind. Fotos zu einem noch nicht veröffentlichten
- * Rückblick (oder das Titelbild eines internen Events) sieht nur der Vorstand.
+ * Rückblick (oder das Titelbild eines internen Events) und nicht zugeschnittene Porträts sieht nur der Vorstand.
  */
 function sendPhoto(req, res) {
   const p = db.prepare(
     `SELECT p.filename, p.event_id, p.is_teaser, e.is_public, e.recap_published, e.date FROM site_photos p
      LEFT JOIN events e ON e.id = p.event_id WHERE p.filename = ?`
   ).get(String(req.params.name));
-  const isPortrait = !p && !!db.prepare('SELECT 1 FROM users WHERE photo = ?').get(String(req.params.name));
+  const isPortrait = !p && !!db.prepare('SELECT 1 FROM users WHERE ? IN (photo, photo_original)').get(String(req.params.name));
   const isPublic = isPortrait ? portraitIsPublic(req.params.name) : p && (p.event_id === null || (p.is_teaser ? p.is_public : p.recap_published && p.date <= today()));
   const isBoard = req.user && req.user.account_type === 'vorstand';
   if (!(p || isPortrait) || !(isPublic || isBoard)) return res.status(404).end();
@@ -156,5 +180,5 @@ function sendPhoto(req, res) {
 
 module.exports = {
   PHOTO_DIR, MAX_EVENT_PHOTOS, allPhotos, heroPhoto, galleryPhotos, setHero, deletePhoto,
-  eventPhotos, allEventPhotos, teaserPhoto, setTeaser, setPortrait, addEventPhotos, setCover, removeEventPhotoFiles, stripJpeg, sendPhoto,
+  eventPhotos, allEventPhotos, teaserPhoto, setTeaser, setPortrait, deletePortrait, addEventPhotos, setCover, removeEventPhotoFiles, stripJpeg, sendPhoto,
 };
