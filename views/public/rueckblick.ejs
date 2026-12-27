@@ -1,16 +1,35 @@
 <%- include('_header') %>
-<article class="wrap pub-section pub-post">
-  <p><a href="/anlaesse">← Alle Anlässe</a></p>
-  <% if (preview) { %><div class="flash flash-info">Vorschau: Diesen Beitrag sieht im Moment nur der Vorstand.</div><% } %>
-  <p class="eyebrow">Rückblick</p>
-  <h1><%= ev.name %></h1>
-  <p class="muted"><%= fmtDate(ev.date) %><%= ev.location ? ' · ' + ev.location : '' %></p>
-  <% if (photos.length) { %><img class="pub-post-cover" src="/fotos/<%= photos[0].filename %>" alt="<%= photos[0].alt %>"><% } %>
-  <% if (ev.recap_text) { %><div class="prose pub-text"><%= ev.recap_text %></div><% } %>
-  <% if (photos.length > 1) { %>
-    <div class="pub-post-photos">
-      <% photos.slice(1).forEach(function (p) { %><img src="/fotos/<%= p.filename %>" alt="<%= p.alt %>" loading="lazy"><% }) %>
+<% if (preview) { %><div class="wrap"><div class="flash flash-info top-gap">Vorschau: Diesen Beitrag sieht im Moment nur der Vorstand.</div></div><% } %>
+<article class="pub-post">
+  <%- include('_event-head', { ev: ev, label: 'Rückblick', photo: cover }) %>
+  <% if (paragraphs.length || prints.length) { %>
+    <div class="wrap pub-story <%= prints.length && paragraphs.length ? 'has-prints' : '' %>">
+      <% if (paragraphs.length) { %>
+        <div class="pub-story-text">
+          <% paragraphs.forEach(function (text, i) { %><p class="prose <%= i === 0 && hasLead ? 'pub-story-lead' : '' %>"><%= text %></p><% }) %>
+        </div>
+      <% } %>
+      <% if (prints.length) { %>
+        <div class="pub-prints">
+          <% prints.forEach(function (p) { %><a href="/fotos/<%= p.filename %>"><img src="/fotos/<%= p.filename %>" alt="<%= p.alt %>" loading="lazy"></a><% }) %>
+        </div>
+      <% } %>
+    </div>
+  <% } %>
+  <% if (rows.length) { %>
+    <div class="wrap pub-mosaic">
+      <% rows.forEach(function (row) { %><% row.forEach(function (p) { %><a class="of-<%= row.length %>" href="/fotos/<%= p.filename %>"><img src="/fotos/<%= p.filename %>" alt="<%= p.alt %>" loading="lazy"></a><% }) %><% }) %>
     </div>
   <% } %>
 </article>
+<section class="pub-next">
+  <div class="wrap">
+    <h2 class="pub-h2">Beim nächsten Mal dabei?</h2>
+    <p>Schau, was als Nächstes ansteht, oder werde Mitglied und bleib mit uns in Kontakt.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="/anlaesse">Unsere Anlässe</a>
+      <a class="btn btn-outline" href="/mitglied-werden">Mitglied werden</a>
+    </div>
+  </div>
+</section>
 <%- include('_footer') %>

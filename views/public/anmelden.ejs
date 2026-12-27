@@ -1,10 +1,6 @@
 <%- include('_header') %>
-<section class="wrap pub-section pub-narrow">
-  <p><a href="/anlaesse">← Alle Anlässe</a></p>
-  <p class="eyebrow">Anmeldung</p>
-  <h1><%= ev.name %></h1>
-  <p class="muted"><%= fmtDate(ev.date) %><%= ev.location ? ' · ' + ev.location : '' %></p>
-  <% if (teaser) { %><img class="pub-post-cover pub-signup-cover" src="/fotos/<%= teaser.filename %>" alt="<%= teaser.alt %>"><% } %>
+<%- include('_event-head', { ev: ev, label: 'Anmeldung', photo: teaser }) %>
+<section class="wrap pub-section pub-narrow pub-signup">
   <% if (sent) { %>
     <div class="card pub-thanks">
       <h2>Du bist angemeldet!</h2>

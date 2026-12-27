@@ -42,6 +42,13 @@ function fmtDate(iso) {
   return m ? `${m[3]}.${m[2]}.${m[1]}` : iso;
 }
 
+/** 'YYYY-MM-DD' -> 'Donnerstag, 12. November 2026' */
+function fmtDateLong(iso) {
+  const d = new Date(`${String(iso).slice(0, 10)}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return fmtDate(iso);
+  return d.toLocaleDateString('de-CH', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+
 /** SQLite-UTC-Zeitstempel -> lokale Zeit in Zürich */
 function fmtDateTime(ts) {
   if (!ts) return '';
@@ -128,7 +135,7 @@ function locals(req, res, next) {
   res.locals.path = req.path;
   res.locals.originalUrl = req.originalUrl;
   Object.assign(res.locals, {
-    fmtCHF, fmtDate, fmtDateTime, centsToInput, today,
+    fmtCHF, fmtDate, fmtDateLong, fmtDateTime, centsToInput, today,
     POSITIONS, STATUS_LABELS, CHOICE_LABELS, PAID_BY, paidByLabel, settledLabel, positionsOf,
     isMemberOnly: !!req.user && req.user.account_type === 'mitglied',
     isSchool: !!req.user && req.user.account_type === 'schule',
@@ -143,6 +150,6 @@ function locals(req, res, next) {
 
 module.exports = {
   POSITIONS, STATUS_LABELS, CHOICE_LABELS, PAID_BY, paidByLabel, settledLabel,
-  fmtCHF, fmtDate, fmtDateTime, parseAmount, centsToInput, isIsoDate, today, str,
+  fmtCHF, fmtDate, fmtDateLong, fmtDateTime, parseAmount, centsToInput, isIsoDate, today, str,
   flash, randomPassword, removeFile, toCsv, locals,
 };

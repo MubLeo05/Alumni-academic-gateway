@@ -88,13 +88,30 @@ router.get('/anlaesse', (req, res) => {
   });
 });
 
+/** Teilt Fotos in Reihen zu zwei oder drei auf, damit nie eines allein übrig bleibt. */
+function photoRows(photos) {
+  const sizes = photos.length === 1 ? [1] : Array(Math.floor(photos.length / 3)).fill(3);
+  if (photos.length % 3 === 2) sizes.unshift(2);
+  if (photos.length > 1 && photos.length % 3 === 1) sizes.splice(0, 1, 2, 2);
+  let from = 0;
+  return sizes.map((n) => photos.slice(from, (from += n)));
+}
+
+/** Aufbau eines Rückblicks: Titelbild, zwei Fotos neben dem Text, der Rest darunter in Reihen. */
+function recapLayout(ev) {
+  const [cover = null, ...rest] = eventPhotos(ev.id);
+  const paragraphs = (ev.recap_text || '').replace(/\r/g, '').split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
+  const prints = paragraphs.length ? rest.splice(0, 2) : [];
+  return { cover, paragraphs, prints, rows: photoRows(rest), hasLead: paragraphs.length > 1 && paragraphs[0].length <= 220 };
+}
+
 // Rückblick auf einen Anlass. Der Vorstand sieht ihn schon vor der Veröffentlichung als Vorschau.
 router.get('/anlaesse/:id', (req, res) => {
   const ev = db.prepare(`SELECT ${EVENT_COLS} FROM events WHERE id = ? AND date <= ?`).get(Number(req.params.id), today());
   const isBoard = req.user && req.user.account_type === 'vorstand';
   if (!ev || !(ev.recap_published || isBoard)) return res.redirect('/anlaesse');
   res.render('public/rueckblick', {
-    title: ev.name, page: 'anlaesse', ev, photos: eventPhotos(ev.id), preview: !ev.recap_published,
+    title: ev.name, page: 'anlaesse', ev, preview: !ev.recap_published, ...recapLayout(ev),
   });
 });
 
