@@ -758,15 +758,13 @@ main > .pub-hero:first-child, main > .pub-event-head:first-child, main > .pub-po
 .school-figures .neg { color: var(--red); }
 @media (max-width: 640px) { .school-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* Leiste auf schmalen Bildschirmen: bleibt beim Scrollen oben stehen und wird kleiner. Die Höhe --bar bleibt, damit der Inhalt nicht springt. */
+/* Leiste und Logo bleiben beim Scrollen oben stehen und werden kleiner (menu.js). Die Höhe --bar bleibt, damit der Inhalt nicht springt. */
 html:has(body.public) { scroll-padding-top: 110px; }
-@media (max-width: 1120px) {
-  .pub-topbar.topbar { position: sticky; }
-  .pub-topbar .topbar-inner { transition: min-height .25s ease-out, padding .25s ease-out; }
-  .pub-emblem { transition: width .25s ease-out, height .25s ease-out, margin .25s ease-out; }
-  .is-scrolled .pub-topbar .topbar-inner { min-height: 54px; }
-  .is-scrolled .pub-emblem { width: 76px; height: 76px; margin: 4px 10px -26px; }
-}
+.pub-topbar.topbar { position: sticky; }
+.pub-topbar .topbar-inner { transition: min-height .25s ease-out, padding .25s ease-out; }
+.pub-emblem { transition: width .25s ease-out, height .25s ease-out, margin .25s ease-out; }
+.is-scrolled .pub-topbar .topbar-inner { min-height: 54px; }
+.is-scrolled .pub-emblem { width: 72px; height: 72px; margin: 4px 14px -22px; }
 @media (max-width: 860px) {
   .pub-actions { max-height: 40px; transition: max-height .25s ease-out, margin .25s ease-out, opacity .15s, visibility .25s; }
   .is-scrolled .pub-topbar .topbar-inner { min-height: 0; padding: 5px 8px; }
