@@ -1,7 +1,7 @@
 <%- include('../partials/header') %>
-<p class="crumbs"><a href="/admin/benutzer">← Benutzer</a></p>
+<p class="crumbs"><a href="/mitgliederbereich/admin/benutzer">← Benutzer</a></p>
 <h1><%= title %></h1>
-<form method="post" action="<%= isNew ? '/admin/benutzer/neu' : '/admin/benutzer/' + u.id %>" class="card stack narrow">
+<form method="post" action="<%= isNew ? '/mitgliederbereich/admin/benutzer/neu' : '/mitgliederbereich/admin/benutzer/' + u.id %>" class="card stack narrow">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
   <label>Benutzername
     <% if (isNew) { %>
@@ -59,7 +59,7 @@
   <% } %>
   <div class="actions">
     <button class="btn btn-primary" type="submit"><%= isNew ? 'Benutzer erstellen' : 'Speichern' %></button>
-    <a class="btn btn-ghost" href="/admin/benutzer">Abbrechen</a>
+    <a class="btn btn-ghost" href="/mitgliederbereich/admin/benutzer">Abbrechen</a>
   </div>
 </form>
 <%- include('../partials/footer') %>

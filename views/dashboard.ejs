@@ -5,31 +5,31 @@
     <p class="muted"><%= clubName %> · <%= activeUsers %> aktive Vorstandskonten</p>
   </div>
   <div class="actions">
-    <a class="btn btn-primary" href="/finanzen/neu">+ Quittung einreichen</a>
-    <a class="btn" href="/abstimmungen/neu">+ Abstimmung</a>
-    <a class="btn" href="/events/neu">+ Event</a>
+    <a class="btn btn-primary" href="/mitgliederbereich/finanzen/neu">+ Quittung einreichen</a>
+    <a class="btn" href="/mitgliederbereich/abstimmungen/neu">+ Abstimmung</a>
+    <a class="btn" href="/mitgliederbereich/events/neu">+ Event</a>
   </div>
 </div>
 
 <% if (openVotes) { %>
 <section class="card highlight-card vote-hint">
   <div><p class="eyebrow">Deine Stimme zählt</p><p><strong><%= openVotes === 1 ? 'Eine Wahl oder Abstimmung wartet' : openVotes + ' Wahlen oder Abstimmungen warten' %> auf deine Stimme.</strong></p></div>
-  <a class="btn btn-primary" href="/wahlen">Jetzt abstimmen</a>
+  <a class="btn btn-primary" href="/mitgliederbereich/wahlen">Jetzt abstimmen</a>
 </section>
 <% } %>
 
 <div class="stats">
-  <a class="stat card" href="/finanzen">
+  <a class="stat card" href="/mitgliederbereich/finanzen">
     <span class="stat-label">Kontostand</span>
     <span class="stat-value <%= finance.balance < 0 ? 'neg' : '' %>"><%= fmtCHF(finance.balance) %></span>
     <span class="stat-sub">Einnahmen <%= fmtCHF(finance.income) %> · Ausgaben <%= fmtCHF(finance.expenses) %></span>
   </a>
-  <a class="stat card" href="/finanzen?status=offen">
+  <a class="stat card" href="/mitgliederbereich/finanzen?status=offen">
     <span class="stat-label">Offene Quittungen</span>
     <span class="stat-value"><%= finance.pendingCount %></span>
     <span class="stat-sub"><%= fmtCHF(finance.pending) %> warten auf Prüfung</span>
   </a>
-  <a class="stat card" href="/abstimmungen">
+  <a class="stat card" href="/mitgliederbereich/abstimmungen">
     <span class="stat-label">Offene Abstimmungen</span>
     <span class="stat-value"><%= openPolls.length %></span>
     <span class="stat-sub"><%= openPolls.filter(function (p) { return !p.my_choice; }).length %> davon ohne deine Stimme</span>
@@ -43,10 +43,10 @@
     <% mySettlements.forEach(function (s) { %>
       <div class="settle-box is-mine <%= s.paid_out_at ? 'is-paid' : '' %>">
         <span class="settle-amount"><%= fmtCHF(s.amount_cents) %></span>
-        <span class="settle-name"><a href="/events/<%= s.event_id %>#abrechnung"><%= s.event_name %></a></span>
+        <span class="settle-name"><a href="/mitgliederbereich/events/<%= s.event_id %>#abrechnung"><%= s.event_name %></a></span>
         <% if (s.paid_out_at) { %>
           <span class="settle-state">Überwiesen am <%= fmtDateTime(s.paid_out_at) %></span>
-          <form method="post" action="/events/<%= s.event_id %>/abrechnung/<%= s.user_id %>/bestaetigen">
+          <form method="post" action="/mitgliederbereich/events/<%= s.event_id %>/abrechnung/<%= s.user_id %>/bestaetigen">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
             <input type="hidden" name="back" value="start">
             <label class="check confirm-check"><input type="checkbox" required> Ich habe das Geld erhalten</label>
@@ -67,28 +67,28 @@
   <ul class="list">
     <% if (toReview) { %>
       <li>
-        <a href="/finanzen/pruefen"><%= toReview %> <%= toReview === 1 ? 'Quittung wartet' : 'Quittungen warten' %> auf deine Prüfung</a>
-        <a class="btn btn-small btn-primary" href="/finanzen/pruefen">Jetzt prüfen</a>
+        <a href="/mitgliederbereich/finanzen/pruefen"><%= toReview %> <%= toReview === 1 ? 'Quittung wartet' : 'Quittungen warten' %> auf deine Prüfung</a>
+        <a class="btn btn-small btn-primary" href="/mitgliederbereich/finanzen/pruefen">Jetzt prüfen</a>
       </li>
     <% } %>
     <% if (openMessages) { %>
       <li>
-        <a href="/nachrichten"><%= openMessages %> <%= openMessages === 1 ? 'offene Nachricht' : 'offene Nachrichten' %> über das Kontaktformular</a>
+        <a href="/mitgliederbereich/nachrichten"><%= openMessages %> <%= openMessages === 1 ? 'offene Nachricht' : 'offene Nachrichten' %> über das Kontaktformular</a>
         <span class="badge badge-warn">beantworten</span>
       </li>
     <% } %>
     <% if (newApplications) { %>
       <li>
-        <a href="/mitglieder#anmeldungen"><%= newApplications %> neue Anmeldung<%= newApplications === 1 ? '' : 'en' %> über «Mitglied werden»</a>
+        <a href="/mitgliederbereich/mitglieder#anmeldungen"><%= newApplications %> neue Anmeldung<%= newApplications === 1 ? '' : 'en' %> über «Mitglied werden»</a>
         <span class="badge badge-warn">prüfen</span>
       </li>
     <% } %>
     <% pendingFees.forEach(function (f) { %>
       <li>
-        <a href="/events/<%= f.event_id %>#beitraege">Teilnahmebeiträge «<%= f.event_name %>»</a>
+        <a href="/mitgliederbereich/events/<%= f.event_id %>#beitraege">Teilnahmebeiträge «<%= f.event_name %>»</a>
         <span class="muted small"><%= fmtCHF(f.amount_cents) %></span>
         <span class="badge badge-warn">Genehmigung nötig</span>
-        <form method="post" action="/finanzen/<%= f.id %>/pruefen" class="inline">
+        <form method="post" action="/mitgliederbereich/finanzen/<%= f.id %>/pruefen" class="inline">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <input type="hidden" name="back" value="start">
           <button class="btn btn-small btn-primary" name="action" value="genehmigen" type="submit">Genehmigen &amp; gutschreiben</button>
@@ -97,7 +97,7 @@
     <% }) %>
     <% todoSettlements.forEach(function (s) { %>
       <li>
-        <a href="/events/<%= s.id %>#abrechnung">Abrechnung «<%= s.name %>»</a>
+        <a href="/mitgliederbereich/events/<%= s.id %>#abrechnung">Abrechnung «<%= s.name %>»</a>
         <span class="muted small"><%= s.persons %> Person(en) · <%= fmtCHF(s.total) %></span>
         <span class="badge badge-warn"><%= (s.approved_praes_at && s.approved_quaestor_at) ? s.open_payouts + ' Überweisung(en) offen' : 'Freigabe nötig' %></span>
       </li>
@@ -108,14 +108,14 @@
 
 <div class="grid-2">
   <section class="card">
-    <div class="card-head"><h2>Offene Abstimmungen</h2><a href="/abstimmungen">Alle</a></div>
+    <div class="card-head"><h2>Offene Abstimmungen</h2><a href="/mitgliederbereich/abstimmungen">Alle</a></div>
     <% if (!openPolls.length) { %>
       <p class="muted">Keine offenen Abstimmungen.</p>
     <% } else { %>
       <ul class="list">
         <% openPolls.forEach(function (p) { %>
           <li>
-            <a href="/abstimmungen/<%= p.id %>"><%= p.title %></a>
+            <a href="/mitgliederbereich/abstimmungen/<%= p.id %>"><%= p.title %></a>
             <% if (p.my_choice) { %>
               <span class="badge badge-ok">abgestimmt: <%= CHOICE_LABELS[p.my_choice] %></span>
             <% } else { %>
@@ -129,14 +129,14 @@
   </section>
 
   <section class="card">
-    <div class="card-head"><h2>Nächste Events</h2><a href="/events">Alle</a></div>
+    <div class="card-head"><h2>Nächste Events</h2><a href="/mitgliederbereich/events">Alle</a></div>
     <% if (!upcomingEvents.length) { %>
       <p class="muted">Keine geplanten Events.</p>
     <% } else { %>
       <ul class="list">
         <% upcomingEvents.forEach(function (e) { %>
           <li>
-            <a href="/events/<%= e.id %>"><%= e.name %></a>
+            <a href="/mitgliederbereich/events/<%= e.id %>"><%= e.name %></a>
             <span class="muted small"><%= fmtDate(e.date) %><%= e.location ? ' · ' + e.location : '' %></span>
             <span class="badge"><%= e.present_count %>/<%= e.guest_count %> anwesend</span>
           </li>
@@ -148,14 +148,14 @@
   <%- include('partials/my-events') %>
 
   <section class="card">
-    <div class="card-head"><h2>Meine Quittungen</h2><a href="/finanzen/neu">Neue einreichen</a></div>
+    <div class="card-head"><h2>Meine Quittungen</h2><a href="/mitgliederbereich/finanzen/neu">Neue einreichen</a></div>
     <% if (!myReceipts.length) { %>
       <p class="muted">Du hast noch keine Quittungen eingereicht.</p>
     <% } else { %>
       <ul class="list">
         <% myReceipts.forEach(function (t) { %>
           <li>
-            <a href="/finanzen/<%= t.id %>"><%= t.description %></a>
+            <a href="/mitgliederbereich/finanzen/<%= t.id %>"><%= t.description %></a>
             <span class="muted small"><%= fmtDate(t.date) %> · <%= fmtCHF(t.amount_cents) %></span>
             <span class="badge status-<%= t.status %>"><%= STATUS_LABELS[t.status] %></span>
             <% if (t.status === 'genehmigt' && t.reimburse) { %>
@@ -168,7 +168,7 @@
   </section>
 
   <section class="card">
-    <div class="card-head"><h2>Vorstand</h2><% if (isAdmin) { %><a href="/admin/benutzer">Verwalten</a><% } %></div>
+    <div class="card-head"><h2>Vorstand</h2><% if (isAdmin) { %><a href="/mitgliederbereich/admin/benutzer">Verwalten</a><% } %></div>
     <ul class="list board">
       <% board.forEach(function (b) { %>
         <li>
@@ -187,7 +187,7 @@
   <section class="card">
     <div class="card-head"><h2>Rückerstattungen offen</h2></div>
     <p><strong><%= finance.toReimburseCount %></strong> genehmigte Auslagen (<%= fmtCHF(finance.toReimburse) %>) müssen noch an Vorstandsmitglieder zurückbezahlt werden.</p>
-    <a class="btn" href="/finanzen?status=genehmigt&art=ausgabe">Ansehen</a>
+    <a class="btn" href="/mitgliederbereich/finanzen?status=genehmigt&art=ausgabe">Ansehen</a>
   </section>
   <% } %>
 </div>

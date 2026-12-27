@@ -1,5 +1,5 @@
 <%- include('../partials/header') %>
-<p class="crumbs"><a href="<%= isMemberOnly ? '/mitgliederbereich' : '/finanzen' %>">← <%= isMemberOnly ? 'Übersicht' : 'Finanzen' %></a></p>
+<p class="crumbs"><a href="<%= isMemberOnly ? '/mitgliederbereich' : '/mitgliederbereich/finanzen' %>">← <%= isMemberOnly ? 'Übersicht' : 'Finanzen' %></a></p>
 <div class="page-head">
   <div>
     <h1><%= t.description %></h1>
@@ -13,7 +13,7 @@
     Um sie zu ändern, passe die Zahlungen an: <a href="<%= source.href %>"><%= source.label %></a>.
     <% if (/^eventfees:/.test(t.source)) { %><br>Teilnahmebeiträge werden erst dem Konto gutgeschrieben, wenn die Präsidentin oder der Vize-Präsident sie genehmigt. Ändert sich der Betrag, braucht es eine neue Genehmigung.<% } %></div>
   <% if (canApproveFees) { %>
-    <form method="post" action="/finanzen/<%= t.id %>/pruefen" class="card actions">
+    <form method="post" action="/mitgliederbereich/finanzen/<%= t.id %>/pruefen" class="card actions">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <% if (t.status === 'genehmigt') { %>
         <span class="muted">Gutgeschrieben<%= t.reviewer ? ' von ' + t.reviewer : '' %>, <%= fmtDateTime(t.reviewed_at) %>.</span>
@@ -30,8 +30,8 @@
       <dt>Betrag</dt><dd class="<%= t.kind === 'einnahme' ? 'pos' : 'neg' %>"><strong><%= fmtCHF(t.amount_cents) %></strong></dd>
       <dt>Datum</dt><dd><%= fmtDate(t.date) %></dd>
       <dt>Kategorie</dt><dd><%= t.category || '–' %></dd>
-      <dt>Event</dt><dd><% if (t.event_id && !isMemberOnly) { %><a href="/events/<%= t.event_id %>"><%= t.event_name %></a><% } else { %><%= t.event_name || '–' %><% } %></dd>
-      <% if (!isMemberOnly) { %><dt>Budget</dt><dd><% if (t.budget_id) { %><a href="/finanzen/budgets/<%= t.budget_id %>"><%= t.budget_title %></a><% } else { %>–<% } %></dd><% } %>
+      <dt>Event</dt><dd><% if (t.event_id && !isMemberOnly) { %><a href="/mitgliederbereich/events/<%= t.event_id %>"><%= t.event_name %></a><% } else { %><%= t.event_name || '–' %><% } %></dd>
+      <% if (!isMemberOnly) { %><dt>Budget</dt><dd><% if (t.budget_id) { %><a href="/mitgliederbereich/finanzen/budgets/<%= t.budget_id %>"><%= t.budget_title %></a><% } else { %>–<% } %></dd><% } %>
       <% if (t.kind === 'ausgabe') { %>
         <dt>Bezahlt durch</dt><dd><%= paidByLabel(t) || '–' %></dd>
         <% if (t.paid_by === 'privat') { %>
@@ -50,9 +50,9 @@
       <% } %>
     </dl>
     <div class="actions">
-      <% if (canEdit) { %><a class="btn" href="/finanzen/<%= t.id %>/bearbeiten">Bearbeiten</a><% } %>
+      <% if (canEdit) { %><a class="btn" href="/mitgliederbereich/finanzen/<%= t.id %>/bearbeiten">Bearbeiten</a><% } %>
       <% if (canDelete) { %>
-        <form method="post" action="/finanzen/<%= t.id %>/loeschen" class="inline" data-confirm="Diese Buchung endgültig löschen?">
+        <form method="post" action="/mitgliederbereich/finanzen/<%= t.id %>/loeschen" class="inline" data-confirm="Diese Buchung endgültig löschen?">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <button class="btn btn-danger" type="submit">Löschen</button>
         </form>
@@ -64,9 +64,9 @@
     <h2>Beleg</h2>
     <% if (t.receipt_file) { %>
       <% if (/\.(jpe?g|png|webp)$/i.test(t.receipt_file)) { %>
-        <a href="/dateien/<%= t.receipt_file %>" target="_blank" rel="noopener"><img class="receipt-img" src="/dateien/<%= t.receipt_file %>" alt="Quittung"></a>
+        <a href="/mitgliederbereich/dateien/<%= t.receipt_file %>" target="_blank" rel="noopener"><img class="receipt-img" src="/mitgliederbereich/dateien/<%= t.receipt_file %>" alt="Quittung"></a>
       <% } %>
-      <p><a class="btn" href="/dateien/<%= t.receipt_file %>" target="_blank" rel="noopener">📎 <%= t.receipt_name || 'Beleg öffnen' %></a></p>
+      <p><a class="btn" href="/mitgliederbereich/dateien/<%= t.receipt_file %>" target="_blank" rel="noopener">📎 <%= t.receipt_name || 'Beleg öffnen' %></a></p>
     <% } else { %>
       <p class="muted">Kein Beleg hochgeladen.</p>
     <% } %>
@@ -82,7 +82,7 @@
   <section class="card">
     <h2><%= canReview ? 'Prüfung' : 'Zahlung' %></h2>
     <% if (canReview) { %>
-    <form method="post" action="/finanzen/<%= t.id %>/pruefen" class="stack">
+    <form method="post" action="/mitgliederbereich/finanzen/<%= t.id %>/pruefen" class="stack">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <% if (fromList) { %><input type="hidden" name="back" value="liste"><% } %>
       <% if (t.kind === 'ausgabe' && t.paid_by === 'privat' && t.status !== 'genehmigt') { %>
@@ -106,20 +106,20 @@
       <% var label = settledLabel(t); %>
       <% if (t.reimbursed_at) { %>
         <% if (!(t.paid_by === 'privat' && t.refund_by !== 'schule' && t.event_closed_at)) { %>
-          <form method="post" action="/finanzen/<%= t.id %>/erstattet" class="top-gap">
+          <form method="post" action="/mitgliederbereich/finanzen/<%= t.id %>/erstattet" class="top-gap">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
             <input type="hidden" name="undo" value="1">
             <button class="btn btn-outline" type="submit">«<%= label %>» zurücksetzen</button>
           </form>
         <% } %>
       <% } else if (!payoutBlocker) { %>
-        <form method="post" action="/finanzen/<%= t.id %>/erstattet" class="top-gap">
+        <form method="post" action="/mitgliederbereich/finanzen/<%= t.id %>/erstattet" class="top-gap">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <button class="btn btn-primary" type="submit"><%= isFinance ? 'Als ' + label + ' markieren' : 'Ich habe das Geld erhalten' %></button>
         </form>
-        <% if (t.event_id && isFinance) { %><p class="small"><a href="/events/<%= t.event_id %>#rueckerstattungen">Alle Rückerstattungen von «<%= t.event_name %>» auf einmal bestätigen →</a></p><% } %>
+        <% if (t.event_id && isFinance) { %><p class="small"><a href="/mitgliederbereich/events/<%= t.event_id %>#rueckerstattungen">Alle Rückerstattungen von «<%= t.event_name %>» auf einmal bestätigen →</a></p><% } %>
       <% } else { %>
-        <p class="muted small top-gap"><%= payoutBlocker %><% if (t.event_id) { %> <a href="/events/<%= t.event_id %>#abrechnung">Zur Event-Abrechnung</a><% } %></p>
+        <p class="muted small top-gap"><%= payoutBlocker %><% if (t.event_id) { %> <a href="/mitgliederbereich/events/<%= t.event_id %>#abrechnung">Zur Event-Abrechnung</a><% } %></p>
       <% } %>
     <% } %>
   </section>

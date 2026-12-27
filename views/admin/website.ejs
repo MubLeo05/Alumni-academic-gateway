@@ -1,5 +1,5 @@
 <%- include('../partials/header') %>
-<p class="crumbs"><a href="/admin/benutzer">← Admin</a></p>
+<p class="crumbs"><a href="/mitgliederbereich/admin/benutzer">← Admin</a></p>
 <div class="page-head">
   <div>
     <p class="eyebrow">Öffentliche Website</p>
@@ -8,7 +8,7 @@
   </div>
   <a class="btn btn-outline" href="/" target="_blank" rel="noopener">Website ansehen ↗</a>
 </div>
-<form method="post" action="/admin/website" class="card stack narrow">
+<form method="post" action="/mitgliederbereich/admin/website" class="card stack narrow">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
   <% Object.keys(FIELDS).forEach(function (k) { var f = FIELDS[k]; %>
     <label><%= f.label %>
@@ -38,8 +38,8 @@
   <% if (pages.enabled && pages.error) { %><div class="flash flash-error"><%= pages.error %></div><% } %>
   <p class="muted small">Entfernst du ein Foto, verschwindet es beim nächsten Hochladen auch dort. Wer es vorher gespeichert hat, behält es.</p>
   <div class="actions">
-    <form method="post" action="/admin/website/pages" class="inline" <% if (!pages.enabled) { %>data-confirm="Alle öffentlichen Seiten und Fotos jetzt ins Internet stellen und automatisch aktuell halten?"<% } %>><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="aktion" value="ein"><button class="btn btn-primary" type="submit"><%= pages.enabled ? 'Jetzt hochladen' : 'Einschalten und hochladen' %></button></form>
-    <% if (pages.enabled) { %><form method="post" action="/admin/website/pages" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="aktion" value="aus"><button class="btn btn-outline" type="submit">Ausschalten</button></form><% } %>
+    <form method="post" action="/mitgliederbereich/admin/website/pages" class="inline" <% if (!pages.enabled) { %>data-confirm="Alle öffentlichen Seiten und Fotos jetzt ins Internet stellen und automatisch aktuell halten?"<% } %>><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="aktion" value="ein"><button class="btn btn-primary" type="submit"><%= pages.enabled ? 'Jetzt hochladen' : 'Einschalten und hochladen' %></button></form>
+    <% if (pages.enabled) { %><form method="post" action="/mitgliederbereich/admin/website/pages" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="aktion" value="aus"><button class="btn btn-outline" type="submit">Ausschalten</button></form><% } %>
   </div>
 </section>
 
@@ -51,13 +51,13 @@
       <% if (u.photo) { %><img class="pub-portrait" src="/fotos/<%= u.photo %>" alt=""><% } %>
       <div>
         <strong><%= u.display_name %></strong>
-        <form method="post" action="/admin/website/vorstand/<%= u.id %>/foto" enctype="multipart/form-data" class="upload-row" data-portrait="<%= u.display_name %>">
+        <form method="post" action="/mitgliederbereich/admin/website/vorstand/<%= u.id %>/foto" enctype="multipart/form-data" class="upload-row" data-portrait="<%= u.display_name %>">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <input type="file" name="files" accept="image/*" required aria-label="Foto von <%= u.display_name %> auswählen">
           <% if (u.photo) { %><button class="btn btn-small btn-primary" type="button" data-crop-source="<%= u.photo_original || u.photo %>" data-crop="<%= u.photo_crop %>" hidden>Zuschneiden</button><% } %>
           <button class="btn btn-small <%= u.photo ? 'btn-outline' : 'btn-primary' %>" type="submit"><%= u.photo ? 'Foto ersetzen' : 'Foto hochladen' %></button>
         </form>
-        <% if (u.photo) { %><form method="post" action="/admin/website/vorstand/<%= u.id %>/foto-loeschen" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-outline" type="submit">Entfernen</button></form><% } %>
+        <% if (u.photo) { %><form method="post" action="/mitgliederbereich/admin/website/vorstand/<%= u.id %>/foto-loeschen" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-outline" type="submit">Entfernen</button></form><% } %>
       </div>
     </div>
   <% }) %>
@@ -89,9 +89,9 @@
           <img src="/fotos/<%= p.filename %>" alt="<%= p.alt %>" loading="lazy">
           <div class="actions">
             <% if (p.is_hero) { %><span class="badge badge-ok">Startbild</span><% } else { %>
-              <form method="post" action="/admin/website/fotos/<%= p.id %>/startbild" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-outline" type="submit">Als Startbild</button></form>
+              <form method="post" action="/mitgliederbereich/admin/website/fotos/<%= p.id %>/startbild" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-outline" type="submit">Als Startbild</button></form>
             <% } %>
-            <form method="post" action="/admin/website/fotos/<%= p.id %>/loeschen" class="inline" data-confirm="Dieses Foto von der Website entfernen und löschen?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-danger" type="submit">Entfernen</button></form>
+            <form method="post" action="/mitgliederbereich/admin/website/fotos/<%= p.id %>/loeschen" class="inline" data-confirm="Dieses Foto von der Website entfernen und löschen?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-danger" type="submit">Entfernen</button></form>
           </div>
         </div>
       <% }) %>

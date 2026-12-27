@@ -97,7 +97,7 @@ router.post('/neu', (req, res) => {
     .prepare('INSERT INTO events (name, date, location, description, fee_cents, is_public, public_text, signup_open, signup_until, share_with_school, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
     .run(e.name, e.date, e.location || null, e.description || null, e.fee_cents, e.is_public, e.public_text || null, e.signup_open, e.signup_until, e.share_with_school, req.user.id);
   flash(req, 'success', 'Event erstellt. Jetzt kannst du die Gästeliste erfassen.');
-  res.redirect(`/events/${info.lastInsertRowid}`);
+  res.redirect(`/mitgliederbereich/events/${info.lastInsertRowid}`);
 });
 
 router.get('/:id', (req, res) => {
@@ -167,15 +167,15 @@ router.post('/:id/abschliessen', (req, res) => {
   const e = loadEvent(req, res);
   if (!e) return;
   if (!S.canCloseEvent(req.user)) return forbidden(res);
-  if (e.closed_at) return res.redirect(`/events/${e.id}#abrechnung`);
+  if (e.closed_at) return res.redirect(`/mitgliederbereich/events/${e.id}#abrechnung`);
   const open = S.openReceiptsCount(e.id);
   if (open) {
     flash(req, 'error', `Es gibt noch ${open} ungeprüfte Quittung(en) zu diesem Event. Der Quästor muss sie zuerst genehmigen oder ablehnen.`);
-    return res.redirect(`/events/${e.id}#abrechnung`);
+    return res.redirect(`/mitgliederbereich/events/${e.id}#abrechnung`);
   }
   S.closeEvent(e.id, req.user.id);
   flash(req, 'success', 'Event abgeschlossen. Die Abrechnung ist erstellt (Knopf «Abrechnung (PDF)»). Jetzt müssen Präsidium und Quästor sie freigeben.');
-  res.redirect(`/events/${e.id}#abrechnung`);
+  res.redirect(`/mitgliederbereich/events/${e.id}#abrechnung`);
 });
 
 router.post('/:id/oeffnen', (req, res) => {
@@ -187,14 +187,14 @@ router.post('/:id/oeffnen', (req, res) => {
   // bei den Quittungen als «überwiesen» vermerkt und werden beim nächsten Abschluss nicht nochmals ausbezahlt.
   if (paidOut.length && !isAdmin(req.user)) {
     flash(req, 'error', 'Es wurde bereits Geld überwiesen. Nur der Admin kann dieses Event noch einmal öffnen.');
-    return res.redirect(`/events/${e.id}#abrechnung`);
+    return res.redirect(`/mitgliederbereich/events/${e.id}#abrechnung`);
   }
   S.reopenEvent(e.id);
   console.log(`[Event] «${e.name}» wieder geöffnet von ${(req.impersonator || req.user).username}${paidOut.length ? ` (${paidOut.length} Überweisung(en) bestanden schon)` : ''}`);
   flash(req, 'success', paidOut.length
     ? 'Event wieder geöffnet. Freigaben wurden zurückgesetzt. Schon überwiesene Beträge bleiben als überwiesen vermerkt und werden beim nächsten Abschluss nicht nochmals ausbezahlt.'
     : 'Event wieder geöffnet. Die Abrechnung und die Freigaben wurden zurückgesetzt.');
-  res.redirect(`/events/${e.id}#abrechnung`);
+  res.redirect(`/mitgliederbereich/events/${e.id}#abrechnung`);
 });
 
 const NO_DRAWING = 'Bitte unterschreibe zuerst im Feld, mit dem Finger oder der Maus.';
@@ -202,7 +202,7 @@ const NO_DRAWING = 'Bitte unterschreibe zuerst im Feld, mit dem Finger oder der 
 router.post('/:id/freigeben', (req, res) => {
   const e = loadEvent(req, res);
   if (!e) return;
-  if (!e.closed_at) return res.redirect(`/events/${e.id}`);
+  if (!e.closed_at) return res.redirect(`/mitgliederbereich/events/${e.id}`);
   const role = req.body.rolle === 'quaestor' ? 'quaestor' : 'praes';
   const allowed = role === 'quaestor' ? S.canApproveQuaestor(req.user) : S.canApprovePraesidium(req.user);
   if (!allowed) return forbidden(res);
@@ -210,20 +210,20 @@ router.post('/:id/freigeben', (req, res) => {
   const other = role === 'quaestor' ? e.approved_praes_by : e.approved_quaestor_by;
   if (other === req.user.id) {
     flash(req, 'error', 'Du hast die andere Freigabe schon gegeben. Die zweite Freigabe muss eine andere Person machen.');
-    return res.redirect(`/events/${e.id}#abrechnung`);
+    return res.redirect(`/mitgliederbereich/events/${e.id}#abrechnung`);
   }
   const undo = req.body.undo === '1';
   // Freigabe zurückziehen geht nur, solange noch nichts überwiesen wurde
   if (undo && S.settlementRows(e.id).some((s) => s.paid_out_at)) {
     flash(req, 'error', 'Es wurde bereits Geld überwiesen; die Freigabe kann nicht mehr zurückgezogen werden.');
-    return res.redirect(`/events/${e.id}#abrechnung`);
+    return res.redirect(`/mitgliederbereich/events/${e.id}#abrechnung`);
   }
   // Freigeben heisst auch unterschreiben. Nur in der «Ansicht als …» (Testphase) geht die Freigabe ohne Unterschrift,
   // weil niemand für andere unterschreiben darf.
   const drawing = undo || req.impersonator ? null : Sig.parseDrawing(req.body.drawing);
   if (!undo && !req.impersonator && !drawing) {
     flash(req, 'error', NO_DRAWING);
-    return res.redirect(`/events/${e.id}#abrechnung`);
+    return res.redirect(`/mitgliederbereich/events/${e.id}#abrechnung`);
   }
   const previous = e[`approved_${role}_by`];
   tx(() => {
@@ -235,7 +235,7 @@ router.post('/:id/freigeben', (req, res) => {
   });
   flash(req, 'success', undo ? 'Freigabe und Unterschrift zurückgezogen.'
     : `Freigabe ${role === 'quaestor' ? 'durch den Quästor' : 'durch das Präsidium'} erteilt${drawing ? ' und unterschrieben' : ' (ohne Unterschrift, weil du als andere Person unterwegs bist)'}.`);
-  res.redirect(`/events/${e.id}#abrechnung`);
+  res.redirect(`/mitgliederbereich/events/${e.id}#abrechnung`);
 });
 
 // Nachträglich unterschreiben: nur wer freigegeben hat, z.B. nochmals nach einer Änderung an der Abrechnung
@@ -249,7 +249,7 @@ router.post('/:id/unterschreiben', (req, res) => {
     Sig.saveSignature(e, eventStatement(e), req.user, drawing);
     flash(req, 'success', 'Danke, deine Unterschrift steht jetzt in der Abrechnung.');
   }
-  res.redirect(`/events/${e.id}#abrechnung`);
+  res.redirect(`/mitgliederbereich/events/${e.id}#abrechnung`);
 });
 
 function loadSettlement(req, res, e) {
@@ -270,7 +270,7 @@ router.post('/:id/abrechnung/alle-ueberwiesen', (req, res) => {
     open.forEach((s) => S.markPaidOut(e.id, s.user_id, req.user.id));
     flash(req, 'success', `${open.length} Überweisungen markiert. Die Personen können den Erhalt jetzt bestätigen.`);
   }
-  res.redirect(`/events/${e.id}#abrechnung`);
+  res.redirect(`/mitgliederbereich/events/${e.id}#abrechnung`);
 });
 
 router.post('/:id/abrechnung/:uid/ueberwiesen', (req, res) => {
@@ -286,15 +286,15 @@ router.post('/:id/abrechnung/:uid/ueberwiesen', (req, res) => {
       S.undoPaidOut(e.id, s.user_id);
       flash(req, 'success', 'Überweisung zurückgesetzt.');
     }
-    return res.redirect(`/events/${e.id}#abrechnung`);
+    return res.redirect(`/mitgliederbereich/events/${e.id}#abrechnung`);
   }
   if (!S.approvalState(e).complete) {
     flash(req, 'error', 'Die Abrechnung muss zuerst vom Präsidium und vom Quästor freigegeben werden.');
-    return res.redirect(`/events/${e.id}#abrechnung`);
+    return res.redirect(`/mitgliederbereich/events/${e.id}#abrechnung`);
   }
   S.markPaidOut(e.id, s.user_id, req.user.id);
   flash(req, 'success', 'Als überwiesen markiert. Die Person kann den Erhalt jetzt bestätigen.');
-  res.redirect(`/events/${e.id}#abrechnung`);
+  res.redirect(`/mitgliederbereich/events/${e.id}#abrechnung`);
 });
 
 router.post('/:id/abrechnung/:uid/bestaetigen', (req, res) => {
@@ -305,11 +305,11 @@ router.post('/:id/abrechnung/:uid/bestaetigen', (req, res) => {
   if (s.user_id !== req.user.id) return forbidden(res); // nur die Person selbst
   if (!s.paid_out_at) {
     flash(req, 'error', 'Der Betrag wurde noch nicht als überwiesen markiert.');
-    return res.redirect(req.body.back === 'start' ? '/mitgliederbereich' : `/events/${e.id}#abrechnung`);
+    return res.redirect(req.body.back === 'start' ? '/mitgliederbereich' : `/mitgliederbereich/events/${e.id}#abrechnung`);
   }
   db.prepare("UPDATE event_settlements SET confirmed_at = datetime('now') WHERE event_id = ? AND user_id = ?").run(e.id, s.user_id);
   flash(req, 'success', 'Danke! Du hast den Erhalt bestätigt.');
-  res.redirect(req.body.back === 'start' ? '/mitgliederbereich' : `/events/${e.id}#abrechnung`);
+  res.redirect(req.body.back === 'start' ? '/mitgliederbereich' : `/mitgliederbereich/events/${e.id}#abrechnung`);
 });
 
 // ---------- Dateiablage ----------
@@ -318,12 +318,12 @@ router.post('/:id/dateien', withUploads('files'), (req, res) => {
   if (!e) { (req.files || []).forEach((f) => removeFile(f.path)); return; }
   if (req.uploadError || !(req.files || []).length) {
     flash(req, 'error', req.uploadError || 'Bitte wähle mindestens eine Datei aus.');
-    return res.redirect(`/events/${e.id}#dateien`);
+    return res.redirect(`/mitgliederbereich/events/${e.id}#dateien`);
   }
   const insert = db.prepare('INSERT INTO event_files (event_id, filename, original_name, size_bytes, uploaded_by) VALUES (?, ?, ?, ?, ?)');
   tx(() => req.files.forEach((f) => insert.run(e.id, f.filename, f.originalname.slice(0, 200), f.size, req.user.id)));
   flash(req, 'success', req.files.length === 1 ? `«${req.files[0].originalname}» hochgeladen.` : `${req.files.length} Dateien hochgeladen.`);
-  res.redirect(`/events/${e.id}#dateien`);
+  res.redirect(`/mitgliederbereich/events/${e.id}#dateien`);
 });
 
 // Herunterladen unter dem ursprünglichen Dateinamen
@@ -342,12 +342,12 @@ router.post('/:id/dateien/:fid/loeschen', (req, res) => {
   const e = loadEvent(req, res);
   if (!e) return;
   const f = db.prepare('SELECT * FROM event_files WHERE id = ? AND event_id = ?').get(Number(req.params.fid), e.id);
-  if (!f) return res.redirect(`/events/${e.id}#dateien`);
+  if (!f) return res.redirect(`/mitgliederbereich/events/${e.id}#dateien`);
   if (!(canManage(req.user, e) || f.uploaded_by === req.user.id)) return forbidden(res);
   db.prepare('DELETE FROM event_files WHERE id = ?').run(f.id);
   removeFile(path.join(UPLOAD_DIR, f.filename));
   flash(req, 'success', `«${f.original_name}» gelöscht.`);
-  res.redirect(`/events/${e.id}#dateien`);
+  res.redirect(`/mitgliederbereich/events/${e.id}#dateien`);
 });
 
 router.get('/:id/bearbeiten', (req, res) => {
@@ -371,7 +371,7 @@ router.post('/:id/bearbeiten', (req, res) => {
   ).run(e.name, e.date, e.location || null, e.description || null, e.fee_cents, e.is_public, e.public_text || null, e.signup_open, e.signup_until, e.share_with_school, existing.id);
   syncEventFees(existing.id); // Name/Datum der Sammelbuchung nachführen
   flash(req, 'success', 'Event gespeichert.');
-  res.redirect(`/events/${existing.id}`);
+  res.redirect(`/mitgliederbereich/events/${existing.id}`);
 });
 
 router.post('/:id/loeschen', (req, res) => {
@@ -387,7 +387,7 @@ router.post('/:id/loeschen', (req, res) => {
   files.forEach((f) => removeFile(path.join(UPLOAD_DIR, f.filename)));
   Photos.removeEventPhotoFiles(photos);
   flash(req, 'success', `Event «${e.name}» gelöscht.`);
-  res.redirect('/events');
+  res.redirect('/mitgliederbereich/events');
 });
 
 // ---------- Titelbild der Ankündigung ----------
@@ -399,7 +399,7 @@ router.post('/:id/titelbild', withUploads('files'), (req, res) => {
   if (!error) error = Photos.setTeaser(e, req.files[0], req.user.id);
   cleanup();
   flash(req, error ? 'error' : 'success', error || 'Titelbild gespeichert.');
-  res.redirect(`/events/${e.id}#titelbild`);
+  res.redirect(`/mitgliederbereich/events/${e.id}#titelbild`);
 });
 
 router.post('/:id/titelbild/loeschen', (req, res) => {
@@ -407,7 +407,7 @@ router.post('/:id/titelbild/loeschen', (req, res) => {
   if (!e) return;
   const t = Photos.teaserPhoto(e.id);
   if (t && Photos.deletePhoto(t.id, e.id)) flash(req, 'success', 'Titelbild entfernt.');
-  res.redirect(`/events/${e.id}#titelbild`);
+  res.redirect(`/mitgliederbereich/events/${e.id}#titelbild`);
 });
 
 // ---------- Rückblick (Beitrag mit Text und Fotos) ----------
@@ -424,7 +424,7 @@ router.post('/:id/rueckblick', (req, res) => {
   db.prepare('UPDATE events SET recap_text = ?, recap_published = ? WHERE id = ?').run(text || null, publish, e.id);
   if (error) flash(req, 'error', `${error} Der Text ist gespeichert, aber nicht öffentlich.`);
   else flash(req, 'success', publish ? 'Rückblick ist jetzt auf der öffentlichen Website.' : 'Rückblick gespeichert. Er ist nicht öffentlich.');
-  res.redirect(`/events/${e.id}#rueckblick`);
+  res.redirect(`/mitgliederbereich/events/${e.id}#rueckblick`);
 });
 
 router.post('/:id/rueckblick/fotos', withUploads('files'), (req, res) => {
@@ -439,7 +439,7 @@ router.post('/:id/rueckblick/fotos', withUploads('files'), (req, res) => {
     if (added) flash(req, 'success', added === 1 ? 'Ein Foto hochgeladen.' : `${added} Fotos hochgeladen.`);
     problems.slice(0, 5).forEach((p) => flash(req, 'error', p));
   }
-  res.redirect(`/events/${e.id}#rueckblick`);
+  res.redirect(`/mitgliederbereich/events/${e.id}#rueckblick`);
 });
 
 router.post('/:id/rueckblick/fotos/:pid/titelbild', (req, res) => {
@@ -447,14 +447,14 @@ router.post('/:id/rueckblick/fotos/:pid/titelbild', (req, res) => {
   if (!e) return;
   Photos.setCover(e.id, Number(req.params.pid));
   flash(req, 'success', 'Titelbild geändert.');
-  res.redirect(`/events/${e.id}#rueckblick`);
+  res.redirect(`/mitgliederbereich/events/${e.id}#rueckblick`);
 });
 
 router.post('/:id/rueckblick/fotos/:pid/loeschen', (req, res) => {
   const e = loadManaged(req, res);
   if (!e) return;
   if (Photos.deletePhoto(Number(req.params.pid), e.id)) flash(req, 'success', 'Foto entfernt.');
-  res.redirect(`/events/${e.id}#rueckblick`);
+  res.redirect(`/mitgliederbereich/events/${e.id}#rueckblick`);
 });
 
 // ---------- Zusatzfragen für die Anmeldung über die Website ----------
@@ -475,7 +475,7 @@ router.post('/:id/fragen', (req, res) => {
     db.prepare('INSERT INTO event_questions (event_id, label, options, required) VALUES (?, ?, ?, ?)').run(e.id, q.label, q.options, q.required);
     flash(req, 'success', 'Frage hinzugefügt. Sie erscheint jetzt im Anmeldeformular.');
   }
-  res.redirect(`/events/${e.id}#fragen`);
+  res.redirect(`/mitgliederbereich/events/${e.id}#fragen`);
 });
 
 router.post('/:id/fragen/:qid', (req, res) => {
@@ -488,7 +488,7 @@ router.post('/:id/fragen/:qid', (req, res) => {
       .run(q.label, q.options, q.required, Number(req.params.qid), e.id);
     flash(req, 'success', 'Frage gespeichert.');
   }
-  res.redirect(`/events/${e.id}#fragen`);
+  res.redirect(`/mitgliederbereich/events/${e.id}#fragen`);
 });
 
 router.post('/:id/fragen/:qid/loeschen', (req, res) => {
@@ -496,7 +496,7 @@ router.post('/:id/fragen/:qid/loeschen', (req, res) => {
   if (!e) return;
   db.prepare('DELETE FROM event_questions WHERE id = ? AND event_id = ?').run(Number(req.params.qid), e.id);
   flash(req, 'success', 'Frage gelöscht.');
-  res.redirect(`/events/${e.id}#fragen`);
+  res.redirect(`/mitgliederbereich/events/${e.id}#fragen`);
 });
 
 // ---------- Gästeliste ----------
@@ -522,7 +522,7 @@ router.post('/:id/gaeste', (req, res) => {
   const guests = parseGuestLines(typeof req.body.guests === 'string' ? req.body.guests : '');
   if (!guests.length) {
     flash(req, 'error', 'Bitte gib mindestens einen Namen ein.');
-    return res.redirect(`/events/${e.id}`);
+    return res.redirect(`/mitgliederbereich/events/${e.id}`);
   }
   const checkInNow = req.body.checkin === '1';
   const insert = db.prepare(
@@ -533,7 +533,7 @@ router.post('/:id/gaeste', (req, res) => {
     for (const g of guests) insert.run(e.id, g.name, g.email, checkInNow ? req.user.id : null);
   });
   flash(req, 'success', guests.length === 1 ? `${guests[0].name} hinzugefügt.` : `${guests.length} Gäste hinzugefügt.`);
-  res.redirect(`/events/${e.id}`);
+  res.redirect(`/mitgliederbereich/events/${e.id}`);
 });
 
 function loadGuest(req, res, e) {
@@ -561,7 +561,7 @@ router.post('/:id/gaeste/:gid/checkin', (req, res) => {
       counters: { 'present-count': n, 'present-meter': n },
     });
   }
-  res.redirect(`/events/${e.id}#gast-${g.id}`);
+  res.redirect(`/mitgliederbereich/events/${e.id}#gast-${g.id}`);
 });
 
 // Teilnahmebeitrag bezahlt (z.B. bar am Eingang). Darf jedes Vorstandsmitglied erfassen.
@@ -573,7 +573,7 @@ router.post('/:id/gaeste/:gid/bezahlt', (req, res) => {
   const paid = req.body.present === '1';
   if (paid && !e.fee_cents) {
     flash(req, 'error', 'Für dieses Event ist kein Teilnahmebeitrag festgelegt. Trage ihn unter «Bearbeiten» ein.');
-    return res.redirect(`/events/${e.id}`);
+    return res.redirect(`/mitgliederbereich/events/${e.id}`);
   }
   tx(() => {
     db.prepare(
@@ -588,7 +588,7 @@ router.post('/:id/gaeste/:gid/bezahlt', (req, res) => {
       counters: { 'paid-count': s.n, 'paid-sum': fmtCHF(s.sum) },
     });
   }
-  res.redirect(`/events/${e.id}#gast-${g.id}`);
+  res.redirect(`/mitgliederbereich/events/${e.id}#gast-${g.id}`);
 });
 
 router.post('/:id/gaeste/:gid/loeschen', (req, res) => {
@@ -601,7 +601,7 @@ router.post('/:id/gaeste/:gid/loeschen', (req, res) => {
     if (g.paid_at) syncEventFees(e.id);
   });
   flash(req, 'success', `${g.name} von der Gästeliste entfernt.`);
-  res.redirect(`/events/${e.id}`);
+  res.redirect(`/mitgliederbereich/events/${e.id}`);
 });
 
 // Teilnehmerliste für die Schule: nur Personen, die bei der Anmeldung informiert wurden und nicht
@@ -609,7 +609,7 @@ router.post('/:id/gaeste/:gid/loeschen', (req, res) => {
 router.get('/:id/schulliste.csv', (req, res) => {
   const e = loadManaged(req, res);
   if (!e) return;
-  if (!e.share_with_school) return res.redirect(`/events/${e.id}`);
+  if (!e.share_with_school) return res.redirect(`/mitgliederbereich/events/${e.id}`);
   const names = db.prepare('SELECT name FROM guests WHERE event_id = ? AND school_ok = 1 ORDER BY name COLLATE NOCASE').all(e.id);
   res.set('Content-Type', 'text/csv; charset=utf-8');
   res.set('Content-Disposition', `attachment; filename="teilnehmende-schule-${e.id}.csv"`);

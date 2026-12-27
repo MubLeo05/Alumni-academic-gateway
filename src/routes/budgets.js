@@ -74,7 +74,7 @@ router.post('/neu', requireFinance, (req, res) => {
     ).run(b.amount_cents, today(), `Zahlung Schule: ${b.title}`, b.event_id, info.lastInsertRowid, req.user.id, req.user.id);
   }
   flash(req, 'success', 'Budget erfasst.');
-  res.redirect(`/finanzen/budgets/${info.lastInsertRowid}`);
+  res.redirect(`/mitgliederbereich/finanzen/budgets/${info.lastInsertRowid}`);
 });
 
 function loadBudget(req, res) {
@@ -114,7 +114,7 @@ router.post('/:id/bearbeiten', requireFinance, (req, res) => {
   db.prepare('UPDATE budgets SET title = ?, scope = ?, event_id = ?, semester = ?, amount_cents = ?, note = ? WHERE id = ?')
     .run(b.title, b.scope, b.event_id, b.semester, b.amount_cents, b.note || null, existing.id);
   flash(req, 'success', 'Budget gespeichert.');
-  res.redirect(`/finanzen/budgets/${existing.id}`);
+  res.redirect(`/mitgliederbereich/finanzen/budgets/${existing.id}`);
 });
 
 router.post('/:id/loeschen', requireFinance, (req, res) => {
@@ -124,7 +124,7 @@ router.post('/:id/loeschen', requireFinance, (req, res) => {
   db.prepare('UPDATE transactions SET budget_id = NULL WHERE budget_id = ?').run(b.id);
   db.prepare('DELETE FROM budgets WHERE id = ?').run(b.id);
   flash(req, 'success', `Budget «${b.title}» gelöscht. Die zugeordneten Buchungen bleiben erhalten.`);
-  res.redirect('/finanzen');
+  res.redirect('/mitgliederbereich/finanzen');
 });
 
 module.exports = router;

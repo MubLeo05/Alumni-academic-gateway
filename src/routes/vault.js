@@ -30,7 +30,7 @@ function requireUnlock(req, res, next) {
   if (req.method === 'GET') return res.render('vault/unlock', { title: 'Passwort-Speicher' });
   if (req.get('Accept') === 'application/json') return res.status(401).json({ error: 'gesperrt' });
   flash(req, 'error', 'Der Passwort-Speicher ist gesperrt. Bitte entsperre ihn mit deinem Passwort.');
-  return res.redirect('/passwoerter');
+  return res.redirect('/mitgliederbereich/passwoerter');
 }
 
 router.post('/entsperren', (req, res) => {
@@ -43,7 +43,7 @@ router.post('/entsperren', (req, res) => {
   }
   req.session.vaultUntil = Date.now() + UNLOCK_MINUTES * 60 * 1000;
   log(req, 'entsperrt');
-  res.redirect('/passwoerter');
+  res.redirect('/mitgliederbereich/passwoerter');
 });
 
 router.post('/sperren', (req, res) => {
@@ -96,7 +96,7 @@ router.post('/neu', (req, res) => {
     .run(v.service, v.url || null, v.username || null, encrypt(v.secret), v.note ? encrypt(v.note) : null, req.user.id);
   log(req, 'erstellt', { id: info.lastInsertRowid, service: v.service });
   flash(req, 'success', `«${v.service}» gespeichert.`);
-  res.redirect('/passwoerter');
+  res.redirect('/mitgliederbereich/passwoerter');
 });
 
 function loadEntry(req, res) {
@@ -130,7 +130,7 @@ router.post('/:id/bearbeiten', (req, res) => {
   const v = readEntry(req);
   if (!v.service) {
     flash(req, 'error', 'Bitte gib den Dienst an.');
-    return res.redirect(`/passwoerter/${existing.id}/bearbeiten`);
+    return res.redirect(`/mitgliederbereich/passwoerter/${existing.id}/bearbeiten`);
   }
   // Leeres Passwortfeld = altes Passwort behalten
   db.prepare(
@@ -142,7 +142,7 @@ router.post('/:id/bearbeiten', (req, res) => {
   );
   log(req, v.secret ? 'Passwort geändert' : 'bearbeitet', { id: existing.id, service: v.service });
   flash(req, 'success', `«${v.service}» gespeichert.`);
-  res.redirect('/passwoerter');
+  res.redirect('/mitgliederbereich/passwoerter');
 });
 
 router.post('/:id/loeschen', (req, res) => {
@@ -152,7 +152,7 @@ router.post('/:id/loeschen', (req, res) => {
   db.prepare('DELETE FROM vault_entries WHERE id = ?').run(v.id);
   log(req, 'gelöscht', v);
   flash(req, 'success', `«${v.service}» gelöscht.`);
-  res.redirect('/passwoerter');
+  res.redirect('/mitgliederbereich/passwoerter');
 });
 
 module.exports = router;

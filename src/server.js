@@ -69,6 +69,12 @@ app.use((req, res, next) => {
 });
 
 app.use('/static', express.static(path.join(__dirname, '..', 'public'), { maxAge: '1h' }));
+// Alte Adressen (Lesezeichen, verschickte Links): Diese Seiten lagen früher direkt unter /, z.B. /events
+app.get(
+  /^\/(login|konto|schule|abstimmungen|finanzen|mitglieder|passwoerter|events|wahlen|dokumente|nachrichten|admin|dateien)(\/|$)/,
+  (req, res) => res.redirect('/mitgliederbereich' + req.originalUrl)
+);
+app.get('/vorstand', (req, res) => res.redirect('/mitgliederbereich'));
 app.use(express.urlencoded({ extended: false, limit: '500kb' }));
 app.use(
   session({
@@ -97,24 +103,26 @@ app.use(schoolAccessGuard);
 // ---------- Routen ----------
 // Öffentliche Vereinswebsite (ohne Login)
 app.use('/', require('./routes/public'));
-// Mitgliederbereich (mit Login); die alte Adresse /vorstand funktioniert weiterhin
-app.get('/vorstand', (req, res) => res.redirect('/mitgliederbereich'));
-app.use('/', require('./routes/auth'));
-app.use('/mitgliederbereich', requireLogin, require('./routes/dashboard'));
-app.use('/schule', requireLogin, require('./routes/school'));
-app.use('/abstimmungen', requireLogin, require('./routes/polls'));
-app.use('/finanzen/budgets', requireLogin, require('./routes/budgets'));
-app.use('/finanzen', requireLogin, require('./routes/finance'));
-app.use('/mitglieder', requireLogin, require('./routes/members'));
-app.use('/passwoerter', requireLogin, require('./routes/vault'));
-app.use('/events', requireLogin, require('./routes/events'));
-app.use('/wahlen', requireLogin, require('./routes/elections'));
-app.use('/dokumente', requireLogin, require('./routes/documents'));
-app.use('/nachrichten', requireLogin, require('./routes/messages'));
-app.use('/admin', requireLogin, require('./routes/admin'));
+
+// Mitgliederbereich: alles unter /mitgliederbereich/, z.B. /mitgliederbereich/events
+const members = express.Router();
+members.use(require('./routes/auth')); // Login und eigenes Konto
+members.use(requireLogin); // ab hier nur noch mit Login
+members.use('/', require('./routes/dashboard'));
+members.use('/schule', require('./routes/school'));
+members.use('/abstimmungen', require('./routes/polls'));
+members.use('/finanzen/budgets', require('./routes/budgets'));
+members.use('/finanzen', require('./routes/finance'));
+members.use('/mitglieder', require('./routes/members'));
+members.use('/passwoerter', require('./routes/vault'));
+members.use('/events', require('./routes/events'));
+members.use('/wahlen', require('./routes/elections'));
+members.use('/dokumente', require('./routes/documents'));
+members.use('/nachrichten', require('./routes/messages'));
+members.use('/admin', require('./routes/admin'));
 
 // Hochgeladene Dateien nur für eingeloggte Personen ausliefern.
-app.get('/dateien/:name', requireLogin, (req, res) => {
+members.get('/dateien/:name', (req, res) => {
   const name = req.params.name;
   if (!/^[\w.-]+$/.test(name)) return res.status(404).end();
   // Nur PDFs und Bilder direkt im Browser anzeigen, alles andere herunterladen
@@ -123,6 +131,8 @@ app.get('/dateien/:name', requireLogin, (req, res) => {
     if (err && !res.headersSent) res.status(404).render('error', { title: 'Nicht gefunden', message: 'Datei nicht gefunden.' });
   });
 });
+
+app.use('/mitgliederbereich', members);
 
 app.use((req, res) => {
   res.status(404).render('error', { title: 'Nicht gefunden', message: 'Diese Seite gibt es nicht.' });

@@ -139,7 +139,7 @@ function parseLines(text) {
     .filter((m) => m.first_name || m.last_name);
 }
 
-const backTo = (req) => `/mitglieder${req.body.periode ? '?periode=' + Number(req.body.periode) : ''}`;
+const backTo = (req) => `/mitgliederbereich/mitglieder${req.body.periode ? '?periode=' + Number(req.body.periode) : ''}`;
 
 // Einzeln hinzufügen (mit getrennten Feldern)
 router.post('/neu', requireManage, (req, res) => {
@@ -173,7 +173,7 @@ function loadApplication(req, res) {
   const a = db.prepare("SELECT * FROM applications WHERE id = ? AND status = 'neu'").get(Number(req.params.aid));
   if (!a) {
     flash(req, 'error', 'Diese Anmeldung gibt es nicht mehr oder sie wurde schon bearbeitet.');
-    res.redirect('/mitglieder#anmeldungen');
+    res.redirect('/mitgliederbereich/mitglieder#anmeldungen');
   }
   return a;
 }
@@ -183,7 +183,7 @@ router.post('/anmeldungen/:aid/uebernehmen', requireManage, (req, res) => {
   if (!a) return;
   if (a.is_minor && req.body.guardian_ok !== '1') {
     flash(req, 'error', `${fullName(a.first_name, a.last_name)} ist noch nicht 18. Für die Aufnahme braucht es zuerst die Zustimmung der gesetzlichen Vertretung (Art. 7 der Statuten).`);
-    return res.redirect('/mitglieder#anmeldungen');
+    return res.redirect('/mitgliederbereich/mitglieder#anmeldungen');
   }
   const note = [a.background, a.message, a.is_minor ? 'Unter 18 bei der Aufnahme, Zustimmung der gesetzlichen Vertretung liegt vor' : null].filter(Boolean).join(' – ').slice(0, 2000) || null;
   tx(() => {
@@ -193,7 +193,7 @@ router.post('/anmeldungen/:aid/uebernehmen', requireManage, (req, res) => {
       .run(req.user.id, info.lastInsertRowid, a.id);
   });
   flash(req, 'success', `${fullName(a.first_name, a.last_name)} ist jetzt in der Mitgliederliste.${a.phone ? '' : ' Die Telefonnummer fehlt noch.'}`);
-  res.redirect('/mitglieder#anmeldungen');
+  res.redirect('/mitgliederbereich/mitglieder#anmeldungen');
 });
 
 router.post('/anmeldungen/:aid/ablehnen', requireManage, (req, res) => {
@@ -202,7 +202,7 @@ router.post('/anmeldungen/:aid/ablehnen', requireManage, (req, res) => {
   // Abgelehnte Anmeldungen werden gelöscht – keine Personendaten auf Vorrat
   db.prepare('DELETE FROM applications WHERE id = ?').run(a.id);
   flash(req, 'success', `Anmeldung von ${fullName(a.first_name, a.last_name)} gelöscht.`);
-  res.redirect('/mitglieder#anmeldungen');
+  res.redirect('/mitgliederbereich/mitglieder#anmeldungen');
 });
 
 // ---------- Beitragsperioden ----------
@@ -211,45 +211,45 @@ router.post('/perioden', requireManage, (req, res) => {
   const amount = parseAmount(str(req.body.amount, 30));
   if (!label || !amount) {
     flash(req, 'error', 'Bitte gib eine Bezeichnung (z.B. «2026/27») und einen Betrag an.');
-    return res.redirect('/mitglieder');
+    return res.redirect('/mitgliederbereich/mitglieder');
   }
   if (db.prepare('SELECT 1 FROM fee_periods WHERE label = ?').get(label)) {
     flash(req, 'error', `Die Periode «${label}» gibt es schon.`);
-    return res.redirect('/mitglieder');
+    return res.redirect('/mitgliederbereich/mitglieder');
   }
   const info = db.prepare('INSERT INTO fee_periods (label, amount_cents) VALUES (?, ?)').run(label, amount);
   flash(req, 'success', `Beitragsperiode «${label}» erstellt.`);
-  res.redirect(`/mitglieder?periode=${info.lastInsertRowid}`);
+  res.redirect(`/mitgliederbereich/mitglieder?periode=${info.lastInsertRowid}`);
 });
 
 router.post('/perioden/:pid', requireManage, (req, res) => {
   const p = db.prepare('SELECT * FROM fee_periods WHERE id = ?').get(Number(req.params.pid));
-  if (!p) return res.redirect('/mitglieder');
+  if (!p) return res.redirect('/mitgliederbereich/mitglieder');
   const label = str(req.body.label, 40);
   const amount = parseAmount(str(req.body.amount, 30));
   if (!label || !amount) {
     flash(req, 'error', 'Bitte gib eine Bezeichnung und einen Betrag an.');
-    return res.redirect(`/mitglieder?periode=${p.id}`);
+    return res.redirect(`/mitgliederbereich/mitglieder?periode=${p.id}`);
   }
   if (db.prepare('SELECT 1 FROM fee_periods WHERE label = ? AND id != ?').get(label, p.id)) {
     flash(req, 'error', `Die Periode «${label}» gibt es schon.`);
-    return res.redirect(`/mitglieder?periode=${p.id}`);
+    return res.redirect(`/mitgliederbereich/mitglieder?periode=${p.id}`);
   }
   db.prepare('UPDATE fee_periods SET label = ?, amount_cents = ? WHERE id = ?').run(label, amount, p.id);
   syncMemberFees(p.id);
   flash(req, 'success', 'Beitragsperiode gespeichert. Bereits erfasste Zahlungen behalten ihren Betrag.');
-  res.redirect(`/mitglieder?periode=${p.id}`);
+  res.redirect(`/mitgliederbereich/mitglieder?periode=${p.id}`);
 });
 
 router.post('/perioden/:pid/loeschen', requireManage, (req, res) => {
   const p = db.prepare('SELECT * FROM fee_periods WHERE id = ?').get(Number(req.params.pid));
-  if (!p) return res.redirect('/mitglieder');
+  if (!p) return res.redirect('/mitgliederbereich/mitglieder');
   tx(() => {
     db.prepare('DELETE FROM fee_periods WHERE id = ?').run(p.id);
     db.prepare('DELETE FROM transactions WHERE source = ?').run(`memberfees:${p.id}`);
   });
   flash(req, 'success', `Beitragsperiode «${p.label}» inkl. Zahlungen gelöscht.`);
-  res.redirect('/mitglieder');
+  res.redirect('/mitgliederbereich/mitglieder');
 });
 
 // ---------- Zahlung erfassen ----------
@@ -263,7 +263,7 @@ router.post('/:id/zahlung', requireManage, (req, res) => {
   const amount = amountText ? parseAmount(amountText) : p.amount_cents;
   if (paid && !amount) {
     flash(req, 'error', 'Ungültiger Betrag (Beispiel: 10 oder 12.50).');
-    return res.redirect(`/mitglieder/${m.id}`);
+    return res.redirect(`/mitgliederbereich/mitglieder/${m.id}`);
   }
   tx(() => {
     if (paid) {
@@ -277,7 +277,7 @@ router.post('/:id/zahlung', requireManage, (req, res) => {
     syncMemberFees(p.id);
   });
   flash(req, 'success', paid ? `Zahlung von ${m.name} erfasst: ${fmtCHF(amount)} für ${p.label}.` : `Zahlung von ${m.name} für ${p.label} zurückgenommen.`);
-  res.redirect(`/mitglieder/${m.id}#beitrag-${p.id}`);
+  res.redirect(`/mitgliederbereich/mitglieder/${m.id}#beitrag-${p.id}`);
 });
 
 // ---------- Mitglied bearbeiten ----------
@@ -301,7 +301,7 @@ router.post('/:id', requireManage, (req, res) => {
   const { m: f, error } = readMember(req.body, { phoneOptional: !m.phone });
   if (error) {
     flash(req, 'error', error);
-    return res.redirect(`/mitglieder/${m.id}`);
+    return res.redirect(`/mitgliederbereich/mitglieder/${m.id}`);
   }
   const active = [].concat(req.body.active).includes('1') ? 1 : 0;
   db.prepare('UPDATE members SET name = ?, first_name = ?, last_name = ?, phone = ?, email = ?, note = ?, member_type = ?, active = ?, joined_at = ? WHERE id = ?')
@@ -312,19 +312,19 @@ router.post('/:id', requireManage, (req, res) => {
     db.prepare('UPDATE users SET display_name = ? WHERE member_id = ? AND display_name = ?').run(newName, m.id, m.name);
   }
   flash(req, 'success', `${newName} gespeichert.`);
-  res.redirect('/mitglieder');
+  res.redirect('/mitgliederbereich/mitglieder');
 });
 
 router.post('/:id/loeschen', requireManage, (req, res) => {
   const m = db.prepare('SELECT * FROM members WHERE id = ?').get(Number(req.params.id));
-  if (!m) return res.redirect('/mitglieder');
+  if (!m) return res.redirect('/mitgliederbereich/mitglieder');
   const periods = db.prepare('SELECT period_id FROM member_payments WHERE member_id = ?').all(m.id).map((r) => r.period_id);
   tx(() => {
     db.prepare('DELETE FROM members WHERE id = ?').run(m.id);
     periods.forEach(syncMemberFees);
   });
   flash(req, 'success', `${m.name} gelöscht.`);
-  res.redirect('/mitglieder');
+  res.redirect('/mitgliederbereich/mitglieder');
 });
 
 module.exports = router;

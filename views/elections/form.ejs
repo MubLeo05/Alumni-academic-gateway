@@ -1,7 +1,7 @@
 <%- include('../partials/header') %>
-<p class="crumbs"><a href="<%= isNew ? '/wahlen' : '/wahlen/' + v.id %>">← zurück</a></p>
+<p class="crumbs"><a href="<%= isNew ? '/mitgliederbereich/wahlen' : '/mitgliederbereich/wahlen/' + v.id %>">← zurück</a></p>
 <h1><%= title %></h1>
-<form method="post" action="<%= isNew ? '/wahlen/neu' : '/wahlen/' + v.id + '/bearbeiten' %>" class="card stack narrow">
+<form method="post" action="<%= isNew ? '/mitgliederbereich/wahlen/neu' : '/mitgliederbereich/wahlen/' + v.id + '/bearbeiten' %>" class="card stack narrow">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
   <fieldset class="segmented">
     <legend>Worum geht es?</legend>

@@ -68,8 +68,8 @@ function sourceInfo(source) {
   const m = /^(eventfees|memberfees):(\d+)$/.exec(source || '');
   if (!m) return null;
   return m[1] === 'eventfees'
-    ? { label: 'Teilnahmebeiträge des Events', href: `/events/${m[2]}` }
-    : { label: 'Mitgliederbeiträge', href: `/mitglieder?periode=${m[2]}` };
+    ? { label: 'Teilnahmebeiträge des Events', href: `/mitgliederbereich/events/${m[2]}` }
+    : { label: 'Mitgliederbeiträge', href: `/mitgliederbereich/mitglieder?periode=${m[2]}` };
 }
 
 /** Aktuelles Semester nach Schweizer Hochschulkalender: HS (Aug–Jan), FS (Feb–Jul). */

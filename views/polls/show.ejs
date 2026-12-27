@@ -1,11 +1,11 @@
 <%- include('../partials/header') %>
-<p class="crumbs"><a href="/abstimmungen">← Abstimmungen</a></p>
+<p class="crumbs"><a href="/mitgliederbereich/abstimmungen">← Abstimmungen</a></p>
 <div class="page-head">
   <div>
     <h1><%= poll.title %></h1>
     <p class="muted">
       eröffnet von <%= poll.creator || '–' %> am <%= fmtDateTime(poll.created_at) %>
-      <% if (poll.event_name) { %> · Event: <a href="/events/<%= poll.event_id %>"><%= poll.event_name %></a><% } %>
+      <% if (poll.event_name) { %> · Event: <a href="/mitgliederbereich/events/<%= poll.event_id %>"><%= poll.event_name %></a><% } %>
       <% if (poll.anonymous) { %> · <span class="badge">geheim</span><% } %>
     </p>
   </div>
@@ -25,7 +25,7 @@
       <p class="muted">Keine Beschreibung.</p>
     <% } %>
     <% if (poll.attachment) { %>
-      <p><a class="btn" href="/dateien/<%= poll.attachment %>" target="_blank" rel="noopener">📎 <%= poll.attachment_name || 'Dokument öffnen' %></a></p>
+      <p><a class="btn" href="/mitgliederbereich/dateien/<%= poll.attachment %>" target="_blank" rel="noopener">📎 <%= poll.attachment_name || 'Dokument öffnen' %></a></p>
     <% } %>
   </section>
 
@@ -36,7 +36,7 @@
         <% if (myVote) { %>Du hast mit <strong><%= CHOICE_LABELS[myVote.choice] %></strong> gestimmt.<% } %></p>
     <% } else { %>
       <% if (myVote) { %><p>Du hast mit <strong><%= CHOICE_LABELS[myVote.choice] %></strong> gestimmt. Du kannst deine Stimme ändern, solange die Abstimmung offen ist.</p><% } %>
-      <form method="post" action="/abstimmungen/<%= poll.id %>/stimme" class="vote-buttons">
+      <form method="post" action="/mitgliederbereich/abstimmungen/<%= poll.id %>/stimme" class="vote-buttons">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <button class="btn btn-yes <%= myVote && myVote.choice === 'ja' ? 'selected' : '' %>" name="choice" value="ja" type="submit">👍 Ja</button>
         <button class="btn btn-no <%= myVote && myVote.choice === 'nein' ? 'selected' : '' %>" name="choice" value="nein" type="submit">👎 Nein</button>
@@ -69,18 +69,18 @@
     <% if (canManage) { %>
       <div class="actions top-gap">
         <% if (poll.closed_at) { %>
-          <form method="post" action="/abstimmungen/<%= poll.id %>/oeffnen" class="inline">
+          <form method="post" action="/mitgliederbereich/abstimmungen/<%= poll.id %>/oeffnen" class="inline">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
             <button class="btn" type="submit">Wieder öffnen</button>
           </form>
         <% } else { %>
-          <form method="post" action="/abstimmungen/<%= poll.id %>/schliessen" class="inline" data-confirm="Abstimmung jetzt schliessen? Danach kann niemand mehr abstimmen.">
+          <form method="post" action="/mitgliederbereich/abstimmungen/<%= poll.id %>/schliessen" class="inline" data-confirm="Abstimmung jetzt schliessen? Danach kann niemand mehr abstimmen.">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
             <button class="btn" type="submit">Abstimmung schliessen</button>
           </form>
         <% } %>
         <% if (isAdmin && siteTestPhase) { %>
-          <form method="post" action="/abstimmungen/<%= poll.id %>/loeschen" class="inline" data-confirm="Abstimmung inkl. aller Stimmen endgültig löschen?">
+          <form method="post" action="/mitgliederbereich/abstimmungen/<%= poll.id %>/loeschen" class="inline" data-confirm="Abstimmung inkl. aller Stimmen endgültig löschen?">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
             <button class="btn btn-danger" type="submit">Löschen (Testphase)</button>
           </form>

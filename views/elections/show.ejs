@@ -1,12 +1,12 @@
 <%- include('../partials/header') %>
 <% var prep = ['entwurf', 'kandidatur', 'bereit'].indexOf(v.state) !== -1; %>
-<p class="crumbs"><a href="/wahlen">← Wahlen &amp; Abstimmungen</a></p>
+<p class="crumbs"><a href="/mitgliederbereich/wahlen">← Wahlen &amp; Abstimmungen</a></p>
 <div class="page-head">
   <div>
     <h1><%= v.title %></h1>
     <p class="muted"><%= v.kind === 'wahl' ? 'Wahl · ' + OFFICES[v.office] + (v.seats > 1 ? ' · ' + v.seats + ' Sitze' : '') : 'Abstimmung' + (v.majority === 'statuten' ? ' · Statutenänderung' : '') %> · <%= v.mode === 'ura' ? 'Urabstimmung' : 'Vereinsversammlung' + (v.kind === 'wahl' ? ', ' + v.round + '. Wahlgang' : '') %></p>
   </div>
-  <% if (canManage && v.state === 'entwurf') { %><a class="btn" href="/wahlen/<%= v.id %>/bearbeiten">Bearbeiten</a><% } %>
+  <% if (canManage && v.state === 'entwurf') { %><a class="btn" href="/mitgliederbereich/wahlen/<%= v.id %>/bearbeiten">Bearbeiten</a><% } %>
 </div>
 <% if (v.state === 'entwurf') { %><div class="flash flash-info">Entwurf: Die Mitglieder sehen das noch nicht.</div><% } %>
 <% if (v.state === 'abgebrochen') { %><div class="flash flash-error">Abgebrochen. Es wurde nichts ausgezählt.</div><% } %>
@@ -44,7 +44,7 @@
     <p class="muted">In der «Ansicht als …» kannst du nicht für andere abstimmen. Ob diese Person schon abgestimmt hat, wird nicht angezeigt.</p>
   <% } else if (mine === 'ja') { %>
     <h2>Deine Stimme</h2>
-    <form method="post" action="/wahlen/<%= v.id %>/stimme" class="stack" data-confirm="Stimme jetzt abgeben? Sie kann danach nicht mehr geändert werden.">
+    <form method="post" action="/mitgliederbereich/wahlen/<%= v.id %>/stimme" class="stack" data-confirm="Stimme jetzt abgeben? Sie kann danach nicht mehr geändert werden.">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <% if (v.kind === 'sach') { %>
         <% [['ja', 'Ja'], ['nein', 'Nein'], ['enthaltung', 'Enthaltung']].forEach(function (o) { %>
@@ -80,14 +80,14 @@
     <div class="fee-row">
       <p><strong><%= c.name %></strong></p>
       <% if (c.statement) { %><p class="prose small"><%= c.statement %></p><% } %>
-      <% if (canManage && prep) { %><form method="post" action="/wahlen/<%= v.id %>/kandidaturen/<%= c.id %>/entfernen" class="inline" data-confirm="Kandidatur von <%= c.name %> entfernen? Fristgerechte und gültige Kandidaturen müssen auf der Liste bleiben (Art. 15 Abs. 7)."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-ghost" type="submit">Entfernen</button></form><% } %>
+      <% if (canManage && prep) { %><form method="post" action="/mitgliederbereich/wahlen/<%= v.id %>/kandidaturen/<%= c.id %>/entfernen" class="inline" data-confirm="Kandidatur von <%= c.name %> entfernen? Fristgerechte und gültige Kandidaturen müssen auf der Liste bleiben (Art. 15 Abs. 7)."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-ghost" type="submit">Entfernen</button></form><% } %>
     </div>
   <% }) %>
   <% if (myCandidacy && ['kandidatur', 'bereit'].indexOf(v.state) !== -1 && (!impersonator || testPhase)) { %>
-    <form method="post" action="/wahlen/<%= v.id %>/kandidatur-zurueck" class="top-gap" data-confirm="Deine Kandidatur zurückziehen?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-outline" type="submit">Meine Kandidatur zurückziehen</button></form>
+    <form method="post" action="/mitgliederbereich/wahlen/<%= v.id %>/kandidatur-zurueck" class="top-gap" data-confirm="Deine Kandidatur zurückziehen?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-outline" type="submit">Meine Kandidatur zurückziehen</button></form>
   <% } else if (mayCandidate && (!impersonator || testPhase)) { %>
     <details class="top-gap"><summary>Ich möchte kandidieren</summary>
-      <form method="post" action="/wahlen/<%= v.id %>/kandidatur" class="stack">
+      <form method="post" action="/mitgliederbereich/wahlen/<%= v.id %>/kandidatur" class="stack">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <label>Stell dich kurz vor <span class="muted small">(freiwillig, für alle Mitglieder sichtbar)</span><textarea name="statement" rows="4" maxlength="3000"></textarea></label>
         <label class="check"><input type="checkbox" name="confirm" value="1" required> <span><%= v.office === 'rechnungspruefung' ? 'Ich gehöre nicht dem Vorstand an und arbeite nicht für die Schule.' : 'Ich bin volljährig und arbeite nicht für die Schule (kein Arbeits- oder Auftragsverhältnis).' %></span></label>
@@ -97,7 +97,7 @@
   <% } %>
   <% if (canManage && prep && members.length) { %>
     <details class="top-gap"><summary>Kandidatur für jemanden eintragen</summary>
-      <form method="post" action="/wahlen/<%= v.id %>/kandidaturen" class="stack">
+      <form method="post" action="/mitgliederbereich/wahlen/<%= v.id %>/kandidaturen" class="stack">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <p class="muted small">Nur, wenn die Person einverstanden, volljährig und nicht bei der Schule angestellt ist.</p>
         <label>Mitglied<select name="member_id" required><option value="">Bitte wählen</option><% members.forEach(function (m) { %><option value="<%= m.id %>"><%= m.name %></option><% }) %></select></label>
@@ -120,7 +120,7 @@
     <% if (ready.noEmail && v.mode === 'ura') { %><div class="flash flash-info">Bei <%= ready.noEmail %> Stimmberechtigten fehlt die E-Mail. Die Website verschickt keine Einladungen: Informiere alle selbst (Art. 34 der Statuten).</div><% } %>
   <% } %>
   <% if (v.kind === 'wahl' && v.state === 'entwurf') { %>
-    <form method="post" action="/wahlen/<%= v.id %>/ausschreiben" class="accept-form" data-confirm="Kandidaturen jetzt ausschreiben? Danach sehen alle Mitglieder diese Wahl, und sie kann nicht mehr bearbeitet werden.">
+    <form method="post" action="/mitgliederbereich/wahlen/<%= v.id %>/ausschreiben" class="accept-form" data-confirm="Kandidaturen jetzt ausschreiben? Danach sehen alle Mitglieder diese Wahl, und sie kann nicht mehr bearbeitet werden.">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <label class="fee-amount">Kandidieren bis <input type="date" name="until" class="date-input" value="<%= minCand %>" <%= v.mode === 'ura' ? 'min=' + minCand : '' %> required></label>
       <button class="btn btn-primary btn-small" type="submit">Kandidaturen ausschreiben</button>
@@ -128,7 +128,7 @@
   <% } %>
   <% if (v.kind === 'wahl' && v.mode === 'ura' && v.state === 'kandidatur') { %><p class="muted">Eröffnen kannst du die Wahl, sobald die Frist für Kandidaturen am <%= fmtDate(v.cand_until) %> abgelaufen ist.</p><% } %>
   <% if ((v.kind === 'sach' && v.state === 'entwurf') || v.state === 'bereit' || (v.kind === 'wahl' && v.mode === 'versammlung' && prep)) { %>
-    <form method="post" action="/wahlen/<%= v.id %>/eroeffnen" class="accept-form top-gap" data-confirm="Jetzt eröffnen? Danach kann nichts mehr geändert werden.">
+    <form method="post" action="/mitgliederbereich/wahlen/<%= v.id %>/eroeffnen" class="accept-form top-gap" data-confirm="Jetzt eröffnen? Danach kann nichts mehr geändert werden.">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <% if (v.mode === 'ura') { %><label class="fee-amount">Abstimmen bis <input type="date" name="ends_on" class="date-input" value="<%= minEnd %>" min="<%= minEnd %>" required></label><% } %>
       <button class="btn btn-primary btn-small" type="submit">Abstimmung eröffnen</button>
@@ -136,21 +136,21 @@
     </form>
   <% } %>
   <% if (v.state === 'offen' && v.mode === 'versammlung') { %>
-    <form method="post" action="/wahlen/<%= v.id %>/schliessen" class="inline" data-confirm="Abstimmung schliessen und auszählen? <%= turnout.voted %> von <%= turnout.eligible %> haben abgestimmt."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-primary" type="submit">Schliessen und auszählen</button></form>
+    <form method="post" action="/mitgliederbereich/wahlen/<%= v.id %>/schliessen" class="inline" data-confirm="Abstimmung schliessen und auszählen? <%= turnout.voted %> von <%= turnout.eligible %> haben abgestimmt."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-primary" type="submit">Schliessen und auszählen</button></form>
   <% } %>
   <% if (v.state === 'offen' && v.mode === 'ura') { %><p class="muted">Die Abstimmung endet von selbst nach dem <%= fmtDate(v.ends_on) %>. Vorher auszählen geht nicht.</p><% } %>
   <% if (['kandidatur', 'bereit', 'offen'].indexOf(v.state) !== -1) { %>
-    <form method="post" action="/wahlen/<%= v.id %>/abbrechen" class="top-gap" data-confirm="Wirklich abbrechen? Abgegebene Stimmen werden gelöscht und nicht ausgezählt. Das lässt sich nicht rückgängig machen."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-ghost" type="submit">Abbrechen</button></form>
+    <form method="post" action="/mitgliederbereich/wahlen/<%= v.id %>/abbrechen" class="top-gap" data-confirm="Wirklich abbrechen? Abgegebene Stimmen werden gelöscht und nicht ausgezählt. Das lässt sich nicht rückgängig machen."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-ghost" type="submit">Abbrechen</button></form>
   <% } %>
   <% if (v.state === 'entwurf') { %>
-    <form method="post" action="/wahlen/<%= v.id %>/loeschen" class="top-gap" data-confirm="Entwurf löschen?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-ghost" type="submit">Entwurf löschen</button></form>
+    <form method="post" action="/mitgliederbereich/wahlen/<%= v.id %>/loeschen" class="top-gap" data-confirm="Entwurf löschen?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-ghost" type="submit">Entwurf löschen</button></form>
   <% } %>
 </section>
 <% } %>
 <% if (canDeleteAny && v.state !== 'entwurf') { %>
 <section class="card">
   <p class="eyebrow">Nur in der Testphase</p>
-  <form method="post" action="/wahlen/<%= v.id %>/loeschen" data-confirm="«<%= v.title %>» mit allen Kandidaturen und Stimmen endgültig löschen?">
+  <form method="post" action="/mitgliederbereich/wahlen/<%= v.id %>/loeschen" data-confirm="«<%= v.title %>» mit allen Kandidaturen und Stimmen endgültig löschen?">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <button class="btn btn-small btn-danger" type="submit">Endgültig löschen</button>
   </form>

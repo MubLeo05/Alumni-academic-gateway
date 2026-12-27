@@ -36,10 +36,10 @@ function personal(req, res, v, { testOk = false } = {}) {
   flash(req, 'error', testOk
     ? 'In der «Ansicht als …» kannst du nicht für andere kandidieren.'
     : 'In der «Ansicht als …» kannst du nicht für andere abstimmen.');
-  res.redirect(`/wahlen/${v.id}`);
+  res.redirect(`/mitgliederbereich/wahlen/${v.id}`);
   return false;
 }
-const back = (res, v) => res.redirect(`/wahlen/${v.id}`);
+const back = (res, v) => res.redirect(`/mitgliederbereich/wahlen/${v.id}`);
 
 router.get('/', (req, res) => {
   const me = E.memberOf(req.user);
@@ -67,7 +67,7 @@ function save(req, res, existing) {
   if (existing) db.prepare(`UPDATE member_votes SET ${FIELDS.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`).run(...values, id);
   else id = db.prepare(`INSERT INTO member_votes (${FIELDS.join(', ')}, status, created_by) VALUES (${FIELDS.map(() => '?').join(', ')}, 'entwurf', ?)`).run(...values, req.user.id).lastInsertRowid;
   flash(req, 'success', 'Entwurf gespeichert. Die Mitglieder sehen ihn noch nicht.');
-  return res.redirect(`/wahlen/${id}`);
+  return res.redirect(`/mitgliederbereich/wahlen/${id}`);
 }
 router.post('/neu', (req, res) => (canManage(req.user) ? save(req, res, null) : forbidden(res)));
 
@@ -193,7 +193,7 @@ router.post('/:id/loeschen', (req, res) => {
   if (v.state !== 'entwurf' && !mayDeleteAny(req)) { flash(req, 'error', 'Nur Entwürfe können gelöscht werden.'); return back(res, v); }
   db.prepare('DELETE FROM member_votes WHERE id = ?').run(v.id);
   flash(req, 'success', `«${v.title}» gelöscht.`);
-  res.redirect('/wahlen');
+  res.redirect('/mitgliederbereich/wahlen');
 });
 
 // ---------- Stimme abgeben ----------

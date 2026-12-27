@@ -72,7 +72,7 @@ router.post('/neu', withUpload('attachment'), (req, res) => {
     .run(title, description || null, eventId, req.file ? req.file.filename : null,
       req.file ? req.file.originalname.slice(0, 200) : null, anonymous, req.user.id);
   flash(req, 'success', 'Abstimmung eröffnet.');
-  res.redirect(`/abstimmungen/${info.lastInsertRowid}`);
+  res.redirect(`/mitgliederbereich/abstimmungen/${info.lastInsertRowid}`);
 });
 
 router.get('/:id', (req, res) => {
@@ -104,19 +104,19 @@ router.post('/:id/stimme', (req, res) => {
   if (!poll) return;
   if (poll.closed_at) {
     flash(req, 'error', 'Diese Abstimmung ist bereits geschlossen.');
-    return res.redirect(`/abstimmungen/${poll.id}`);
+    return res.redirect(`/mitgliederbereich/abstimmungen/${poll.id}`);
   }
   const choice = req.body.choice;
   if (!CHOICE_LABELS[choice]) {
     flash(req, 'error', 'Ungültige Stimme.');
-    return res.redirect(`/abstimmungen/${poll.id}`);
+    return res.redirect(`/mitgliederbereich/abstimmungen/${poll.id}`);
   }
   db.prepare(
     `INSERT INTO votes (poll_id, user_id, choice) VALUES (?, ?, ?)
      ON CONFLICT(poll_id, user_id) DO UPDATE SET choice = excluded.choice, voted_at = datetime('now')`
   ).run(poll.id, req.user.id, choice);
   flash(req, 'success', `Deine Stimme «${CHOICE_LABELS[choice]}» wurde gespeichert.`);
-  res.redirect(`/abstimmungen/${poll.id}`);
+  res.redirect(`/mitgliederbereich/abstimmungen/${poll.id}`);
 });
 
 router.post('/:id/schliessen', (req, res) => {
@@ -125,7 +125,7 @@ router.post('/:id/schliessen', (req, res) => {
   if (!canManage(req.user, poll)) return forbidden(res);
   db.prepare("UPDATE polls SET closed_at = datetime('now') WHERE id = ? AND closed_at IS NULL").run(poll.id);
   flash(req, 'success', 'Abstimmung geschlossen.');
-  res.redirect(`/abstimmungen/${poll.id}`);
+  res.redirect(`/mitgliederbereich/abstimmungen/${poll.id}`);
 });
 
 router.post('/:id/oeffnen', (req, res) => {
@@ -134,7 +134,7 @@ router.post('/:id/oeffnen', (req, res) => {
   if (!canManage(req.user, poll)) return forbidden(res);
   db.prepare('UPDATE polls SET closed_at = NULL WHERE id = ?').run(poll.id);
   flash(req, 'success', 'Abstimmung wieder geöffnet.');
-  res.redirect(`/abstimmungen/${poll.id}`);
+  res.redirect(`/mitgliederbereich/abstimmungen/${poll.id}`);
 });
 
 router.post('/:id/loeschen', (req, res) => {
@@ -145,7 +145,7 @@ router.post('/:id/loeschen', (req, res) => {
   db.prepare('DELETE FROM polls WHERE id = ?').run(poll.id);
   if (poll.attachment) removeFile(path.join(UPLOAD_DIR, poll.attachment));
   flash(req, 'success', 'Abstimmung gelöscht.');
-  res.redirect('/abstimmungen');
+  res.redirect('/mitgliederbereich/abstimmungen');
 });
 
 module.exports = router;

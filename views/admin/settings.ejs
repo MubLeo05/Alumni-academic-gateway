@@ -1,7 +1,7 @@
 <%- include('../partials/header') %>
-<p class="crumbs"><a href="/admin/benutzer">← Admin</a></p>
+<p class="crumbs"><a href="/mitgliederbereich/admin/benutzer">← Admin</a></p>
 <h1>Einstellungen</h1>
-<form method="post" action="/admin/einstellungen" class="card stack narrow">
+<form method="post" action="/mitgliederbereich/admin/einstellungen" class="card stack narrow">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
   <label>Vereinsname
     <input name="club_name" value="<%= s.club_name %>" maxlength="120">
@@ -27,7 +27,7 @@
     <span class="muted small"><%= mailReady ? 'Eingerichtet' : 'Noch nicht eingerichtet' %></span>
   </div>
   <p class="muted small">Damit der Vorstand unter «Nachrichten» direkt antworten kann und sieht, was zurückkommt. Die Website liest im Postfach nur und verändert nichts. Für Hostpoint ist alles vorausgefüllt, es fehlt nur das Passwort des Postfachs.</p>
-  <form method="post" action="/admin/email" class="stack" autocomplete="off">
+  <form method="post" action="/mitgliederbereich/admin/email" class="stack" autocomplete="off">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <label>Absender-Adresse
       <input type="email" name="address" value="<%= mail.address %>" maxlength="200" required>
@@ -56,11 +56,11 @@
   </form>
   <% if (mailReady) { %>
     <div class="actions top-gap">
-      <form method="post" action="/admin/email/test" class="inline" data-once="Wird verschickt …">
+      <form method="post" action="/mitgliederbereich/admin/email/test" class="inline" data-once="Wird verschickt …">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <button class="btn btn-small btn-outline" type="submit">Test-E-Mail an <%= mail.address %></button>
       </form>
-      <form method="post" action="/admin/email/entfernen" class="inline" data-confirm="Passwort entfernen? Die Website kann dann keine E-Mails mehr verschicken.">
+      <form method="post" action="/mitgliederbereich/admin/email/entfernen" class="inline" data-confirm="Passwort entfernen? Die Website kann dann keine E-Mails mehr verschicken.">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <button class="btn btn-small btn-ghost" type="submit">Passwort entfernen</button>
       </form>
@@ -69,7 +69,7 @@
 </div>
 
 <% if (s.test_phase) { %>
-<form method="post" action="/admin/testphase/beenden" class="card stack narrow highlight-card" id="testphase" data-confirm="Testphase endgültig beenden? Du kannst sie nicht wieder einschalten.">
+<form method="post" action="/mitgliederbereich/admin/testphase/beenden" class="card stack narrow highlight-card" id="testphase" data-confirm="Testphase endgültig beenden? Du kannst sie nicht wieder einschalten.">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
   <p class="eyebrow">Testphase</p>
   <h2>Testphase läuft</h2>

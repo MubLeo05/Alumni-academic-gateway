@@ -191,7 +191,7 @@ router.post('/anlaesse/:id/anmelden', (req, res) => {
   };
   // Mit Login: Name kommt aus dem Konto, nicht aus dem Formular
   const who = signupIdentity(req, ev, req.body.als !== 'mitglied');
-  if (req.body.als === 'mitglied' && !who.me) return res.redirect(`/login?weiter=${encodeURIComponent(back)}`);
+  if (req.body.als === 'mitglied' && !who.me) return res.redirect(`/mitgliederbereich/login?weiter=${encodeURIComponent(back)}`);
   if (who.me && (who.already || who.maybe)) return res.redirect(back);
   const questions = questionsFor(ev.id);
   const { answers, error: answerError } = readAnswers(questions, req.body);

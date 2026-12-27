@@ -31,12 +31,12 @@ router.post('/', withUpload('file'), (req, res) => {
   if (!error && !category) error = 'Bitte wähle aus, ob es Statuten oder ein Protokoll sind.';
   if (!error && category === 'protokoll' && !isIsoDate(docDate)) error = 'Bitte gib das Datum der Vereinsversammlung an.';
   if (!error && docDate && !isIsoDate(docDate)) error = 'Das Datum ist ungültig.';
-  if (error) { drop(); flash(req, 'error', error); return res.redirect('/dokumente'); }
+  if (error) { drop(); flash(req, 'error', error); return res.redirect('/mitgliederbereich/dokumente'); }
   const title = str(req.body.title, 200) || req.file.originalname.replace(/\.[^.]+$/, '').slice(0, 200);
   db.prepare('INSERT INTO documents (category, title, doc_date, filename, original_name, size_bytes, uploaded_by) VALUES (?, ?, ?, ?, ?, ?, ?)')
     .run(category, title, docDate || null, req.file.filename, req.file.originalname.slice(0, 200), req.file.size, req.user.id);
   flash(req, 'success', `«${title}» hochgeladen. Alle Mitglieder können es jetzt unter «Dokumente» öffnen.`);
-  res.redirect('/dokumente');
+  res.redirect('/mitgliederbereich/dokumente');
 });
 
 // Öffnen: PDFs und Bilder direkt im Browser, unter dem ursprünglichen Dateinamen
@@ -59,7 +59,7 @@ router.post('/:id/loeschen', (req, res) => {
     removeFile(path.join(UPLOAD_DIR, d.filename));
     flash(req, 'success', `«${d.title}» gelöscht.`);
   }
-  res.redirect('/dokumente');
+  res.redirect('/mitgliederbereich/dokumente');
 });
 
 module.exports = router;

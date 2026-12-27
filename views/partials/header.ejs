@@ -25,7 +25,7 @@
     <% } else { %>
       <span>👁 Ansicht als <strong><%= currentUser.display_name %></strong> – nur lesen</span>
     <% } %>
-    <form method="post" action="/ansicht/beenden" class="inline">
+    <form method="post" action="/mitgliederbereich/ansicht/beenden" class="inline">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <button class="btn btn-small btn-primary" type="submit">Zurück zu <%= impersonator.display_name %></button>
     </form>
@@ -41,7 +41,7 @@
     <%- include('test-badge') %>
     <div class="userbox">
       <% if (switchUsers.length) { %>
-        <form method="post" action="/ansicht" class="switch-form" title="Konto wechseln (Ansicht als …)">
+        <form method="post" action="/mitgliederbereich/ansicht" class="switch-form" title="Konto wechseln (Ansicht als …)">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <label class="sr-only" for="switch-user">Konto wechseln</label>
           <select id="switch-user" name="user_id" data-autosubmit>
@@ -52,12 +52,12 @@
           <noscript><button class="btn btn-small" type="submit">Wechseln</button></noscript>
         </form>
       <% } %>
-      <a href="/konto" class="user-link" title="<%= positionsOf(currentUser).map(function (p) { return POSITIONS[p]; }).join(', ') || 'Mein Konto' %>">
+      <a href="/mitgliederbereich/konto" class="user-link" title="<%= positionsOf(currentUser).map(function (p) { return POSITIONS[p]; }).join(', ') || 'Mein Konto' %>">
         <span class="avatar" aria-hidden="true"><%= currentUser.display_name.split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase() %></span>
         <span class="user-name"><%= currentUser.display_name %></span>
         <% if (isAdmin) { %><span class="role role-admin">Admin</span><% } %>
       </a>
-      <form method="post" action="/logout" class="inline">
+      <form method="post" action="/mitgliederbereich/logout" class="inline">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <button class="btn-link" type="submit">Abmelden</button>
       </form>
@@ -66,26 +66,26 @@
   <div class="navbar">
     <nav class="wrap nav" aria-label="Hauptnavigation">
       <% if (isSchool) { %>
-        <a href="/schule" class="<%= originalUrl.startsWith('/schule') ? 'active' : '' %>">Übersicht</a>
+        <a href="/mitgliederbereich/schule" class="<%= originalUrl.startsWith('/mitgliederbereich/schule') ? 'active' : '' %>">Übersicht</a>
       <% } else { %>
       <a href="/mitgliederbereich" class="<%= originalUrl === '/mitgliederbereich' ? 'active' : '' %>">Übersicht</a>
       <% } %>
       <% if (isSchool) { %>
       <% } else if (isMemberOnly) { %>
-        <a href="/finanzen/neu" class="<%= originalUrl.startsWith('/finanzen') ? 'active' : '' %>">Quittung einreichen</a>
-        <a href="/wahlen" class="<%= originalUrl.startsWith('/wahlen') ? 'active' : '' %>">Wahlen<% if (openVotes) { %> <span class="nav-count"><%= openVotes %></span><% } %></a>
-        <a href="/dokumente" class="<%= originalUrl.startsWith('/dokumente') ? 'active' : '' %>">Dokumente</a>
+        <a href="/mitgliederbereich/finanzen/neu" class="<%= originalUrl.startsWith('/mitgliederbereich/finanzen') ? 'active' : '' %>">Quittung einreichen</a>
+        <a href="/mitgliederbereich/wahlen" class="<%= originalUrl.startsWith('/mitgliederbereich/wahlen') ? 'active' : '' %>">Wahlen<% if (openVotes) { %> <span class="nav-count"><%= openVotes %></span><% } %></a>
+        <a href="/mitgliederbereich/dokumente" class="<%= originalUrl.startsWith('/mitgliederbereich/dokumente') ? 'active' : '' %>">Dokumente</a>
       <% } else { %>
-      <a href="/abstimmungen" class="<%= originalUrl.startsWith('/abstimmungen') ? 'active' : '' %>">Abstimmungen</a>
-      <a href="/wahlen" class="<%= originalUrl.startsWith('/wahlen') ? 'active' : '' %>">Wahlen<% if (openVotes) { %> <span class="nav-count"><%= openVotes %></span><% } %></a>
-      <a href="/finanzen" class="<%= originalUrl.startsWith('/finanzen') ? 'active' : '' %>">Finanzen</a>
-      <a href="/events" class="<%= originalUrl.startsWith('/events') ? 'active' : '' %>">Events</a>
-      <a href="/mitglieder" class="<%= /^\/mitglieder(\/|\?|$)/.test(originalUrl) ? 'active' : '' %>">Mitglieder</a>
-      <a href="/nachrichten" class="<%= originalUrl.startsWith('/nachrichten') ? 'active' : '' %>">Nachrichten<% if (openMessages) { %> <span class="nav-count"><%= openMessages %></span><% } %></a>
-      <a href="/dokumente" class="<%= originalUrl.startsWith('/dokumente') ? 'active' : '' %>">Dokumente</a>
-      <a href="/passwoerter" class="<%= originalUrl.startsWith('/passwoerter') ? 'active' : '' %>">Passwörter</a>
+      <a href="/mitgliederbereich/abstimmungen" class="<%= originalUrl.startsWith('/mitgliederbereich/abstimmungen') ? 'active' : '' %>">Abstimmungen</a>
+      <a href="/mitgliederbereich/wahlen" class="<%= originalUrl.startsWith('/mitgliederbereich/wahlen') ? 'active' : '' %>">Wahlen<% if (openVotes) { %> <span class="nav-count"><%= openVotes %></span><% } %></a>
+      <a href="/mitgliederbereich/finanzen" class="<%= originalUrl.startsWith('/mitgliederbereich/finanzen') ? 'active' : '' %>">Finanzen</a>
+      <a href="/mitgliederbereich/events" class="<%= originalUrl.startsWith('/mitgliederbereich/events') ? 'active' : '' %>">Events</a>
+      <a href="/mitgliederbereich/mitglieder" class="<%= /^\/mitgliederbereich\/mitglieder(\/|\?|$)/.test(originalUrl) ? 'active' : '' %>">Mitglieder</a>
+      <a href="/mitgliederbereich/nachrichten" class="<%= originalUrl.startsWith('/mitgliederbereich/nachrichten') ? 'active' : '' %>">Nachrichten<% if (openMessages) { %> <span class="nav-count"><%= openMessages %></span><% } %></a>
+      <a href="/mitgliederbereich/dokumente" class="<%= originalUrl.startsWith('/mitgliederbereich/dokumente') ? 'active' : '' %>">Dokumente</a>
+      <a href="/mitgliederbereich/passwoerter" class="<%= originalUrl.startsWith('/mitgliederbereich/passwoerter') ? 'active' : '' %>">Passwörter</a>
       <% if (isAdmin) { %>
-        <a href="/admin/benutzer" class="<%= originalUrl.startsWith('/admin') ? 'active' : '' %>">Admin</a>
+        <a href="/mitgliederbereich/admin/benutzer" class="<%= originalUrl.startsWith('/mitgliederbereich/admin') ? 'active' : '' %>">Admin</a>
       <% } %>
       <% } %>
     </nav>

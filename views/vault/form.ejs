@@ -1,7 +1,7 @@
 <%- include('../partials/header') %>
-<p class="crumbs"><a href="/passwoerter">← Passwort-Speicher</a></p>
+<p class="crumbs"><a href="/mitgliederbereich/passwoerter">← Passwort-Speicher</a></p>
 <h1><%= title %></h1>
-<form method="post" action="<%= isNew ? '/passwoerter/neu' : '/passwoerter/' + v.id + '/bearbeiten' %>" class="card stack narrow" autocomplete="off">
+<form method="post" action="<%= isNew ? '/mitgliederbereich/passwoerter/neu' : '/mitgliederbereich/passwoerter/' + v.id + '/bearbeiten' %>" class="card stack narrow" autocomplete="off">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
   <label>Dienst
     <input name="service" value="<%= v.service || '' %>" required maxlength="120" placeholder="z.B. Instagram">
@@ -20,11 +20,11 @@
   </label>
   <div class="actions">
     <button class="btn btn-primary" type="submit">Speichern</button>
-    <a class="btn btn-ghost" href="/passwoerter">Abbrechen</a>
+    <a class="btn btn-ghost" href="/mitgliederbereich/passwoerter">Abbrechen</a>
   </div>
 </form>
 <% if (!isNew && isAdmin) { %>
-  <form method="post" action="/passwoerter/<%= v.id %>/loeschen" data-confirm="Eintrag «<%= v.service %>» endgültig löschen?">
+  <form method="post" action="/mitgliederbereich/passwoerter/<%= v.id %>/loeschen" data-confirm="Eintrag «<%= v.service %>» endgültig löschen?">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <button class="btn btn-danger" type="submit">Eintrag löschen</button>
   </form>
