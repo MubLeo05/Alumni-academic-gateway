@@ -185,14 +185,15 @@
   <h2>Abrechnung &amp; Rückerstattungen</h2>
 
   <% if (!e.closed_at) { %>
-    <p class="muted">Wer für dieses Event privat etwas ausgelegt hat, bekommt das Geld nach dem Abschluss zurück.
+    <p class="muted">Private Auslagen, die der Verein zurückzahlt, werden nach dem Abschluss überwiesen. Was die Schule zurückzahlt, läuft nicht über diese Abrechnung.
       Ablauf: <strong>1.</strong> Präsidentin oder Admin schliesst das Event ab → <strong>2.</strong> Freigabe durch Präsidium <em>und</em> Quästor → <strong>3.</strong> Quästor überweist → <strong>4.</strong> jede Person bestätigt den Erhalt.</p>
     <% if (openReceipts) { %>
       <div class="flash flash-info"><%= openReceipts %> Quittung(en) zu diesem Event sind noch nicht geprüft. Sie müssen zuerst genehmigt oder abgelehnt werden.</div>
     <% } %>
-    <h3>Voraussichtliche Rückerstattungen</h3>
+    <h3>Voraussichtliche Rückerstattungen durch den Verein</h3>
+    <%- include('_outside-settlement') %>
     <% if (!preview.length) { %>
-      <p class="muted">Bisher hat niemand etwas privat für dieses Event ausgelegt (genehmigte Quittungen).</p>
+      <p class="muted"><%= outside.school || outside.clubDone ? 'Der Verein muss zurzeit nichts überweisen.' : 'Bisher hat niemand etwas privat für dieses Event ausgelegt (genehmigte Quittungen).' %></p>
     <% } else { %>
       <div class="settle-grid">
         <% preview.forEach(function (p) { %>
@@ -285,9 +286,10 @@
       <%- include('_sign-form', { action: '/mitgliederbereich/events/' + e.id + '/unterschreiben', label: mySignature ? 'Nochmals unterschreiben' : 'Unterschreiben', role: '' }) %>
     <% } %>
 
-    <h3>Rückerstattungen</h3>
+    <h3>Rückerstattungen durch den Verein</h3>
+    <%- include('_outside-settlement') %>
     <% if (!settlements.length) { %>
-      <p class="muted">Niemand hat für dieses Event privat etwas ausgelegt. Es gibt nichts zurückzuerstatten.</p>
+      <p class="muted"><%= outside.school || outside.clubDone ? 'Über diese Abrechnung muss der Verein nichts überweisen.' : 'Niemand hat für dieses Event privat etwas ausgelegt. Es gibt nichts zurückzuerstatten.' %></p>
     <% } else { %>
       <div class="settle-grid">
         <% settlements.forEach(function (s) { var mine = s.user_id === currentUser.id; %>

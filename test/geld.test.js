@@ -223,3 +223,29 @@ test('Teilnahmebeiträge zählen erst nach der Genehmigung und nach einer Änder
   await as.board.post(`${EVENTS}/${eid}/gaeste/${guest()}/bezahlt`, { present: '1' });
   assert.deepEqual([feeTx().amount_cents, feeTx().status], [3000, 'offen']);
 });
+
+test('Event-Seite behauptet nicht, niemand habe etwas ausgelegt, wenn die Schule zurückzahlt', async () => {
+  const eid = addEvent('Schule zahlt');
+  const page = async () => (await as.praes.get(`${EVENTS}/${eid}`)).text;
+  assert.match(await page(), /Bisher hat niemand etwas privat/);
+  await approve('vize', receipt(eid, 12600), 'schule');
+  await approve('vize', receipt(eid, 5000), 'verein');
+  await as.quaestor.post(`${FIN}/${db.prepare('SELECT MAX(id) AS id FROM transactions').get().id}/erstattet`);
+  const check = (text) => {
+    assert.doesNotMatch(text, /Bisher hat niemand|Niemand hat für dieses Event/);
+    assert.match(text, /126\.00<\/strong> zurück, davon sind CHF 126\.00 noch offen/);
+    assert.match(text, /50\.00<\/strong> schon direkt überwiesen/);
+  };
+  check(await page());
+  await as.praes.post(`${EVENTS}/${eid}/abschliessen`);
+  assert.equal(settlement(eid).length, 0);
+  check(await page());
+});
+
+test('was über die Event-Abrechnung überwiesen wurde, gilt nicht als direkt überwiesen', async () => {
+  const { eid } = await closedEvent('Nicht doppelt');
+  await release('praes', eid, 'praes');
+  await release('quaestor', eid, 'quaestor');
+  await as.quaestor.post(`${EVENTS}/${eid}/abrechnung/${id.board}/ueberwiesen`);
+  assert.doesNotMatch((await as.praes.get(`${EVENTS}/${eid}`)).text, /schon direkt überwiesen/);
+});
