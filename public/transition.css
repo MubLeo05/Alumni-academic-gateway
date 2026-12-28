@@ -1,6 +1,6 @@
 /*
- * Seitenwechsel auf den öffentlichen Seiten: Die blaue Fläche der aktuellen Seite gleitet im Menü zum neuen Punkt.
- * Eigene Datei, weil @view-transition für die ganze Seite gilt und der Mitgliederbereich style.css ebenfalls lädt.
+ * Seitenwechsel: Die blaue Fläche der aktuellen Seite gleitet im Menü zum neuen Punkt.
+ * Jeder Name darf auf einer Seite nur einmal vorkommen, sonst wechselt der Browser ohne Übergang.
  * Browser, die das nicht können, wechseln die Seite wie bisher.
  */
 @media (prefers-reduced-motion: no-preference) {
@@ -8,16 +8,33 @@
 }
 
 .pub-nav-link.active::before { view-transition-name: menue-flaeche; }
-.pub-nav-link:nth-child(1) { view-transition-name: menue-1; }
-.pub-nav-link:nth-child(2) { view-transition-name: menue-2; }
-.pub-nav-link:nth-child(4) { view-transition-name: menue-3; }
-.pub-nav-link:nth-child(5) { view-transition-name: menue-4; }
+.pub-nav > .pub-nav-link:nth-child(1) { view-transition-name: menue-1; }
+.pub-nav > .pub-nav-link:nth-child(2) { view-transition-name: menue-2; }
+.pub-nav > .pub-nav-link:nth-child(4) { view-transition-name: menue-3; }
+.pub-nav > .pub-nav-link:nth-child(5) { view-transition-name: menue-4; }
+/* Mitgliederbereich: bis zu fünf Punkte links und rechts vom Logo */
+.nav-side:first-child .pub-nav-link:nth-child(1) { view-transition-name: mitglied-1; }
+.nav-side:first-child .pub-nav-link:nth-child(2) { view-transition-name: mitglied-2; }
+.nav-side:first-child .pub-nav-link:nth-child(3) { view-transition-name: mitglied-3; }
+.nav-side:first-child .pub-nav-link:nth-child(4) { view-transition-name: mitglied-4; }
+.nav-side:first-child .pub-nav-link:nth-child(5) { view-transition-name: mitglied-5; }
+.nav-side:last-child .pub-nav-link:nth-child(1) { view-transition-name: mitglied-6; }
+.nav-side:last-child .pub-nav-link:nth-child(2) { view-transition-name: mitglied-7; }
+.nav-side:last-child .pub-nav-link:nth-child(3) { view-transition-name: mitglied-8; }
+.nav-side:last-child .pub-nav-link:nth-child(4) { view-transition-name: mitglied-9; }
+.nav-side:last-child .pub-nav-link:nth-child(5) { view-transition-name: mitglied-10; }
+/* Schmal lässt sich das Menü seitlich schieben. Einzeln bewegte Punkte würden dort über den Rand der Leiste hinausragen. */
+@media (max-width: 1199px) {
+  .nav-side .pub-nav-link.pub-nav-link, .nav-side .pub-nav-link.active.active::before { view-transition-name: none; }
+}
 .pub-emblem { view-transition-name: menue-logo; }
 
 /* Die Schrift bleibt über der gleitenden Fläche. */
 ::view-transition-group(menue-flaeche) { z-index: 1; animation-duration: .5s; animation-timing-function: cubic-bezier(.3, .8, .3, 1); }
-::view-transition-group(menue-1), ::view-transition-group(menue-2), ::view-transition-group(menue-3), ::view-transition-group(menue-4) { z-index: 2; }
-/* Zwischen Verein und Anlässe gleitet die Fläche hinter dem Logo durch. */
+::view-transition-group(menue-1), ::view-transition-group(menue-2), ::view-transition-group(menue-3), ::view-transition-group(menue-4),
+::view-transition-group(mitglied-1), ::view-transition-group(mitglied-2), ::view-transition-group(mitglied-3), ::view-transition-group(mitglied-4), ::view-transition-group(mitglied-5),
+::view-transition-group(mitglied-6), ::view-transition-group(mitglied-7), ::view-transition-group(mitglied-8), ::view-transition-group(mitglied-9), ::view-transition-group(mitglied-10) { z-index: 2; }
+/* Von einer Seite zur anderen gleitet die Fläche hinter dem Logo durch. */
 ::view-transition-group(menue-logo) { z-index: 3; }
 /* Die Fläche wird mitgezogen statt überblendet, damit sie unterwegs nicht durchscheint. */
 ::view-transition-old(menue-flaeche) { display: none; }

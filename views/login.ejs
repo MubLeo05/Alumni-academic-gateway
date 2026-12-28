@@ -1,9 +1,9 @@
 <%- include('partials/header') %>
+<div class="login-stage">
 <div class="login-box card">
   <div class="login-head">
-    <img class="login-logo" src="/static/logo-512.png" alt="Logo Alumni Academic Gateway" width="160" height="160">
-    <h1>Alumni Academic Gateway</h1>
-    <p class="muted">Mitgliederbereich</p>
+    <p class="eyebrow">Alumni Academic Gateway</p>
+    <h1>Mitgliederbereich</h1>
   </div>
   <form method="post" action="/mitgliederbereich/login" class="stack">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
@@ -18,5 +18,6 @@
   </form>
   <p class="muted small center">Passwort vergessen? Melde dich beim Admin.</p>
   <p class="small center"><a href="/">← Zur Website des Vereins</a></p>
+</div>
 </div>
 <%- include('partials/footer') %>
