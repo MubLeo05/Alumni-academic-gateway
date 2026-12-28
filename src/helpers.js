@@ -3,7 +3,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 
 const {
-  POSITIONS, positionsOf, isAdmin, canFinance, canManageAllEvents, canManageAllPolls, canManageMembers,
+  POSITIONS, ACCOUNT_TYPES, positionsOf, isAdmin, canFinance, canManageAllEvents, canManageAllPolls, canManageMembers,
 } = require('./permissions');
 const STATUS_LABELS = { offen: 'Offen', genehmigt: 'Genehmigt', abgelehnt: 'Abgelehnt' };
 const CHOICE_LABELS = { ja: 'Ja', nein: 'Nein', enthaltung: 'Enthaltung' };
@@ -139,7 +139,7 @@ function locals(req, res, next) {
   res.locals.originalUrl = req.originalUrl;
   Object.assign(res.locals, {
     fmtCHF, fmtDate, fmtDateLong, fmtDateTime, centsToInput, today,
-    POSITIONS, STATUS_LABELS, CHOICE_LABELS, PAID_BY, paidByLabel, settledLabel, positionsOf,
+    POSITIONS, ACCOUNT_TYPES, STATUS_LABELS, CHOICE_LABELS, PAID_BY, paidByLabel, settledLabel, positionsOf,
     isMemberOnly: !!req.user && req.user.account_type === 'mitglied',
     isSchool: !!req.user && req.user.account_type === 'schule',
     isFinance: canFinance(req.user),

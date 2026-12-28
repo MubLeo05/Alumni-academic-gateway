@@ -18,11 +18,6 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('pageshow', () => { button.disabled = false; button.textContent = label; });
   });
 
-  // Auswahlfelder, die sofort absenden (z.B. Konto wechseln)
-  document.querySelectorAll('select[data-autosubmit]').forEach((sel) => {
-    sel.addEventListener('change', () => sel.form.submit());
-  });
-
   // Gästeliste durchsuchen
   const search = document.getElementById('guest-search');
   const list = document.getElementById('guest-list');

@@ -2,7 +2,7 @@
 <div class="page-head">
   <div>
     <h1>Benutzerverwaltung</h1>
-    <p class="muted">Jedes Vorstandsmitglied bekommt ein eigenes Login.</p>
+    <p class="muted">Hier siehst du, wer welches Konto hat, und kannst zu einem Konto wechseln.</p>
   </div>
   <div class="actions">
     <a class="btn btn-primary" href="/mitgliederbereich/admin/benutzer/neu">+ Vorstandskonto</a>
@@ -13,46 +13,86 @@
   </div>
 </div>
 
-<div class="card info-box">
-  <strong>Wer darf was?</strong> Alle Vorstandsmitglieder stimmen ab, reichen Quittungen ein, erstellen Events und führen die Anwesenheit.
-  Zusätzlich darf:
-  <ul class="rights">
-    <li><span class="role role-position">Quästor</span> Quittungen genehmigen/ablehnen, Buchungen erfassen, Rückerstattungen markieren</li>
-    <li><span class="role role-position">Eventverantwortlicher</span> alle Events bearbeiten und löschen</li>
-    <li><span class="role role-position">Präsidentin</span> <span class="role role-position">Vize-Präsident</span> alle Abstimmungen schliessen und wieder öffnen</li>
-    <li><span class="role role-admin">Admin</span> alles: Benutzer, Einstellungen, alles bearbeiten und löschen</li>
-  </ul>
+<%
+  const query = (changes) => {
+    const q = new URLSearchParams();
+    const next = { art: type, sortieren: sort, ...changes };
+    if (next.art) q.set('art', next.art);
+    if (next.sortieren !== 'art') q.set('sortieren', next.sortieren);
+    const s = q.toString();
+    return '/mitgliederbereich/admin/benutzer' + (s ? '?' + s : '');
+  };
+  const plural = { vorstand: 'Vorstand', mitglied: 'Vereinsmitglieder', schule: 'Schule' };
+  const typeClass = { vorstand: 'role-board', mitglied: 'role-member', schule: 'role-school' };
+  let group = null;
+%>
+<div class="user-tools">
+  <nav class="tabs" aria-label="Art des Kontos">
+    <a class="tab <%= type ? '' : 'active' %>" href="<%= query({ art: '' }) %>">Alle (<%= total %>)</a>
+    <% Object.keys(ACCOUNT_TYPES).forEach(function (t) { %><a class="tab <%= type === t ? 'active' : '' %>" href="<%= query({ art: t }) %>"><%= plural[t] %> (<%= counts[t] %>)</a><% }) %>
+  </nav>
+  <nav class="tabs" aria-label="Sortieren">
+    <span class="muted small">Sortieren nach</span>
+    <a class="tab <%= sort === 'art' ? 'active' : '' %>" href="<%= query({ sortieren: 'art' }) %>">Art</a>
+    <a class="tab <%= sort === 'name' ? 'active' : '' %>" href="<%= query({ sortieren: 'name' }) %>">Name</a>
+  </nav>
 </div>
 
 <div class="table-wrap card">
-<table class="table">
-  <thead><tr><th>Name</th><th>Benutzername</th><th>Amt</th><th>Status</th><th>Letzter Login</th><th></th></tr></thead>
+<table class="table user-table">
+  <thead><tr><th>Name</th><th>Art und Amt</th><th>Status</th><th>Aktionen</th></tr></thead>
   <tbody>
-  <% users.forEach(function (u) { %>
+  <% users.forEach(function (u) {
+    if (sort === 'art' && !type && u.account_type !== group) { group = u.account_type; %>
+    <tr class="user-group"><th colspan="4"><%= plural[group] %></th></tr>
+  <% } %>
     <tr class="<%= u.active ? '' : 'dim' %>">
-      <td><strong><%= u.display_name %></strong><% if (u.email) { %><br><span class="muted small"><%= u.email %></span><% } %></td>
-      <td><code><%= u.username %></code></td>
+      <td><strong><%= u.display_name %></strong><br><span class="muted small"><%= u.username %><% if (u.email) { %> · <%= u.email %><% } %></span></td>
       <td>
-        <% if (u.account_type === 'mitglied') { %><span class="badge">Vereinsmitglied (eingeschränkt)</span><% } else if (u.account_type === 'schule') { %><span class="badge badge-info">Schule (nur lesen)</span><% } else { %>
-        <% var ps = positionsOf(u); if (ps.length) { ps.forEach(function (p) { %><span class="role role-position"><%= POSITIONS[p] %></span> <% }) } else { %><span class="muted">-</span><% } %>
-        <% } %>
-        <% if (u.role === 'admin') { %><span class="role role-admin">Admin</span><% } %>
+        <div class="tags">
+          <span class="role <%= typeClass[u.account_type] %>"><%= ACCOUNT_TYPES[u.account_type] %></span>
+          <% if (u.role === 'admin') { %><span class="role role-admin">Admin</span><% } %>
+          <% positionsOf(u).forEach(function (p) { %><span class="role role-position"><%= POSITIONS[p] %></span><% }) %>
+          <% if (u.account_type === 'mitglied' && u.member_type) { %><span class="role role-position"><%= u.member_type %></span><% } %>
+        </div>
       </td>
       <td>
-        <%= u.active ? 'aktiv' : 'deaktiviert' %>
-        <% if (u.must_change_password) { %><br><span class="muted small">Startpasswort</span><% } %>
+        <%= u.active ? 'aktiv' : 'deaktiviert' %><% if (u.must_change_password) { %>, Startpasswort<% } %><br>
+        <span class="muted small"><%= u.last_login_at ? 'Letzter Login ' + fmtDateTime(u.last_login_at) : 'Noch nie eingeloggt' %></span>
       </td>
-      <td class="nowrap"><%= u.last_login_at ? fmtDateTime(u.last_login_at) : '-' %></td>
-      <td class="nowrap">
-        <a class="btn btn-small" href="/mitgliederbereich/admin/benutzer/<%= u.id %>">Bearbeiten</a>
-        <form method="post" action="/mitgliederbereich/admin/benutzer/<%= u.id %>/passwort" class="inline" data-confirm="Neues Startpasswort für <%= u.display_name %> erzeugen? Das alte Passwort funktioniert danach nicht mehr.">
-          <input type="hidden" name="_csrf" value="<%= csrf %>">
-          <button class="btn btn-small" type="submit">Passwort zurücksetzen</button>
-        </form>
+      <td>
+        <div class="user-actions">
+          <% if (u.id === (impersonator || currentUser).id) { %><span class="badge badge-ok">Dein Konto</span>
+          <% } else if (u.active && !impersonator) { %>
+          <form method="post" action="/mitgliederbereich/admin/benutzer/<%= u.id %>/ansicht" class="inline">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="btn btn-small btn-primary" type="submit" aria-label="Zum Konto von <%= u.display_name %> wechseln">Konto wechseln</button>
+          </form>
+          <% } %>
+          <a class="btn btn-small" href="/mitgliederbereich/admin/benutzer/<%= u.id %>">Bearbeiten</a>
+          <form method="post" action="/mitgliederbereich/admin/benutzer/<%= u.id %>/passwort" class="inline" data-confirm="Neues Startpasswort für <%= u.display_name %> erzeugen? Das alte Passwort funktioniert danach nicht mehr.">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="btn btn-small" type="submit">Passwort zurücksetzen</button>
+          </form>
+        </div>
       </td>
     </tr>
   <% }) %>
   </tbody>
 </table>
+</div>
+
+<div class="card info-box">
+  <strong>Wer darf was?</strong>
+  <ul class="rights">
+    <li><span class="role role-board">Vorstand</span> abstimmen, Quittungen einreichen, Events erstellen, Anwesenheit führen. Je nach Amt zusätzlich:</li>
+    <li><span class="role role-position">Quästor</span> Quittungen genehmigen/ablehnen, Buchungen erfassen, Rückerstattungen markieren</li>
+    <li><span class="role role-position">Eventverantwortlicher</span> alle Events bearbeiten und löschen</li>
+    <li><span class="role role-position">Mitgliederverantwortlicher</span> Mitgliederliste und Mitgliederbeiträge führen</li>
+    <li><span class="role role-position">Präsidentin</span> <span class="role role-position">Vize-Präsident</span> alle Abstimmungen schliessen und wieder öffnen, Quittungen prüfen, Teilnahmebeiträge genehmigen</li>
+    <li><span class="role role-admin">Admin</span> alles: Benutzer, Einstellungen, alles bearbeiten und löschen, zu anderen Konten wechseln</li>
+    <li><span class="role role-member">Vereinsmitglied</span> eigene Anlässe sehen, eigene Quittungen einreichen, bei Wahlen mitmachen, Dokumente lesen</li>
+    <li><span class="role role-school">Schule</span> nur lesen: geplante Events, Budgets und freigegebene Schlussabrechnungen</li>
+  </ul>
 </div>
 <%- include('../partials/footer') %>
