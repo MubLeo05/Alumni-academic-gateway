@@ -1,6 +1,6 @@
-<%# Meine Anlässe: Anmeldungen der eingeloggten Person %>
+<%# Meine Anlässe: Anmeldungen der eingeloggten Person. Der Vorstand bleibt im Mitgliederbereich, Mitglieder haben dort keine Eventseiten. %>
 <section class="card" id="anlaesse">
-  <div class="card-head"><h2>Meine Anlässe</h2><a href="/anlaesse">Alle Anlässe</a></div>
+  <div class="card-head"><h2>Meine Anlässe</h2><% if (isMemberOnly) { %><a href="/anlaesse">Anlässe auf der Website</a><% } else { %><a href="/mitgliederbereich/events">Alle Events</a><% } %></div>
 
   <% my.maybe.forEach(function (g) { %>
     <div class="match-box">
@@ -18,7 +18,7 @@
     <ul class="list">
       <% my.mine.forEach(function (g) { var due = g.committed_at ? g.committed_cents : g.fee_cents; var past = g.date < my.today; %>
         <li>
-          <% if (g.recap_published && past) { %><a href="/anlaesse/<%= g.event_id %>"><%= g.event_name %></a><% } else { %><strong><%= g.event_name %></strong><% } %>
+          <% if (!isMemberOnly) { %><a href="/mitgliederbereich/events/<%= g.event_id %>"><%= g.event_name %></a><% } else if (g.recap_published && past) { %><a href="/anlaesse/<%= g.event_id %>"><%= g.event_name %></a><% } else { %><strong><%= g.event_name %></strong><% } %>
           <span class="muted small"><%= fmtDate(g.date) %><%= g.location ? ' · ' + g.location : '' %></span>
           <% if (past) { %><span class="badge"><%= g.checked_in_at ? 'dabei gewesen' : 'vorbei' %></span>
           <% } else { %><span class="badge badge-ok"><%= g.committed_at ? 'verbindlich angemeldet' : 'auf der Gästeliste' %></span><% } %>

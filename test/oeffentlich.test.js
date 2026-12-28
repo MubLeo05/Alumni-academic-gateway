@@ -107,6 +107,16 @@ test('jeder Kontotyp sieht nur seine Seiten', async () => {
   }
 });
 
+test('vom Mitgliederbereich führt ein Knopf zur Website, «Meine Anlässe» bleibt für den Vorstand intern', async () => {
+  for (const [name, start] of [['vorstand', ''], ['mitglied', ''], ['schule', '/schule']]) {
+    const v = await visit().login(name);
+    assert.match((await v.get(`/mitgliederbereich${start}`)).text, /class="[^"]*to-website" href="\/"/, name);
+    assert.equal((await v.get('/')).status, 200, name);
+  }
+  assert.match((await (await visit().login('vorstand')).get('/mitgliederbereich')).text, /href="\/mitgliederbereich\/events">Alle Events/);
+  assert.match((await (await visit().login('mitglied')).get('/mitgliederbereich')).text, /href="\/anlaesse">Anlässe auf der Website/);
+});
+
 test('die Kopie für GitHub Pages enthält keine Links in den Mitgliederbereich und keine Formulare', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aag-kopie-'));
   try {
