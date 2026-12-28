@@ -4,7 +4,7 @@ const bcrypt = require('bcryptjs');
 const { db, getSetting, setSetting } = require('../db');
 const { requireRole, withUploads } = require('../middleware');
 const { flash, str, removeFile, randomPassword, parseAmount, centsToInput, isIsoDate } = require('../helpers');
-const { POSITIONS, positionsOf, positionsValue } = require('../permissions');
+const { POSITIONS, ACCOUNT_TYPES, positionsOf, positionsValue } = require('../permissions');
 const { FIELDS, FLAGS, siteContent, saveSiteContent } = require('../site');
 const Photos = require('../photos');
 const { pagesState, setPagesEnabled, publishPages, missing } = require('../pages');
@@ -64,14 +64,34 @@ function readMemberId(req, userId = 0) {
 
 router.get('/', (req, res) => res.redirect('/mitgliederbereich/admin/benutzer'));
 
+const TYPE_ORDER = Object.keys(ACCOUNT_TYPES);
+const MEMBER_TYPE_ORDER = ['ordentlich', 'ausserordentlich', 'assoziiert'];
+const byName = (a, b) => a.display_name.localeCompare(b.display_name, 'de');
+/** Rang des höchsten Amts in der Reihenfolge von POSITIONS, ohne Amt zuletzt */
+const positionRank = (u) => { const [first] = positionsOf(u); return first ? Object.keys(POSITIONS).indexOf(first) : 99; };
+/** Nach Art: Vorstand (nach Amt), Vereinsmitglieder (nach Mitgliedstyp), Schule; deaktivierte Konten jeweils am Schluss */
+const byType = (a, b) => TYPE_ORDER.indexOf(a.account_type) - TYPE_ORDER.indexOf(b.account_type)
+  || b.active - a.active
+  || (a.account_type === 'vorstand'
+    ? positionRank(a) - positionRank(b)
+    : (MEMBER_TYPE_ORDER.indexOf(a.member_type) + 1 || 99) - (MEMBER_TYPE_ORDER.indexOf(b.member_type) + 1 || 99))
+  || byName(a, b);
+
 router.get('/benutzer', (req, res) => {
-  const users = db
+  const all = db
     .prepare(
-      `SELECT id, username, display_name, email, role, position, account_type, active, must_change_password, last_login_at
-       FROM users ORDER BY active DESC, account_type = 'mitglied', account_type = 'schule', display_name`
+      `SELECT u.id, u.username, u.display_name, u.email, u.role, u.position, u.account_type, u.active, u.must_change_password, u.last_login_at, m.member_type
+       FROM users u LEFT JOIN members m ON m.id = u.member_id`
     )
     .all();
-  res.render('admin/users', { title: 'Benutzer', users });
+  const sort = req.query.sortieren === 'name' ? 'name' : 'art';
+  const type = TYPE_ORDER.includes(req.query.art) ? req.query.art : '';
+  res.render('admin/users', {
+    title: 'Benutzer', sort, type,
+    users: all.filter((u) => !type || u.account_type === type).sort(sort === 'name' ? byName : byType),
+    counts: Object.fromEntries(TYPE_ORDER.map((t) => [t, all.filter((u) => u.account_type === t).length])),
+    total: all.length,
+  });
 });
 
 router.get('/benutzer/neu', (req, res) => {
@@ -163,6 +183,27 @@ router.post('/benutzer/:id/passwort', (req, res) => {
   endSessions(u.id);
   flash(req, 'success', `Neues Startpasswort für «${u.username}»: ${password} (wird nur jetzt angezeigt).`);
   res.redirect('/mitgliederbereich/admin/benutzer');
+});
+
+// «Ansicht als …»: Der einzige Weg zu einem anderen Konto führt über diese Liste, immer vom eigenen Konto aus.
+// Beenden: src/routes/auth.js, was im Ansichtsmodus erlaubt ist: src/middleware.js.
+router.post('/benutzer/:id/ansicht', (req, res) => {
+  const back = '/mitgliederbereich/admin/benutzer';
+  if (req.impersonator) {
+    flash(req, 'error', `Geh zuerst zurück zu deinem eigenen Konto (${req.impersonator.display_name}).`);
+    return res.redirect(back);
+  }
+  const u = loadTarget(req, res);
+  if (!u) return;
+  if (u.id === req.user.id || !u.active) {
+    flash(req, 'error', u.active ? 'Das ist dein eigenes Konto.' : 'Dieses Konto ist deaktiviert.');
+    return res.redirect(back);
+  }
+  req.session.impersonatorId = req.user.id;
+  req.session.userId = u.id;
+  delete req.session.vaultUntil; // Passwort-Speicher beim Wechsel immer sperren
+  console.log(`[Ansicht] ${req.user.username} sieht die Seite als «${u.display_name}» (${new Date().toISOString()})`);
+  res.redirect('/mitgliederbereich'); // Wer man gerade ist, steht im gelben Balken (views/partials/header.ejs)
 });
 
 // ---------- Einstellungen ----------

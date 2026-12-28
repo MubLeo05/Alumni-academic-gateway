@@ -20,13 +20,15 @@
 </head>
 <body class="<%= currentUser ? 'members' : 'public' %>">
 <% if (currentUser) { %>
-<% if (impersonator) { %>
+<% if (impersonator) {
+  const kind = [ACCOUNT_TYPES[currentUser.account_type], ...positionsOf(currentUser).map((p) => POSITIONS[p]), ...(isAdmin ? ['Admin'] : [])].join(', ');
+%>
 <div class="impersonation-bar" role="status">
   <div class="wrap impersonation-inner">
     <% if (testPhase) { %>
-      <span>🧪 <strong>Testphase:</strong> Du arbeitest als <strong><%= currentUser.display_name %></strong>. Änderungen werden im Namen dieser Person gespeichert.</span>
+      <span>🧪 <strong>Testphase:</strong> Du arbeitest als <strong><%= currentUser.display_name %></strong> (<%= kind %>). Änderungen werden im Namen dieser Person gespeichert.</span>
     <% } else { %>
-      <span>👁 Ansicht als <strong><%= currentUser.display_name %></strong>, nur lesen</span>
+      <span>👁 Ansicht als <strong><%= currentUser.display_name %></strong> (<%= kind %>), nur lesen</span>
     <% } %>
     <form method="post" action="/mitgliederbereich/ansicht/beenden" class="inline">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
@@ -78,18 +80,6 @@
           <span class="user-name"><%= currentUser.display_name %></span>
           <% if (isAdmin) { %><span class="role role-admin">Admin</span><% } %>
         </a>
-        <% if (switchUsers.length) { %>
-        <form method="post" action="/mitgliederbereich/ansicht" class="switch-form" title="Konto wechseln (Ansicht als …)">
-          <input type="hidden" name="_csrf" value="<%= csrf %>">
-          <label class="sr-only" for="switch-user">Konto wechseln</label>
-          <select id="switch-user" name="user_id" data-autosubmit>
-            <% switchUsers.forEach(function (u) { %>
-              <option value="<%= u.id %>" <%= u.id === currentUser.id ? 'selected' : '' %>><%= u.id === (impersonator || currentUser).id ? '👤 ' : '👁 ' %><%= u.display_name %></option>
-            <% }) %>
-          </select>
-          <noscript><button class="btn btn-small" type="submit">Wechseln</button></noscript>
-        </form>
-        <% } %>
       </div>
       <a class="btn btn-outline btn-small to-website" href="/" aria-label="Zur Website des Vereins" title="Zur Website des Vereins">
         <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg>

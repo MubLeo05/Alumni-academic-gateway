@@ -75,10 +75,10 @@
   <h2>Testphase läuft</h2>
   <p>Alle sehen oben den Knopf «Testphase». Solange sie läuft, kannst du als Admin:</p>
   <ul>
-    <li>in der «Ansicht als …» im Namen anderer bearbeiten</li>
+    <li>unter <a href="/mitgliederbereich/admin/benutzer">Benutzer</a> zu einem Konto wechseln und im Namen dieser Person bearbeiten</li>
     <li>Wahlen und Abstimmungen jederzeit löschen</li>
   </ul>
-  <p><strong>Nach dem Ende</strong> gibt es diese beiden Werkzeuge nicht mehr. Die «Ansicht als …» bleibt, aber nur zum Anschauen.</p>
+  <p><strong>Nach dem Ende</strong> gibt es diese beiden Werkzeuge nicht mehr. Das Konto wechseln kannst du weiterhin, aber nur zum Anschauen.</p>
   <% if (s.votes || s.polls) { %><div class="flash flash-info">Noch vorhanden: <%= s.votes %> <%= s.votes === 1 ? 'Wahl' : 'Wahlen' %> der Mitglieder und <%= s.polls %> <%= s.polls === 1 ? 'Abstimmung' : 'Abstimmungen' %> des Vorstands. Lösche Tests vorher, danach geht es nicht mehr (ausser bei Entwürfen).</div><% } %>
   <label class="check"><input type="checkbox" name="sicher" value="1" required> Ich habe die Testdaten gelöscht und will die Testphase endgültig beenden.</label>
   <button class="btn btn-primary" type="submit">Testphase endgültig beenden</button>

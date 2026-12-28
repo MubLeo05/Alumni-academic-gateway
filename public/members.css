@@ -19,8 +19,6 @@ html:has(body.members) { scroll-padding-top: 90px; }
 .members .pub-nav-link { flex: none; padding: 7px clamp(8px, calc((100vw - 1040px) / 18), 13px); font-size: .92rem; }
 .pub-nav-link.active .nav-count { background: #fff; color: var(--ink); }
 .account { display: flex; align-items: center; flex-direction: row-reverse; gap: 12px; min-width: 0; }
-/* Der Name steht dann schon in der Auswahl «Konto wechseln» */
-.account:has(.switch-form) .user-name { display: none; }
 
 .to-website { flex: none; }
 .to-website svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; }
@@ -33,8 +31,7 @@ html:has(body.members) { scroll-padding-top: 90px; }
 @media (min-width: 861px) and (max-width: 1199px) {
   .members .topbar-inner { border-radius: 34px; }
   .members .brand { display: block; }
-  .members .role-admin { display: none; }
-  .account select { max-width: 150px; }
+  .user-link .role-admin { display: none; }
   .members .pub-emblem { grid-area: 1 / 2; align-self: center; width: 46px; height: 46px; margin: 0; padding: 1px; border-width: 2px; box-shadow: none; }
   .members .pub-nav { grid-area: 2 / 1 / 3 / 4; display: flex; justify-content: safe center; gap: 0; min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .nav-side { gap: 0; }
@@ -57,12 +54,11 @@ html:has(body.members) { scroll-padding-top: 90px; }
   .members .pub-emblem { position: absolute; top: 45px; left: calc(50% - 33px); width: 66px; height: 66px; margin: 0; }
   .members .pub-actions { justify-content: flex-end; gap: 6px; margin-top: 8px; padding: 0 4px; }
   .members .pub-actions .btn { width: auto; padding: 7px 14px; }
-  .members .user-name, .members .role-admin { display: none; }
+  .members .user-name, .user-link .role-admin { display: none; }
   .account { flex-direction: row; gap: 8px; margin-right: auto; }
   /* Oben neben dem Logo reicht der Platz nur für das Symbol, im geöffneten Menü steht der Text daneben */
   html:not(.is-scrolled) .to-website span { display: none; }
   html:not(.is-scrolled) .members .to-website { width: 34px; height: 34px; padding: 0; }
-  .account select { width: 74px; padding: 6px 22px 6px 8px; }
 
   .is-scrolled .members .topbar-inner { padding: 0; }
   .is-scrolled .members .pub-emblem { top: 4px; left: auto; right: 224px; width: 44px; height: 44px; margin: 0; }

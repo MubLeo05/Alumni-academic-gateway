@@ -12,7 +12,7 @@ const USER_SQL = 'SELECT id, username, display_name, email, role, position, acco
 /*
  * Lädt den angemeldeten Benutzer.
  * «Ansicht als …»: Ein Admin kann die Website so sehen wie ein anderes Vorstandsmitglied, ohne sich ab- und
- * anzumelden. Dann ist req.user die angesehene Person und req.impersonator der Admin. Im Ansichtsmodus kann
+ * anzumelden (gewählt wird das Konto unter Admin → Benutzer, siehe src/routes/admin.js). Dann ist req.user die angesehene Person und req.impersonator der Admin. Im Ansichtsmodus kann
  * nichts verändert werden (siehe readOnlyWhileImpersonating), damit niemand im Namen anderer freigeben,
  * abstimmen oder Erhalt bestätigen kann.
  */
@@ -39,7 +39,6 @@ function loadUser(req, res, next) {
       req.impersonator = null;
     } else delete req.session.userId;
   }
-  const realAdmin = req.impersonator || (req.user && req.user.role === 'admin' ? req.user : null);
   // Offene Nachrichten aus dem Kontaktformular (Zahl in der Navigation des Vorstands)
   res.locals.openMessages = req.user && req.user.account_type === 'vorstand'
     ? db.prepare('SELECT COUNT(*) AS n FROM messages WHERE done_at IS NULL').get().n : 0;
@@ -48,21 +47,18 @@ function loadUser(req, res, next) {
   res.locals.openVotes = req.impersonator ? 0 : missingVotes(req.user);
   res.locals.siteTestPhase = isTestPhase();
   res.locals.impersonator = req.impersonator;
-  res.locals.switchUsers = realAdmin
-    ? db.prepare('SELECT id, display_name FROM users WHERE active = 1 ORDER BY display_name').all()
-    : [];
   next();
 }
 
 
 /**
- * Im Ansichtsmodus sind nur Lesezugriffe erlaubt (plus Ansicht wechseln/beenden und Abmelden).
+ * Im Ansichtsmodus sind nur Lesezugriffe erlaubt (plus Ansicht beenden und Abmelden).
  * Ausnahme Testphase (siehe src/testphase.js): dann darf der Admin im Namen der anderen Person bearbeiten.
  */
 function readOnlyWhileImpersonating(req, res, next) {
   res.locals.testPhase = req.impersonator ? isTestPhase() : false;
   if (!req.impersonator || req.method === 'GET' || req.method === 'HEAD') return next();
-  if (['/mitgliederbereich/ansicht', '/mitgliederbereich/ansicht/beenden', '/mitgliederbereich/logout'].includes(req.path)) return next();
+  if (['/mitgliederbereich/ansicht/beenden', '/mitgliederbereich/logout'].includes(req.path)) return next();
   if (res.locals.testPhase) {
     console.log(`[Testphase] ${req.impersonator.username} als ${req.user.username}: ${req.method} ${req.originalUrl}`);
     return next();
@@ -94,7 +90,7 @@ function memberAccessGuard(req, res, next) {
   const p = req.path;
   if (/^\/anlaesse\/\d+(\/anmelden)?$/.test(p) || /^\/fotos\/[\w.-]+$/.test(p)) return next();
   if (PUBLIC_PATHS.includes(p) || p === '/mitgliederbereich' || p === '/mitgliederbereich/login' || p === '/mitgliederbereich/logout'
-    || p.startsWith('/mitgliederbereich/konto') || p.startsWith('/mitgliederbereich/ansicht')) return next();
+    || p.startsWith('/mitgliederbereich/konto') || p === '/mitgliederbereich/ansicht/beenden') return next();
   if (/^\/mitgliederbereich\/anmeldung\/\d+\/(ja|nein)$/.test(p)) return next();
   if (/^\/mitgliederbereich\/wahlen(\/\d+(\/(stimme|kandidatur|kandidatur-zurueck))?)?$/.test(p)) return next();
   if (/^\/mitgliederbereich\/dokumente(\/\d+)?$/.test(p) && req.method === 'GET') return next();
@@ -123,7 +119,7 @@ function schoolAccessGuard(req, res, next) {
   const p = req.path;
   const reading = req.method === 'GET' || req.method === 'HEAD';
   // Eigenes Konto, An- und Abmelden, «Ansicht als …»
-  if (['/mitgliederbereich/login', '/mitgliederbereich/logout', '/mitgliederbereich/konto', '/mitgliederbereich/konto/profil', '/mitgliederbereich/konto/passwort', '/mitgliederbereich/ansicht', '/mitgliederbereich/ansicht/beenden'].includes(p)) return next();
+  if (['/mitgliederbereich/login', '/mitgliederbereich/logout', '/mitgliederbereich/konto', '/mitgliederbereich/konto/profil', '/mitgliederbereich/konto/passwort', '/mitgliederbereich/ansicht/beenden'].includes(p)) return next();
   if (p === '/kontakt') return next(); // öffentliches Formular
   if (reading && (PUBLIC_PATHS.includes(p) || p === '/mitgliederbereich' || p === '/mitgliederbereich/schule'
     || /^\/mitgliederbereich\/schule\/abrechnung\/\d+(\/quittung\/\d+)?$/.test(p) || /^\/anlaesse\/\d+$/.test(p) || /^\/fotos\/[\w.-]+$/.test(p))) return next();

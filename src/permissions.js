@@ -10,6 +10,9 @@ const POSITIONS = {
   mitglieder: 'Mitgliederverantwortlicher',
 };
 
+// Kontotypen (users.account_type), in der Reihenfolge der Benutzerliste
+const ACCOUNT_TYPES = { vorstand: 'Vorstand', mitglied: 'Vereinsmitglied', schule: 'Schule' };
+
 /** Ämter eines Kontos als Liste von Schlüsseln, in der festen Reihenfolge von POSITIONS. */
 function positionsOf(u) {
   const keys = String((u && u.position) || '').split(',');
@@ -56,7 +59,7 @@ function canApproveReceipt(u, t) {
 const canApproveEventFees = (u) => isAdmin(u) || hasPosition(u, 'praesidentin', 'vizepraesident');
 
 module.exports = {
-  POSITIONS, positionsOf, positionsValue, hasPosition,
+  POSITIONS, ACCOUNT_TYPES, positionsOf, positionsValue, hasPosition,
   isAdmin, canFinance, canManageAllEvents, canManageAllPolls, canManageMembers,
   canReviewReceipts, canApproveReceipt, canApproveEventFees,
 };
