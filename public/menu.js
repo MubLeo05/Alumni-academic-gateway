@@ -21,11 +21,25 @@
   // Mit «Zurück» zeigt der Browser die Seite so, wie sie verlassen wurde
   window.addEventListener('pageshow', (e) => { if (e.persisted) setMenu(false); });
 
+  const narrow = window.matchMedia('(max-width: 860px)');
+  let shrinking = 0;
+  const shrink = () => {
+    root.classList.remove('is-shrinking');
+    root.classList.add('is-scrolled');
+    shrinking = 0;
+  };
   const update = () => {
     // Zwei Schwellen, damit die Leiste an der Grenze nicht hin und her springt
-    if (window.scrollY > 60) root.classList.add('is-scrolled');
-    else if (window.scrollY < 20 && root.classList.contains('is-scrolled')) {
-      root.classList.remove('is-scrolled');
+    if (window.scrollY > 60) {
+      if (shrinking || root.classList.contains('is-scrolled')) return;
+      if (!narrow.matches) { shrink(); return; }
+      // Am Handy blendet zuerst der Inhalt der Leiste aus (style.css), dann wird sie zum Menüknopf
+      root.classList.add('is-shrinking');
+      shrinking = setTimeout(shrink, 200);
+    } else if (window.scrollY < 20 && (shrinking || root.classList.contains('is-scrolled'))) {
+      clearTimeout(shrinking);
+      shrinking = 0;
+      root.classList.remove('is-shrinking', 'is-scrolled');
       setMenu(false);
     }
   };
