@@ -10,7 +10,7 @@ const { db } = require('./db');
 
 const SCHOOL = 'Academic Gateway';
 const CLUB = 'Vereinskonto';
-const payerOf = (t) => (t.paid_by === 'schule' ? SCHOOL : t.paid_by === 'privat' ? t.submitter || '–' : CLUB);
+const payerOf = (t) => (t.paid_by === 'schule' ? SCHOOL : t.paid_by === 'privat' ? t.submitter || '-' : CLUB);
 const sum = (list, f = (x) => x.amount_cents) => list.reduce((s, x) => s + f(x), 0);
 
 function eventStatement(e) {

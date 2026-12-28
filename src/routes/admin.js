@@ -89,7 +89,7 @@ router.post('/benutzer/neu', (req, res) => {
   const form = { username, display_name: displayName, email, role, position, account_type: accountType, active: 1 };
 
   const error =
-    !USERNAME_RE.test(username) ? 'Benutzername: 3–40 Zeichen, nur Buchstaben, Zahlen, Punkt, Binde- oder Unterstrich.'
+    !USERNAME_RE.test(username) ? 'Benutzername: 3 bis 40 Zeichen, nur Buchstaben, Zahlen, Punkt, Binde- oder Unterstrich.'
     : !displayName ? 'Bitte gib einen Namen an.'
     : posError ? posError
     : db.prepare('SELECT 1 FROM users WHERE username = ?').get(username) ? 'Dieser Benutzername ist schon vergeben.'
@@ -108,7 +108,7 @@ router.post('/benutzer/neu', (req, res) => {
   flash(
     req,
     'success',
-    `Benutzer «${username}» erstellt. Startpasswort: ${password} — bitte sicher weitergeben; es wird nur jetzt angezeigt. Beim ersten Login muss es geändert werden.`
+    `Benutzer «${username}» erstellt. Startpasswort: ${password} (bitte sicher weitergeben, es wird nur jetzt angezeigt). Beim ersten Login muss es geändert werden.`
   );
   res.redirect('/mitgliederbereich/admin/benutzer');
 });
@@ -161,7 +161,7 @@ router.post('/benutzer/:id/passwort', (req, res) => {
   const password = randomPassword();
   db.prepare('UPDATE users SET password_hash = ?, must_change_password = 1 WHERE id = ?').run(bcrypt.hashSync(password, 12), u.id);
   endSessions(u.id);
-  flash(req, 'success', `Neues Startpasswort für «${u.username}»: ${password} — wird nur jetzt angezeigt.`);
+  flash(req, 'success', `Neues Startpasswort für «${u.username}»: ${password} (wird nur jetzt angezeigt).`);
   res.redirect('/mitgliederbereich/admin/benutzer');
 });
 

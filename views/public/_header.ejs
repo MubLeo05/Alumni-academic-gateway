@@ -4,7 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= page === 'home' ? site.hero_title : title + ' · ' + site.hero_title %></title>
-  <meta name="description" content="<%= site.hero_text %>">
+  <meta name="description" content="<%= summary %>">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="<%= site.hero_title %>">
+  <meta property="og:title" content="<%= page === 'home' ? site.hero_title : title %>">
+  <meta property="og:description" content="<%= summary %>">
+  <meta property="og:locale" content="de_CH">
+  <% const shareImageUrl = shareUrl(shareImage); if (shareImageUrl) { %>
+  <meta property="og:image" content="<%= shareImageUrl %>">
+  <meta name="twitter:card" content="<%= shareImage ? 'summary_large_image' : 'summary' %>">
+  <% } %>
   <link rel="stylesheet" href="/static/style.css?v=<%= assetVersion %>">
   <link rel="stylesheet" href="/static/transition.css?v=<%= assetVersion %>">
   <link rel="icon" type="image/png" href="/static/logo-128.png">

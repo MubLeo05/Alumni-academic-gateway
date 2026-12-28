@@ -16,9 +16,22 @@ const router = express.Router();
 router.use((req, res, next) => {
   res.locals.site = siteContent();
   // Fassung für GitHub Pages: ohne Formulare und Login (siehe src/pages.js)
-  res.locals.staticSite = !!req.get(STATIC_HEADER);
+  const published = req.get(STATIC_HEADER);
+  res.locals.staticSite = !!published;
+  // Vorschau beim Teilen (WhatsApp, Instagram): Dafür braucht es ganze Adressen, auf der Kopie die von GitHub Pages
+  const base = published ? (/^https:\/\/[\w.-]+(\/[\w.-]+)*$/.exec(published) || [''])[0] : `${req.protocol}://${req.get('host')}`;
+  const hero = heroPhoto();
+  res.locals.shareUrl = (image) => (base ? `${base}${image ? `/fotos/${image.filename}` : '/static/logo-512.png'}` : '');
+  res.locals.shareImage = hero;
+  res.locals.summary = res.locals.site.hero_text;
   next();
 });
+
+/** Anfang eines Textes auf einer Zeile, für Suchmaschinen und die Vorschau beim Teilen. */
+function excerpt(text, max = 160) {
+  const line = String(text || '').replace(/\s+/g, ' ').trim();
+  return line.length > max ? `${line.slice(0, max).replace(/\s+\S*$/, '')} …` : line;
+}
 
 const EVENT_COLS = 'id, name, date, location, public_text, fee_cents, signup_open, signup_until, closed_at, recap_text, recap_published, share_with_school';
 
@@ -74,7 +87,7 @@ router.get('/', (req, res) => {
 
 router.get('/verein', (req, res) => {
   const site = res.locals.site;
-  res.render('public/verein', { title: 'Verein', page: 'verein', facts: parsePillars(site.facts, 10), board: site.show_board ? board() : [], photos: galleryPhotos() });
+  res.render('public/verein', { title: 'Verein', page: 'verein', summary: excerpt(site.about_text), facts: parsePillars(site.facts, 10), board: site.show_board ? board() : [], photos: galleryPhotos() });
 });
 
 router.get('/fotos/:name', sendPhoto);
@@ -110,8 +123,10 @@ router.get('/anlaesse/:id', (req, res) => {
   const ev = db.prepare(`SELECT ${EVENT_COLS} FROM events WHERE id = ? AND date <= ?`).get(Number(req.params.id), today());
   const isBoard = req.user && req.user.account_type === 'vorstand';
   if (!ev || !(ev.recap_published || isBoard)) return res.redirect('/anlaesse');
+  const layout = recapLayout(ev);
   res.render('public/rueckblick', {
-    title: ev.name, page: 'anlaesse', ev, preview: !ev.recap_published, ...recapLayout(ev),
+    title: ev.name, page: 'anlaesse', ev, preview: !ev.recap_published, ...layout,
+    summary: excerpt(ev.recap_text) || res.locals.summary, shareImage: layout.cover || res.locals.shareImage,
   });
 });
 
@@ -173,10 +188,12 @@ router.get('/anlaesse/:id/anmelden', (req, res) => {
   // Bestätigung nur direkt nach der eigenen Anmeldung zeigen
   const done = req.session.signupDone;
   delete req.session.signupDone;
+  const teaser = teaserPhoto(ev.id);
   res.render('public/anmelden', {
     title: `Anmeldung ${ev.name}`, page: 'anlaesse', ev, f: {}, open: signupOpen(ev),
+    summary: excerpt(ev.public_text) || res.locals.summary, shareImage: teaser || res.locals.shareImage,
     expired: !!ev.signup_open && deadlinePassed(ev),
-    questions: questionsFor(ev.id), answers: {}, teaser: teaserPhoto(ev.id), ...signupIdentity(req, ev, req.query.als === 'gast'),
+    questions: questionsFor(ev.id), answers: {}, teaser, ...signupIdentity(req, ev, req.query.als === 'gast'),
     sent: done && done.event_id === ev.id ? done : null,
   });
 });
@@ -237,7 +254,7 @@ function tooMany(ip, max = 5) {
 }
 
 router.get('/mitglied-werden', (req, res) => {
-  res.render('public/mitglied', { title: 'Mitglied werden', page: 'mitglied', fee: currentFee(), categories: parsePillars(res.locals.site.categories), f: {}, sent: req.query.danke === '1' });
+  res.render('public/mitglied', { title: 'Mitglied werden', page: 'mitglied', summary: excerpt(res.locals.site.membership_text), fee: currentFee(), categories: parsePillars(res.locals.site.categories), f: {}, sent: req.query.danke === '1' });
 });
 
 router.post('/mitglied-werden', (req, res) => {
@@ -261,7 +278,7 @@ router.post('/mitglied-werden', (req, res) => {
   else if (tooMany(req.ip)) error = 'Es kamen gerade sehr viele Anmeldungen. Bitte versuche es später nochmals.';
   if (error) {
     res.locals.flash = [{ type: 'error', message: error }];
-    return res.status(400).render('public/mitglied', { title: 'Mitglied werden', page: 'mitglied', fee: currentFee(), categories: parsePillars(res.locals.site.categories), f, sent: false });
+    return res.status(400).render('public/mitglied', { title: 'Mitglied werden', page: 'mitglied', summary: excerpt(res.locals.site.membership_text), fee: currentFee(), categories: parsePillars(res.locals.site.categories), f, sent: false });
   }
   recent.get(req.ip).push(Date.now());
   db.prepare(

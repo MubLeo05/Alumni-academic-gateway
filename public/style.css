@@ -1,20 +1,20 @@
 /*
  * Design angelehnt an academic-gateway.ch:
- * dunkles Marineblau (#000F31) für Titel und Flächen, helles Blau (#7696CA) für Buttons und Akzente,
+ * dunkles Marineblau (#000F31) für Titel und Flächen, helles Blau (#7696CA) für Akzente, kräftigeres Blau (#4A6DA6) für Buttons und Links,
  * Serifenschrift für Titel, weisse Karten mit 18px Rundung und weichem Schatten, pillenförmige Buttons.
  */
 :root {
   --ink: #000f31;
   --ink-2: #0c2250;
   --accent: #7696ca;
-  --accent-dark: #5a7cb5;
+  --accent-dark: #4a6da6;
   --strong: #4a6da6; /* kräftiger als --accent, weisse Schrift darauf ist gut lesbar */
-  --eyebrow: #6382aa;
+  --eyebrow: #54739c;
   --soft: #eaf0f6;
   --bg: #fafafa;
   --card: #fff;
   --text: #3d4659;
-  --muted: #8b8b8b;
+  --muted: #6b7280;
   --border: #e4e9f0;
   --green: #2e7d55;
   --green-bg: #e6f3ec;
@@ -65,7 +65,7 @@ code { background: var(--soft); color: var(--ink); padding: 2px 7px; border-radi
 .nav::-webkit-scrollbar { display: none; }
 .nav a { color: var(--ink); padding: 7px 14px; font-weight: 500; font-size: .93rem; white-space: nowrap; border-radius: 999px; flex: none; }
 .nav a:hover { background: var(--soft); text-decoration: none; }
-.nav a.active { background: var(--accent); color: #fff; }
+.nav a.active { background: var(--strong); color: #fff; }
 .userbox { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .user-link { color: var(--ink); display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: .92rem; white-space: nowrap; min-width: 0; }
 .user-link:hover { text-decoration: none; color: var(--accent-dark); }
@@ -204,8 +204,8 @@ form.inline { display: inline; }
 }
 .btn:hover { background: #dbe6f5; text-decoration: none; color: var(--ink); }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
-.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-.btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); color: #fff; }
+.btn-primary { background: var(--strong); border-color: var(--strong); color: #fff; }
+.btn-primary:hover { background: #3c5c92; border-color: #3c5c92; color: #fff; }
 .btn-outline { background: transparent; }
 .btn-danger { color: var(--red); border-color: #e3b1b1; }
 .btn-danger:hover { background: var(--red-bg); color: var(--red); }
@@ -308,7 +308,7 @@ details summary { cursor: pointer; color: var(--accent-dark); margin: 10px 0 6px
   transition: box-shadow .15s, transform .15s;
 }
 .pay-btn:hover { border-color: var(--accent); color: var(--ink); }
-.guest.is-paid .pay-btn { background: var(--accent); border-color: var(--accent); color: #fff; }
+.guest.is-paid .pay-btn { background: var(--strong); border-color: var(--strong); color: #fff; }
 .pay-meta { white-space: nowrap; min-width: 0; }
 .member-name { color: var(--ink); }
 .checkin-btn .member-name { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
@@ -372,7 +372,7 @@ details summary { cursor: pointer; color: var(--accent-dark); margin: 10px 0 6px
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
 .tab { padding: 7px 16px; border-radius: 999px; border: 1.5px solid var(--accent); background: #fff; color: var(--ink); font-weight: 500; font-size: .9rem; }
 .tab:hover { text-decoration: none; background: var(--soft); color: var(--ink); }
-.tab.active { background: var(--accent); color: #fff; }
+.tab.active { background: var(--strong); color: #fff; }
 
 /* ---------- Event-Abrechnung ---------- */
 .settle-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin: 12px 0; }

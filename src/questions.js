@@ -18,7 +18,7 @@ function readQuestion(body) {
   const options = [...new Set(str(body.options, 3000).split(/\r?\n/).map((o) => o.trim().slice(0, 100)).filter(Boolean))];
   const required = body.required === '1' ? 1 : 0;
   const error = !label ? 'Bitte gib die Frage ein.'
-    : options.length === 1 ? 'Bitte gib mindestens zwei Antworten an – oder keine, dann ist es ein freies Textfeld.'
+    : options.length === 1 ? 'Bitte gib mindestens zwei Antworten an oder keine, dann ist es ein freies Textfeld.'
       : options.length > MAX_OPTIONS ? `Es sind höchstens ${MAX_OPTIONS} Antworten möglich.` : null;
   return { label, options: options.join('\n') || null, required, error };
 }

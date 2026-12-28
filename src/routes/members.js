@@ -164,7 +164,7 @@ router.post('/import', requireManage, (req, res) => {
   const insert = db.prepare('INSERT INTO members (name, first_name, last_name, phone, email, member_type, joined_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
   tx(() => list.forEach((m) => insert.run(fullName(m.first_name, m.last_name), m.first_name, m.last_name, m.phone, m.email, m.member_type, today())));
   const noPhone = list.filter((m) => !m.phone).length;
-  flash(req, 'success', `${list.length} Mitglied(er) hinzugefügt.${noPhone ? ` Bei ${noPhone} fehlt noch die Telefonnummer – sie sind in der Liste markiert.` : ''}`);
+  flash(req, 'success', `${list.length} Mitglied(er) hinzugefügt.${noPhone ? ` Bei ${noPhone} fehlt noch die Telefonnummer. Sie sind in der Liste markiert.` : ''}`);
   res.redirect(backTo(req));
 });
 
@@ -185,7 +185,7 @@ router.post('/anmeldungen/:aid/uebernehmen', requireManage, (req, res) => {
     flash(req, 'error', `${fullName(a.first_name, a.last_name)} ist noch nicht 18. Für die Aufnahme braucht es zuerst die Zustimmung der gesetzlichen Vertretung (Art. 7 der Statuten).`);
     return res.redirect('/mitgliederbereich/mitglieder#anmeldungen');
   }
-  const note = [a.background, a.message, a.is_minor ? 'Unter 18 bei der Aufnahme, Zustimmung der gesetzlichen Vertretung liegt vor' : null].filter(Boolean).join(' – ').slice(0, 2000) || null;
+  const note = [a.background, a.message, a.is_minor ? 'Unter 18 bei der Aufnahme, Zustimmung der gesetzlichen Vertretung liegt vor' : null].filter(Boolean).join(' / ').slice(0, 2000) || null;
   tx(() => {
     const info = db.prepare('INSERT INTO members (name, first_name, last_name, phone, email, note, member_type, joined_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
       .run(fullName(a.first_name, a.last_name), a.first_name, a.last_name, a.phone, a.email, note, memberType(req.body.member_type) || 'ordentlich', today());

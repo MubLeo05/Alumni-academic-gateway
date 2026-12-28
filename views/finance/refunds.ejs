@@ -2,7 +2,7 @@
 <div class="page-head">
   <div>
     <h1>Offene Rückerstattungen</h1>
-    <p class="muted"><%= all ? 'Alle genehmigten Auslagen, die noch nicht zurückbezahlt sind – über alle Events und Personen.' : 'Deine Auslagen, die dir noch zurückbezahlt werden – über alle Events. Ist das Geld da, bestätige es hier.' %></p>
+    <p class="muted"><%= all ? 'Alle genehmigten Auslagen, die noch nicht zurückbezahlt sind, über alle Events und Personen.' : 'Deine Auslagen, die dir noch zurückbezahlt werden, über alle Events. Ist das Geld da, bestätige es hier.' %></p>
   </div>
   <div class="actions"><a class="btn" href="/mitgliederbereich/finanzen">← Finanzen</a></div>
 </div>
@@ -15,7 +15,7 @@
 <% var view = all ? 'alle' : 'meine'; %>
 
 <% if (!open.count) { %>
-  <section class="card"><p class="muted"><%= all ? 'Alles erledigt – es ist keine Rückerstattung mehr offen.' : 'Bei dir ist keine Rückerstattung offen.' %><% if (open.viaSettlement.count) { %> (Ausser denen in der Event-Abrechnung, siehe unten.)<% } %></p></section>
+  <section class="card"><p class="muted"><%= all ? 'Alles erledigt, es ist keine Rückerstattung mehr offen.' : 'Bei dir ist keine Rückerstattung offen.' %><% if (open.viaSettlement.count) { %> (Ausser denen in der Event-Abrechnung, siehe unten.)<% } %></p></section>
 <% } else { %>
   <section class="card refund-total">
     <div>

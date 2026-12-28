@@ -47,7 +47,7 @@
       <tr class="<%= t.status === 'abgelehnt' ? 'dim' : '' %>">
         <td class="nowrap"><%= fmtDate(t.date) %></td>
         <td><a href="/mitgliederbereich/finanzen/<%= t.id %>"><%= t.description %></a></td>
-        <td><%= t.submitter || '–' %></td>
+        <td><%= t.submitter || '-' %></td>
         <td><span class="badge status-<%= t.status %>"><%= STATUS_LABELS[t.status] %></span></td>
         <td class="num nowrap <%= t.kind === 'einnahme' ? 'pos' : 'neg' %>"><%= t.kind === 'einnahme' ? '+' : '−' %> <%= fmtCHF(t.amount_cents) %></td>
       </tr>

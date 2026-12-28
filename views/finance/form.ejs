@@ -11,7 +11,7 @@
       <label><input type="radio" name="kind" value="einnahme" <%= t.kind === 'einnahme' ? 'checked' : '' %>> Einnahme</label>
     </fieldset>
   <% } else { %>
-    <p class="muted"><%= isMemberOnly ? 'Hast du für den Verein etwas bezahlt? Reiche hier die Quittung ein – nach der Prüfung bekommst du das Geld zurück.' : 'Reiche hier eine Quittung für eine Ausgabe ein. Der Quästor oder das Präsidium prüft sie.' %></p>
+    <p class="muted"><%= isMemberOnly ? 'Hast du für den Verein etwas bezahlt? Reiche hier die Quittung ein. Nach der Prüfung bekommst du das Geld zurück.' : 'Reiche hier eine Quittung für eine Ausgabe ein. Der Quästor oder das Präsidium prüft sie.' %></p>
   <% } %>
 
   <div class="row">
@@ -28,14 +28,14 @@
   <div class="row">
     <label>Kategorie
       <select name="category">
-        <option value="">– wählen –</option>
+        <option value="">Bitte wählen</option>
         <% categories.forEach(function (c) { %><option <%= t.category === c ? 'selected' : '' %>><%= c %></option><% }) %>
         <% if (t.category && categories.indexOf(t.category) === -1) { %><option selected><%= t.category %></option><% } %>
       </select>
     </label>
     <label>Event <span class="muted small">(optional)</span>
       <select name="event_id">
-        <option value="">– kein Event –</option>
+        <option value="">Kein Event</option>
         <% events.forEach(function (e) { %>
           <option value="<%= e.id %>" <%= t.event_id === e.id ? 'selected' : '' %>><%= e.name %> (<%= fmtDate(e.date) %>)</option>
         <% }) %>
@@ -45,7 +45,7 @@
   <% if (!isMemberOnly) { %>
   <label>Budget der Schule <span class="muted small">(optional; bei einem Event mit Budget wird es automatisch zugeordnet)</span>
     <select name="budget_id">
-      <option value="">– kein Budget –</option>
+      <option value="">Kein Budget</option>
       <% budgets.forEach(function (b) { %>
         <option value="<%= b.id %>" <%= t.budget_id === b.id ? 'selected' : '' %>><%= b.title %> (<%= b.scope === 'event' ? (b.event_name || 'Event') : b.semester %>)</option>
       <% }) %>
@@ -54,18 +54,18 @@
   <% } %>
   <label>Quittung / Rechnung <span class="muted small">(PDF oder Foto, max. 10 MB<%= isFinance ? ', optional' : '' %>)</span>
     <input type="file" name="receipt" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif">
-    <% if (!isNew && t.receipt_file) { %><span class="muted small">Aktuell: <a href="/mitgliederbereich/dateien/<%= t.receipt_file %>" target="_blank" rel="noopener"><%= t.receipt_name || 'Beleg' %></a> – neue Datei ersetzt den Beleg.</span><% } %>
+    <% if (!isNew && t.receipt_file) { %><span class="muted small">Aktuell: <a href="/mitgliederbereich/dateien/<%= t.receipt_file %>" target="_blank" rel="noopener"><%= t.receipt_name || 'Beleg' %></a>. Eine neue Datei ersetzt den Beleg.</span><% } %>
   </label>
   <% if (!isMemberOnly) { %>
   <fieldset class="paid-by" data-show-for="ausgabe">
     <legend>Wer bezahlt?</legend>
     <label class="choice">
       <input type="radio" name="paid_by" value="privat" <%= (t.paid_by || 'privat') === 'privat' ? 'checked' : '' %>>
-      <span><strong>Privat ausgelegt</strong><br><span class="muted small">Selbst bezahlt – das Geld wird zurückerstattet. Ob der Verein oder die Schule zurückzahlt, legt fest, wer die Quittung genehmigt.</span></span>
+      <span><strong>Privat ausgelegt</strong><br><span class="muted small">Selbst bezahlt, das Geld wird zurückerstattet. Ob der Verein oder die Schule zurückzahlt, legt fest, wer die Quittung genehmigt.</span></span>
     </label>
     <label class="choice">
       <input type="radio" name="paid_by" value="schule" <%= t.paid_by === 'schule' ? 'checked' : '' %>>
-      <span><strong>Rechnung – die Schule zahlt direkt</strong><br><span class="muted small">Auf Rechnung bestellt; die Rechnung geht an die Schule. Belastet das Budget, nicht das Vereinskonto.</span></span>
+      <span><strong>Rechnung, die Schule zahlt direkt</strong><br><span class="muted small">Auf Rechnung bestellt; die Rechnung geht an die Schule. Belastet das Budget, nicht das Vereinskonto.</span></span>
     </label>
     <label class="choice">
       <input type="radio" name="paid_by" value="verein" <%= t.paid_by === 'verein' ? 'checked' : '' %>>
@@ -75,7 +75,7 @@
   <% } %>
   <% if (isFinance) { %>
     <%# Status nur bei Einnahmen – Ausgaben (Quittungen) genehmigt immer jemand anderes über «Prüfung» %>
-    <p class="muted small" data-show-for="ausgabe">Neue Ausgaben werden als «offen» gespeichert. Genehmigen können sie Präsidium oder Quästor – aber nie die Person, die das Geld ausgelegt, die Quittung erfasst oder den Betrag geändert hat.</p>
+    <p class="muted small" data-show-for="ausgabe">Neue Ausgaben werden als «offen» gespeichert. Genehmigen können sie Präsidium oder Quästor, aber nie die Person, die das Geld ausgelegt, die Quittung erfasst oder den Betrag geändert hat.</p>
     <div class="row">
       <label data-show-for="einnahme">Status
         <select name="status">

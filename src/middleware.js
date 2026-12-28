@@ -72,7 +72,7 @@ function readOnlyWhileImpersonating(req, res, next) {
     if (!req.session.flash) req.session.flash = [];
     req.session.flash.push({
       type: 'error',
-      message: `Du siehst die Seite als ${req.user.display_name} – in diesem Modus kann nichts geändert werden. Beende zuerst die Ansicht.`,
+      message: `Du siehst die Seite als ${req.user.display_name}. In diesem Modus kann nichts geändert werden. Beende zuerst die Ansicht.`,
     });
   }
   const back = req.get('Referer');

@@ -3,7 +3,7 @@
 <div class="card narrow">
   <h1><%= v.service %></h1>
   <dl class="details">
-    <dt>Benutzer</dt><dd><code><%= v.username || '–' %></code></dd>
+    <dt>Benutzer</dt><dd><code><%= v.username || '-' %></code></dd>
     <dt>Passwort</dt><dd><code><%= secret %></code></dd>
     <% if (note) { %><dt>Notiz</dt><dd class="prose"><%= note %></dd><% } %>
   </dl>

@@ -15,7 +15,7 @@
   <label>Passwort <% if (!isNew) { %><span class="muted small">(leer lassen = unverändert)</span><% } %>
     <input type="password" name="secret" maxlength="500" autocomplete="new-password" <%= isNew ? 'required' : '' %>>
   </label>
-  <label>Notiz <span class="muted small">(optional, wird ebenfalls verschlüsselt – z.B. 2FA-Hinweise)</span>
+  <label>Notiz <span class="muted small">(optional, wird ebenfalls verschlüsselt, z.B. 2FA-Hinweise)</span>
     <textarea name="note" rows="3" maxlength="4000"><%= v.note || '' %></textarea>
   </label>
   <div class="actions">

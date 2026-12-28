@@ -136,7 +136,7 @@
         <form method="post" action="/mitgliederbereich/mitglieder/import" class="stack top-gap">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <% if (period) { %><input type="hidden" name="periode" value="<%= period.id %>"><% } %>
-          <label>Eine Person pro Zeile: <span class="muted small">«Vorname; Nachname; Telefon; E-Mail», wenn nötig zusätzlich «; assoziiert» oder «; ausserordentlich» – aus Excel kopierte Spalten gehen auch</span>
+          <label>Eine Person pro Zeile: <span class="muted small">«Vorname; Nachname; Telefon; E-Mail», wenn nötig zusätzlich «; assoziiert» oder «; ausserordentlich». Aus Excel kopierte Spalten gehen auch.</span>
             <textarea name="members" rows="6" placeholder="Anna; Muster; +41 79 123 45 67; anna@example.ch&#10;Beat; Beispiel; 044 123 45 67" required></textarea>
           </label>
           <button class="btn btn-outline" type="submit">Alle hinzufügen</button>

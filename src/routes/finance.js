@@ -13,7 +13,7 @@ const isEventFees = (t) => /^eventfees:\d+$/.test(t.source || '');
 const { directPayoutBlocker, GROUPS: REFUND_GROUPS, settleGroup, undoLast, ownOnly, allOpenRefunds, settleIds } = require('../refunds');
 const { budgetStats } = require('../budgets');
 const { sourceInfo } = require('../fees');
-const { pendingSettlements } = require('../settlement');
+const { pendingSettlements, isSettled } = require('../settlement');
 const { openReceipts, countToReview } = require('../receipts');
 const {
   flash, str, parseAmount, isIsoDate, today, removeFile, toCsv, centsToInput, fmtDate, fmtCHF, STATUS_LABELS, PAID_BY,
@@ -103,6 +103,8 @@ router.get('/', (req, res) => {
   });
 });
 
+const settledError = (t) => `Diese Auslage steckt in der Abrechnung von «${t.event_name}», und das Event ist abgeschlossen. Die Präsidentin oder der Admin muss es zuerst wieder öffnen.`;
+
 /**
  * Prüft eine Quittung (genehmigen, ablehnen, zurücksetzen). Einzige Stelle mit den Regeln –
  * Einzel- und Sammel-Prüfung benutzen beide diese Funktion. Liefert { error } oder { refundBy }.
@@ -111,6 +113,8 @@ function reviewReceipt(user, t, { status, comment, refundBy: wanted }) {
   if (t.source) return { error: 'Diese Buchung wird automatisch berechnet.' };
   if (!canApproveReceipt(user, t)) return { error: 'Diese Quittung hast du selbst eingereicht, erfasst oder geändert. Prüfen muss sie jemand anderes aus Präsidium oder Quästor.' };
   if (!STATUS_LABELS[status]) return { error: 'Ungültige Aktion.' };
+  if (status !== 'genehmigt' && isSettled(t)) return { error: settledError(t) };
+  if (status !== 'genehmigt' && t.reimbursed_at) return { error: `Diese Ausgabe ist schon als «${settledLabel(t)}» markiert. Setze zuerst das zurück.` };
   if (status === 'abgelehnt' && !comment) return { error: 'Bitte gib beim Ablehnen einen Grund an.' };
   // Private Auslage: Wer genehmigt, legt fest, wer das Geld zurückzahlt – der Verein oder die Schule.
   let refundBy = t.refund_by;
@@ -120,7 +124,7 @@ function reviewReceipt(user, t, { status, comment, refundBy: wanted }) {
       if (!refundBy) return { error: 'Bitte wähle beim Genehmigen, wer das Geld zurückzahlt: der Verein oder die Schule.' };
       // Der Verein zahlt über die Event-Abrechnung zurück – die ist bei einem abgeschlossenen Event schon gemacht
       if (refundBy === 'verein' && t.event_closed_at) {
-        return { error: `Das Event «${t.event_name}» ist bereits abgeschlossen. Damit der Verein zurückzahlen kann, muss die Präsidentin oder der Admin es zuerst wieder öffnen – oder wähle «die Schule».` };
+        return { error: `Das Event «${t.event_name}» ist bereits abgeschlossen. Damit der Verein zurückzahlen kann, muss die Präsidentin oder der Admin es zuerst wieder öffnen, oder du wählst «die Schule».` };
       }
     } else if (status === 'offen' && !t.reimbursed_at) {
       refundBy = null; // bei der nächsten Genehmigung neu festlegen
@@ -172,7 +176,7 @@ router.post('/pruefen', (req, res) => {
       const own = req.body[`refund_${id}`];
       const refundBy = ['verein', 'schule'].includes(own) ? own : req.body.refund_all;
       const r = reviewReceipt(req.user, t, { status: 'genehmigt', comment: '', refundBy });
-      if (r.error) problems.push(`«${t.description}» (${t.submitter || '–'}): ${r.error}`);
+      if (r.error) problems.push(`«${t.description}» (${t.submitter || '-'}): ${r.error}`);
       else { done++; sum += t.amount_cents; }
     }
   });
@@ -213,7 +217,7 @@ router.post('/rueckerstattungen', (req, res) => {
   const r = settleIds(ids, req.user.id, isFinance(req.user));
   flash(req, r.count ? 'success' : 'error', r.count
     ? `${r.count} ${r.count === 1 ? 'Beleg' : 'Belege'} (${fmtCHF(r.total)}) als erledigt markiert.`
-    : 'Es wurde nichts markiert – nichts ausgewählt, schon erledigt oder nicht deine Rückerstattung.');
+    : 'Es wurde nichts markiert: nichts ausgewählt, schon erledigt oder nicht deine Rückerstattung.');
   res.redirect(`/mitgliederbereich/finanzen/rueckerstattungen${req.body.ansicht === 'alle' ? '?ansicht=alle' : ''}`);
 });
 
@@ -288,6 +292,8 @@ function readForm(req, existing) {
   if (!error && t.kind === 'ausgabe' && t.paid_by === 'privat' && t.status === 'genehmigt' && !t.refund_by) {
     error = 'Bitte wähle beim Genehmigen, wer das Geld zurückzahlt: der Verein oder die Schule.';
   }
+  if (!error && existing && isSettled(existing)
+    && ['kind', 'amount_cents', 'event_id', 'paid_by', 'submitted_by'].some((k) => existing[k] !== t[k])) error = settledError(existing);
   // Abgeschlossenes Event: keine neuen privaten Auslagen, die der Verein zurückzahlt – sonst stimmt die Abrechnung nicht
   if (!error && t.event_id && t.paid_by === 'privat' && clubRefund && t.status !== 'abgelehnt') {
     const ev = db.prepare('SELECT name, closed_at FROM events WHERE id = ?').get(t.event_id);
@@ -379,7 +385,7 @@ router.get('/:id', (req, res) => {
   if (!t) return;
   res.render('finance/show', {
     title: t.description, t, source: sourceInfo(t.source),
-    canEdit: canEdit(req.user, t), canDelete: canDelete(req.user, t),
+    canEdit: canEdit(req.user, t), canDelete: canDelete(req.user, t) && !isSettled(t), settled: isSettled(t),
     canReview: !t.source && canApproveReceipt(req.user, t),
     canApproveFees: isEventFees(t) && canApproveEventFees(req.user),
     payoutBlocker: directPayoutBlocker(t),
@@ -495,7 +501,7 @@ router.post('/:id/erstattet', (req, res) => {
       return res.redirect(`/mitgliederbereich/finanzen/${t.id}`);
     }
   } else if (t.paid_by === 'privat' && t.refund_by !== 'schule' && t.event_closed_at) {
-    flash(req, 'error', 'Das Event ist abgeschlossen – Überweisungen werden in der Event-Abrechnung zurückgesetzt.');
+    flash(req, 'error', 'Das Event ist abgeschlossen, Überweisungen werden in der Event-Abrechnung zurückgesetzt.');
     return res.redirect(`/mitgliederbereich/finanzen/${t.id}`);
   }
   db.prepare(`UPDATE transactions SET reimbursed_at = ${undo ? 'NULL' : "datetime('now')"} WHERE id = ?`).run(t.id);
@@ -508,6 +514,10 @@ router.post('/:id/loeschen', (req, res) => {
   const t = loadTx(req, res);
   if (!t) return;
   if (!canDelete(req.user, t)) return forbidden(res);
+  if (isSettled(t)) {
+    flash(req, 'error', settledError(t));
+    return res.redirect(`/mitgliederbereich/finanzen/${t.id}`);
+  }
   db.prepare('DELETE FROM transactions WHERE id = ?').run(t.id);
   if (t.receipt_file) removeFile(path.join(UPLOAD_DIR, t.receipt_file));
   flash(req, 'success', 'Buchung gelöscht.');
