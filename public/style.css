@@ -815,15 +815,17 @@ html:has(body.public) { scroll-padding-top: 110px; }
 .pub-menu-btn { display: none; }
 @media (max-width: 860px) {
   /* Handy: Gescrollt schrumpft die Leiste zu einem runden Menüknopf oben rechts. Angetippt wächst er zum Menü auf. */
-  .pub-topbar .topbar-inner { width: 100%; height: calc(var(--bar) - 10px); margin-right: 0; transition: width .3s cubic-bezier(.3, .8, .3, 1), height .3s cubic-bezier(.3, .8, .3, 1); }
-  .pub-nav, .pub-actions { transition: opacity .2s ease-out .1s; }
+  .pub-topbar .topbar-inner { width: 100%; height: calc(var(--bar) - 10px); margin-right: 0; transition: width .6s cubic-bezier(.45, .05, .2, 1), height .6s cubic-bezier(.45, .05, .2, 1); }
+  .pub-nav, .pub-actions { transition: opacity .3s ease-out .3s; }
+  /* Zuerst blendet der Inhalt der Leiste aus, danach schrumpft sie (menu.js) */
+  .is-shrinking .pub-nav, .is-shrinking .pub-actions { opacity: 0; transition: opacity .2s ease-out; }
   .is-scrolled .pub-topbar .topbar-inner { width: 52px; height: 52px; min-height: 0; padding: 0; overflow: hidden; }
   .is-scrolled .pub-menu-btn {
     position: absolute; top: 0; right: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
-    width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--strong); cursor: pointer;
+    width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--strong); cursor: pointer; -webkit-tap-highlight-color: transparent;
   }
   .pub-menu-btn:focus-visible { outline: 3px solid var(--strong); outline-offset: -5px; }
-  .pub-menu-btn span { width: 22px; height: 2.5px; border-radius: 2px; background: currentColor; transition: transform .25s ease-out, opacity .15s; }
+  .pub-menu-btn span { width: 22px; height: 2.5px; border-radius: 2px; background: currentColor; transition: transform .4s ease-out, opacity .25s; }
   /* Der Inhalt liegt schon fertig angeordnet hinter dem Knopf, beim Öffnen wird er nur aufgedeckt */
   .is-scrolled .pub-nav, .is-scrolled .pub-actions { position: absolute; right: 12px; width: 256px; opacity: 0; visibility: hidden; transition: none; }
   .is-scrolled .pub-nav { top: 60px; flex-direction: column; align-items: stretch; gap: 4px; }
@@ -833,7 +835,7 @@ html:has(body.public) { scroll-padding-top: 110px; }
   .is-scrolled .pub-actions .btn { flex: 1 1 auto; width: auto; padding: 9px 6px; }
 
   .is-scrolled.menu-open .pub-topbar .topbar-inner { width: 280px; height: 310px; max-height: calc(100vh - 20px); overflow-y: auto; }
-  .is-scrolled.menu-open .pub-nav, .is-scrolled.menu-open .pub-actions { opacity: 1; visibility: visible; transition: opacity .2s ease-out .08s; }
+  .is-scrolled.menu-open .pub-nav, .is-scrolled.menu-open .pub-actions { opacity: 1; visibility: visible; transition: opacity .3s ease-out .2s; }
   .menu-open .pub-menu-btn span:nth-child(1) { transform: translateY(7.5px) rotate(45deg); }
   .menu-open .pub-menu-btn span:nth-child(2) { opacity: 0; }
   .menu-open .pub-menu-btn span:nth-child(3) { transform: translateY(-7.5px) rotate(-45deg); }
