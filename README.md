@@ -58,6 +58,8 @@ in den Finanzen. Deren Betrag wird aus den abgehakten Zahlungen berechnet und ä
 3. **Überweisen**: Der Quästor markiert pro Person «überwiesen».
 4. **Erhalt bestätigen**: Jede Person hakt selbst ab, dass sie das Geld bekommen hat (auch direkt auf der Startseite).
 
+**Gesperrt nach dem Abschluss:** Auslagen, die der Verein in dieser Abrechnung zurückzahlt, kann man nicht mehr ablehnen, löschen oder einem anderen Event zuordnen, und Betrag, Person und Zahlungsart bleiben fest. Sonst würde zu viel oder zu wenig überwiesen. Für eine Korrektur zuerst das Event wieder öffnen.
+
 **Wieder öffnen:** Präsidentin oder Admin, solange noch nichts überwiesen wurde. Danach nur noch der Admin – schon überwiesene Beträge bleiben vermerkt und werden beim nächsten Abschluss nicht nochmals ausbezahlt.
 
 **Unterschriften:** Name, Amt, Zeit und Unterschrift stehen unten in der Schlussabrechnung. Wird danach eine Zahl oder Position geändert, gelten die Unterschriften nicht mehr und verschwinden aus der Abrechnung, bis nochmals unterschrieben wird. Beim Wiederöffnen werden sie gelöscht. In der «Ansicht als …» kann niemand für andere unterschreiben. Rechtlich ist das eine einfache elektronische Signatur, keine qualifizierte.
@@ -155,6 +157,7 @@ Unter **Admin → Öffentliche Website → Im Internet (GitHub Pages)** lassen s
 - Auf dem Computer braucht es Git und einen eingerichteten Zugang zum Repository. Ist die Website ausgeschaltet, bleibt die letzte Fassung online.
 - Login und Mitgliederbereich gibt es dort nicht. Statt der Formulare (Kontakt, Mitglied werden, Anmeldung zu Anlässen) öffnet sich eine vorbereitete E-Mail an die Kontakt-E-Mail.
 - Die Kopie holt verlinkte Seiten und ihre ersten Bilder im Voraus (`public/preload.js`), damit der Seitenwechsel schnell geht. Die laufende Website tut das nicht.
+- Beim Teilen eines Links (z.B. WhatsApp) erscheint eine Vorschau mit Titel, Text und Foto. Falsche Adressen zeigen eine eigene Fehlerseite (`404.html`).
 - Nur anschauen, ohne etwas hochzuladen (die Website muss laufen): `npm run pages -- <Ordner>`
 
 ## Online stellen
@@ -176,6 +179,14 @@ Weitere Einstellungen: siehe [`.env.example`](.env.example).
 - Belege sind nur für eingeloggte Personen abrufbar; nur PDF und Bilder bis 10 MB
 - Deaktivierte Konten werden sofort abgemeldet
 
+## Tests
+
+```bash
+npm test
+```
+
+Prüft in wenigen Sekunden die wichtigsten Regeln: Quittungen und Event-Abrechnung (`test/geld.test.js`), Wahlen nach den Statuten (`test/wahlen.test.js`), Anmeldungen, Zugriffsrechte und die Kopie für GitHub Pages (`test/oeffentlich.test.js`). Die Tests arbeiten mit erfundenen Daten in einem temporären Ordner und berühren `data/` nie. GitHub führt sie bei jeder Änderung automatisch aus.
+
 ## Aufbau
 
 ```
@@ -187,4 +198,5 @@ src/
 views/               EJS-Vorlagen
 public/              CSS und JavaScript
 scripts/user.js      Benutzer-Notfallwerkzeug
+test/                automatische Tests
 ```

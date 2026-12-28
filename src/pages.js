@@ -21,6 +21,7 @@ const state = { at: null, error: null };
 let origin = null; // Adresse der laufenden Website, z.B. http://127.0.0.1:3000
 let cookie = '';   // eine einzige anonyme Sitzung für alle Abrufe
 let running = null;
+let publicUrl = ''; // Adresse der Kopie, z.B. https://name.github.io/Repository (leer = unbekannt)
 
 // ---------- Seiten einsammeln ----------
 /** Adresse auf der Website -> Datei in der Kopie. null = gehört nicht zur öffentlichen Website. */
@@ -33,18 +34,30 @@ function targetFile(pathname) {
   return null;
 }
 
-async function load(pathname) {
+async function load(pathname, expected = 200) {
   const res = await fetch(origin + pathname, {
-    redirect: 'manual', headers: { [STATIC_HEADER]: '1', ...(cookie && { Cookie: cookie }) }, signal: AbortSignal.timeout(30000),
+    redirect: 'manual', headers: { [STATIC_HEADER]: publicUrl || '1', ...(cookie && { Cookie: cookie }) }, signal: AbortSignal.timeout(30000),
   });
   const set = res.headers.getSetCookie()[0];
   if (set) cookie = set.split(';')[0];
-  if (res.status !== 200) throw new Error(`${pathname} antwortet mit ${res.status}`);
+  if (res.status !== expected) throw new Error(`${pathname} antwortet mit ${res.status}`);
   return Buffer.from(await res.arrayBuffer());
+}
+
+/** Links einer Seite auf die Dateien der Kopie umschreiben. found erhält jede verlinkte Adresse. */
+function rewriteLinks(body, pathname, prefix, found = () => {}) {
+  return Buffer.from(body.toString('utf8').replace(/ (href|src)="(\/[^"]*)"/g, (all, attr, link) => {
+    const url = new URL(link, origin);
+    const target = targetFile(url.pathname);
+    if (!target) throw new Error(`Auf ${pathname} zeigt ein Link auf ${url.pathname}, das ist keine öffentliche Seite`);
+    found(url.pathname);
+    return ` ${attr}="${prefix}${target}${url.search}${url.hash}"`;
+  }));
 }
 
 /** Alle öffentlichen Seiten samt Bildern: Map Dateiname -> Inhalt. Folgt den Links ab der Startseite. */
 async function collect() {
+  publicUrl = await findPublicUrl();
   const files = new Map([['.nojekyll', Buffer.alloc(0)]]);
   const queue = ['/'];
   while (queue.length) {
@@ -54,17 +67,12 @@ async function collect() {
     let body = await load(pathname);
     if (file.endsWith('.html')) {
       // Links relativ machen: Die Kopie liegt unter …github.io/<Repository>/, später evtl. unter einer eigenen Adresse
-      const up = file.includes('/') ? '../' : '';
-      body = Buffer.from(body.toString('utf8').replace(/ (href|src)="(\/[^"]*)"/g, (all, attr, link) => {
-        const url = new URL(link, origin);
-        const target = targetFile(url.pathname);
-        if (!target) throw new Error(`Auf ${pathname} zeigt ein Link auf ${url.pathname}, das ist keine öffentliche Seite`);
-        queue.push(url.pathname);
-        return ` ${attr}="${up}${target}${url.search}${url.hash}"`;
-      }));
+      body = rewriteLinks(body, pathname, file.includes('/') ? '../' : '', (link) => queue.push(link));
     }
     files.set(file, body);
   }
+  // Fehlerseite: GitHub zeigt sie unter jeder falschen Adresse an, deshalb brauchen ihre Links die ganze Adresse
+  if (publicUrl) files.set('404.html', rewriteLinks(await load('/404', 404), '/404', `${publicUrl}/`));
   return files;
 }
 
@@ -90,6 +98,13 @@ function git(args, cwd) {
 }
 
 const remoteUrl = async () => (await git(['remote', 'get-url', 'origin'], ROOT)).stdout.trim();
+
+/** Adresse der Kopie bei GitHub Pages, abgeleitet vom Repository. Leer, wenn es keines bei GitHub gibt. */
+function pagesUrl(remote) {
+  const m = /github\.com[:/]([\w-]+)\/([\w.-]+?)(?:\.git)?\/?$/.exec(remote);
+  return m ? `https://${m[1].toLowerCase()}.github.io/${m[2]}` : '';
+}
+const findPublicUrl = () => remoteUrl().then(pagesUrl, () => '');
 
 /** Ersetzt den Branch durch einen einzigen Stand ohne Vorgeschichte, damit entfernte Fotos nicht darin liegen bleiben. */
 async function upload(files) {
@@ -166,4 +181,4 @@ async function exportTo(dir, from) {
 
 const pagesState = () => ({ enabled: pagesEnabled(), minutes: EVERY_MINUTES, error: state.error, publishedAt: getSetting('pages_published_at') });
 
-module.exports = { STATIC_HEADER, publishPages, startPages, exportTo, pagesState, pagesEnabled, setPagesEnabled, missing };
+module.exports = { STATIC_HEADER, publishPages, startPages, exportTo, pagesState, pagesEnabled, setPagesEnabled, missing, pagesUrl };

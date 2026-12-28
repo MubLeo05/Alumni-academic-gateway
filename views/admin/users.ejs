@@ -34,7 +34,7 @@
       <td><code><%= u.username %></code></td>
       <td>
         <% if (u.account_type === 'mitglied') { %><span class="badge">Vereinsmitglied (eingeschränkt)</span><% } else if (u.account_type === 'schule') { %><span class="badge badge-info">Schule (nur lesen)</span><% } else { %>
-        <% var ps = positionsOf(u); if (ps.length) { ps.forEach(function (p) { %><span class="role role-position"><%= POSITIONS[p] %></span> <% }) } else { %><span class="muted">–</span><% } %>
+        <% var ps = positionsOf(u); if (ps.length) { ps.forEach(function (p) { %><span class="role role-position"><%= POSITIONS[p] %></span> <% }) } else { %><span class="muted">-</span><% } %>
         <% } %>
         <% if (u.role === 'admin') { %><span class="role role-admin">Admin</span><% } %>
       </td>
@@ -42,7 +42,7 @@
         <%= u.active ? 'aktiv' : 'deaktiviert' %>
         <% if (u.must_change_password) { %><br><span class="muted small">Startpasswort</span><% } %>
       </td>
-      <td class="nowrap"><%= u.last_login_at ? fmtDateTime(u.last_login_at) : '–' %></td>
+      <td class="nowrap"><%= u.last_login_at ? fmtDateTime(u.last_login_at) : '-' %></td>
       <td class="nowrap">
         <a class="btn btn-small" href="/mitgliederbereich/admin/benutzer/<%= u.id %>">Bearbeiten</a>
         <form method="post" action="/mitgliederbereich/admin/benutzer/<%= u.id %>/passwort" class="inline" data-confirm="Neues Startpasswort für <%= u.display_name %> erzeugen? Das alte Passwort funktioniert danach nicht mehr.">

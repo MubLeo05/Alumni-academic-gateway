@@ -130,13 +130,13 @@
           <a href="/mitgliederbereich/finanzen/<%= t.id %>"><%= t.description %></a>
           <% if (t.receipt_file) { %><span title="Beleg vorhanden">📎</span><% } %>
           <% if (t.source) { %><span class="badge" title="Wird automatisch aus den erfassten Zahlungen berechnet">automatisch</span><% } %>
-          <% if (t.paid_by === 'schule') { %><span class="badge badge-info" title="Rechnung, die Schule zahlt direkt – nicht im Kontostand">Rechnung Schule</span><% } %>
-          <% if (t.paid_by === 'privat' && t.refund_by === 'schule') { %><span class="badge badge-info" title="Die Schule zahlt zurück – nicht im Kontostand">Rückerstattung Schule</span><% } %>
+          <% if (t.paid_by === 'schule') { %><span class="badge badge-info" title="Rechnung, die Schule zahlt direkt, nicht im Kontostand">Rechnung Schule</span><% } %>
+          <% if (t.paid_by === 'privat' && t.refund_by === 'schule') { %><span class="badge badge-info" title="Die Schule zahlt zurück, nicht im Kontostand">Rückerstattung Schule</span><% } %>
           <% if (t.paid_by === 'privat' && t.status === 'genehmigt' && !t.reimbursed_at) { %><span class="badge badge-warn">Erstattung offen</span><% } %>
           <% if (t.event_name || t.budget_title) { %><br><span class="muted small"><%= [t.event_name, t.budget_title ? 'Budget: ' + t.budget_title : ''].filter(Boolean).join(' · ') %></span><% } %>
         </td>
-        <td><%= t.category || '–' %></td>
-        <td><%= t.submitter || '–' %></td>
+        <td><%= t.category || '-' %></td>
+        <td><%= t.submitter || '-' %></td>
         <td>
           <span class="badge status-<%= t.status %>"><%= STATUS_LABELS[t.status] %></span>
         </td>

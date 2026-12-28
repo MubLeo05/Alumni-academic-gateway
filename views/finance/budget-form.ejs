@@ -11,7 +11,7 @@
   </fieldset>
   <label data-scope="event">Event
     <select name="event_id">
-      <option value="">– Event wählen –</option>
+      <option value="">Bitte Event wählen</option>
       <% events.forEach(function (e) { %>
         <option value="<%= e.id %>" <%= b.event_id === e.id ? 'selected' : '' %>><%= e.name %> (<%= fmtDate(e.date) %>)</option>
       <% }) %>
@@ -38,7 +38,7 @@
   <% if (isNew) { %>
     <label class="check">
       <input type="checkbox" name="received_now" value="1" <%= b.received_now ? 'checked' : '' %>>
-      Die Schule hat den Betrag bereits überwiesen – gleich als Einnahme verbuchen
+      Die Schule hat den Betrag bereits überwiesen: gleich als Einnahme verbuchen
     </label>
   <% } %>
   <div class="actions">

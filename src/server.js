@@ -135,6 +135,8 @@ members.get('/dateien/:name', (req, res) => {
 app.use('/mitgliederbereich', members);
 
 app.use((req, res) => {
+  // Öffentliche Adressen: Fehlerseite im Aussehen der Vereinswebsite
+  if (!/^\/mitgliederbereich(\/|$)/.test(req.path)) return res.status(404).render('public/404', { title: 'Seite nicht gefunden', page: '404' });
   res.status(404).render('error', { title: 'Nicht gefunden', message: 'Diese Seite gibt es nicht.' });
 });
 

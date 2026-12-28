@@ -4,7 +4,7 @@
   <div>
     <h1><%= poll.title %></h1>
     <p class="muted">
-      eröffnet von <%= poll.creator || '–' %> am <%= fmtDateTime(poll.created_at) %>
+      eröffnet von <%= poll.creator || '-' %> am <%= fmtDateTime(poll.created_at) %>
       <% if (poll.event_name) { %> · Event: <a href="/mitgliederbereich/events/<%= poll.event_id %>"><%= poll.event_name %></a><% } %>
       <% if (poll.anonymous) { %> · <span class="badge">geheim</span><% } %>
     </p>

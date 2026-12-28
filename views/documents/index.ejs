@@ -2,7 +2,7 @@
 <div class="page-head">
   <div>
     <h1>Dokumente</h1>
-    <p class="muted">Die Statuten und die Protokolle der Vereinsversammlungen – für alle Mitglieder zum Lesen und Herunterladen.</p>
+    <p class="muted">Die Statuten und die Protokolle der Vereinsversammlungen, für alle Mitglieder zum Lesen und Herunterladen.</p>
   </div>
 </div>
 
@@ -16,7 +16,7 @@
           <span class="file-ext"><%= ext.slice(0, 4) %></span>
           <a href="/mitgliederbereich/dokumente/<%= d.id %>" target="_blank" rel="noopener" class="file-name"><%= d.title %></a>
           <% if (markCurrent && i === 0) { %><span class="badge badge-ok">gültige Fassung</span><% } %>
-          <span class="muted small"><%= d.doc_date ? fmtDate(d.doc_date) : fmtDate(d.created_at.slice(0, 10)) %><% if (canManage) { %> · hochgeladen von <%= d.uploader || '–' %><% } %></span>
+          <span class="muted small"><%= d.doc_date ? fmtDate(d.doc_date) : fmtDate(d.created_at.slice(0, 10)) %><% if (canManage) { %> · hochgeladen von <%= d.uploader || '-' %><% } %></span>
           <% if (canManage) { %>
             <form method="post" action="/mitgliederbereich/dokumente/<%= d.id %>/loeschen" class="inline" data-confirm="«<%= d.title %>» löschen? Danach sehen es auch die Mitglieder nicht mehr.">
               <input type="hidden" name="_csrf" value="<%= csrf %>">
@@ -44,12 +44,12 @@
 <% if (canManage) { %>
 <section class="card" id="hochladen">
   <h2>Dokument hochladen</h2>
-  <p class="muted">Am besten als PDF (max. 10 MB). Alle Mitglieder sehen es sofort. Bei neuen Statuten gilt die neueste Fassung als gültig – die alten bleiben zum Nachlesen stehen.</p>
+  <p class="muted">Am besten als PDF (max. 10 MB). Alle Mitglieder sehen es sofort. Bei neuen Statuten gilt die neueste Fassung als gültig, die alten bleiben zum Nachlesen stehen.</p>
   <form method="post" action="/mitgliederbereich/dokumente" enctype="multipart/form-data" class="stack">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <label>Art
       <select name="category" required>
-        <option value="">– bitte wählen –</option>
+        <option value="">Bitte wählen</option>
         <% Object.keys(CATEGORIES).forEach(function (k) { %><option value="<%= k %>"><%= CATEGORIES[k] %></option><% }) %>
       </select>
     </label>

@@ -1,0 +1,137 @@
+'use strict';
+// Öffentliche Website, Anmeldungen, Zugriffsrechte und die Kopie für GitHub Pages
+const { test, before } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { db, startSite, addUser, addEvent, Visitor } = require('./helpers');
+const { today, isIsoDate, parseAmount } = require('../src/helpers');
+const { exportTo, pagesUrl } = require('../src/pages');
+
+const YEAR = Number(today().slice(0, 4));
+const FUTURE = `${YEAR + 1}-06-15`;
+const PUBLIC_PAGES = ['/', '/verein', '/anlaesse', '/mitglied-werden', '/kontakt', '/datenschutz'];
+let origin;
+let openEvent;
+
+before(async () => {
+  origin = await startSite();
+  openEvent = addEvent('Sommerfest', FUTURE, { is_public: 1, signup_open: 1, fee_cents: 1500, public_text: 'Komm ans Sommerfest.', share_with_school: 1 });
+  addEvent('Interne Planung', FUTURE);
+  addUser('vorstand');
+  addUser('quaestor', { position: 'quaestor' });
+  addUser('mitglied', { type: 'mitglied' });
+  addUser('schule', { type: 'schule' });
+});
+
+const visit = () => new Visitor(origin);
+const guests = () => db.prepare('SELECT * FROM guests WHERE event_id = ? ORDER BY id').all(openEvent);
+const SIGNUP = { first_name: 'Anna', last_name: 'Muster', email: 'anna@example.com', fee_cents: '1500', commit: '1', school_notice: '1' };
+
+test('alle öffentlichen Seiten funktionieren ohne Login', async () => {
+  for (const url of [...PUBLIC_PAGES, `/anlaesse/${openEvent}/anmelden`]) assert.equal((await visit().get(url)).status, 200, url);
+});
+
+test('interne Events stehen nicht auf der öffentlichen Website', async () => {
+  const { text } = await visit().get('/anlaesse');
+  assert.match(text, /Sommerfest/);
+  assert.doesNotMatch(text, /Interne Planung/);
+});
+
+test('jede Seite hat eine Vorschau zum Teilen mit ganzer Bildadresse', async () => {
+  const { text } = await visit().get(`/anlaesse/${openEvent}/anmelden`);
+  assert.match(text, /<meta property="og:title" content="Anmeldung Sommerfest">/);
+  assert.match(text, /<meta property="og:description" content="Komm ans Sommerfest\.">/);
+  assert.ok(text.includes(`<meta property="og:image" content="${origin}/static/logo-512.png">`));
+});
+
+test('falsche Adressen zeigen die Fehlerseite der Vereinswebsite', async () => {
+  const res = await visit().get('/gibt-es-nicht');
+  assert.equal(res.status, 404);
+  assert.match(res.text, /Diese Seite gibt es nicht/);
+  assert.match(res.text, /class="pub-nav"/);
+});
+
+test('Anmeldung zu einem Anlass landet mit zugesagtem Betrag in der Gästeliste', async () => {
+  const v = visit();
+  await v.get(`/anlaesse/${openEvent}/anmelden`);
+  await v.post(`/anlaesse/${openEvent}/anmelden`, SIGNUP);
+  await v.post(`/anlaesse/${openEvent}/anmelden`, { ...SIGNUP, first_name: 'Bea', no_school: '1' });
+  assert.deepEqual(guests().map((g) => [g.name, g.committed_cents, g.school_ok]), [['Anna Muster', 1500, 1], ['Bea Muster', 1500, 0]]);
+});
+
+test('ungültige Anmeldungen werden nicht gespeichert', async () => {
+  const before = guests().length;
+  const v = visit();
+  await v.get(`/anlaesse/${openEvent}/anmelden`);
+  for (const wrong of [{ fee_cents: '1000' }, { commit: '' }, { email: 'keine-adresse' }, { last_name: '' }]) {
+    assert.equal((await v.post(`/anlaesse/${openEvent}/anmelden`, { ...SIGNUP, ...wrong })).status, 400, JSON.stringify(wrong));
+  }
+  await v.post(`/anlaesse/${openEvent}/anmelden`, { ...SIGNUP, website: 'spam' });
+  assert.equal(guests().length, before);
+});
+
+test('nach der Anmeldefrist geht keine Anmeldung mehr', async () => {
+  const eid = addEvent('Frist vorbei', FUTURE, { is_public: 1, signup_open: 1, signup_until: `${YEAR - 1}-01-01` });
+  const v = visit();
+  await v.get('/kontakt');
+  await v.post(`/anlaesse/${eid}/anmelden`, { ...SIGNUP, fee_cents: '0' });
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM guests WHERE event_id = ?').get(eid).n, 0);
+});
+
+test('Formulare ohne gültigen Schlüssel werden abgelehnt', async () => {
+  const v = visit();
+  await v.get('/kontakt');
+  const res = await v.post('/kontakt', { _csrf: 'falsch', name: 'A', email: 'a@example.com', message: 'Hallo' });
+  assert.equal(res.status, 403);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM messages').get().n, 0);
+});
+
+test('ohne Login führt der Mitgliederbereich zum Login', async () => {
+  for (const url of ['', '/finanzen', '/events', '/mitglieder', '/admin/benutzer', '/dateien/beleg.pdf']) {
+    assert.equal((await visit().get(`/mitgliederbereich${url}`)).location, '/mitgliederbereich/login', url);
+  }
+});
+
+test('jeder Kontotyp sieht nur seine Seiten', async () => {
+  const rules = {
+    mitglied: { ok: ['', '/finanzen/neu', '/wahlen', '/dokumente'], no: ['/finanzen', '/events', '/mitglieder', '/abstimmungen', '/nachrichten', '/passwoerter', '/admin/benutzer'] },
+    schule: { ok: ['/schule'], no: ['/finanzen', '/events', '/mitglieder', '/wahlen', '/dokumente', '/abstimmungen', '/nachrichten', '/passwoerter', '/admin/benutzer'] },
+    vorstand: { ok: ['', '/finanzen', '/events', '/mitglieder', '/abstimmungen', '/nachrichten'], no: ['/admin/benutzer', '/finanzen/budgets/neu', '/schule'] },
+  };
+  for (const [name, { ok, no }] of Object.entries(rules)) {
+    const v = await visit().login(name);
+    for (const url of ok) assert.equal((await v.get(`/mitgliederbereich${url}`)).status, 200, `${name} darf ${url || '/'}`);
+    for (const url of no) assert.equal((await v.get(`/mitgliederbereich${url}`)).status, 403, `${name} darf nicht ${url}`);
+  }
+});
+
+test('die Kopie für GitHub Pages enthält keine Links in den Mitgliederbereich und keine Formulare', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aag-kopie-'));
+  try {
+    const files = await exportTo(dir, origin);
+    for (const name of ['index.html', 'verein.html', `anlaesse/${openEvent}-anmelden.html`]) assert.ok(files.includes(name), name);
+    for (const name of files.filter((f) => f.endsWith('.html'))) {
+      const html = fs.readFileSync(path.join(dir, name), 'utf8');
+      assert.doesNotMatch(html, /mitgliederbereich\/|<form|_csrf|127\.0\.0\.1/, name);
+      assert.doesNotMatch(html, / (href|src)="\//, `${name}: Links müssen relativ oder vollständig sein`);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('Adresse der Kopie kommt aus dem Repository, ohne Zugangsdaten', () => {
+  const expected = 'https://mubleo05.github.io/Alumni-academic-gateway';
+  for (const remote of ['https://github.com/MubLeo05/Alumni-academic-gateway', 'https://github.com/MubLeo05/Alumni-academic-gateway.git',
+    'git@github.com:MubLeo05/Alumni-academic-gateway.git', 'https://name:geheim@github.com/MubLeo05/Alumni-academic-gateway.git']) {
+    assert.equal(pagesUrl(remote), expected);
+  }
+  assert.equal(pagesUrl('https://example.com/x/y.git'), '');
+});
+
+test('Beträge und Daten werden streng gelesen', () => {
+  assert.deepEqual(['80', '12,5', "1'234.50", '0', '-5', '1.234', 'abc'].map(parseAmount), [8000, 1250, 123450, null, null, null, null]);
+  assert.deepEqual(['2026-12-28', '2028-02-29', '2026-02-29', '2026-02-31', '2026-13-01', '28.12.2026'].map(isIsoDate), [true, true, false, false, false, false]);
+});

@@ -55,7 +55,7 @@
         <label>Nachname<input name="last_name" value="<%= f.last_name || '' %>" required maxlength="90" autocomplete="family-name"></label>
       </div>
       <% } %>
-      <label>E-Mail <span class="muted small">(für Rückfragen<%= me && !me.email ? ' – wir speichern sie auch in deinem Profil' : '' %>)</span><input type="email" name="email" value="<%= f.email || (me ? me.email : '') %>" required maxlength="200" autocomplete="email"></label>
+      <label>E-Mail <span class="muted small">(für Rückfragen<%= me && !me.email ? ', wir speichern sie auch in deinem Profil' : '' %>)</span><input type="email" name="email" value="<%= f.email || (me ? me.email : '') %>" required maxlength="200" autocomplete="email"></label>
       <% questions.forEach(function (q) { %>
         <label><%= q.label %><% if (!q.required) { %> <span class="muted small">(optional)</span><% } %>
           <% if (q.options.length) { %>

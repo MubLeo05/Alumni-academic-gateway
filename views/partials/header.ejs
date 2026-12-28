@@ -21,9 +21,9 @@
 <div class="impersonation-bar" role="status">
   <div class="wrap impersonation-inner">
     <% if (testPhase) { %>
-      <span>🧪 <strong>Testphase:</strong> Du arbeitest als <strong><%= currentUser.display_name %></strong> – Änderungen werden in ihrem/seinem Namen gespeichert</span>
+      <span>🧪 <strong>Testphase:</strong> Du arbeitest als <strong><%= currentUser.display_name %></strong>. Änderungen werden im Namen dieser Person gespeichert.</span>
     <% } else { %>
-      <span>👁 Ansicht als <strong><%= currentUser.display_name %></strong> – nur lesen</span>
+      <span>👁 Ansicht als <strong><%= currentUser.display_name %></strong>, nur lesen</span>
     <% } %>
     <form method="post" action="/mitgliederbereich/ansicht/beenden" class="inline">
       <input type="hidden" name="_csrf" value="<%= csrf %>">

@@ -31,6 +31,12 @@ function previewSettlement(eventId) {
     .all(eventId);
 }
 
+/**
+ * Steckt diese Auslage in der Abrechnung eines abgeschlossenen Events? Der Betrag pro Person steht dort seit dem Abschluss fest.
+ * Solche Quittungen dürfen nicht mehr abgelehnt, gelöscht oder verschoben werden, sonst würde zu viel oder zu wenig überwiesen.
+ */
+const isSettled = (t) => !!t.event_closed_at && t.kind === 'ausgabe' && t.status === 'genehmigt' && t.paid_by === 'privat' && (t.refund_by || 'verein') === 'verein';
+
 function openReceiptsCount(eventId) {
   return db.prepare("SELECT COUNT(*) AS n FROM transactions WHERE event_id = ? AND kind = 'ausgabe' AND status = 'offen'").get(eventId).n;
 }
@@ -135,6 +141,6 @@ function pendingSettlements() {
 
 module.exports = {
   canCloseEvent, canApprovePraesidium, canApproveQuaestor, canFinance,
-  previewSettlement, openReceiptsCount, settlementRows, approvalState,
+  previewSettlement, isSettled, openReceiptsCount, settlementRows, approvalState,
   closeEvent, reopenEvent, markPaidOut, undoPaidOut, settlementsForUser, pendingSettlements,
 };

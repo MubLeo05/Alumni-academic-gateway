@@ -2,8 +2,8 @@
 <p class="crumbs"><a href="/mitgliederbereich/events">← Events</a></p>
 <div class="page-head">
   <div>
-    <h1><%= e.name %> <% if (e.closed_at) { %><a class="badge badge-ok" href="#abrechnung" title="Zur Abrechnung – dort kann das Event wieder geöffnet werden">abgeschlossen</a><% } %></h1>
-    <p class="muted"><%= fmtDate(e.date) %><%= e.location ? ' · ' + e.location : '' %> · erstellt von <%= e.creator || '–' %>
+    <h1><%= e.name %> <% if (e.closed_at) { %><a class="badge badge-ok" href="#abrechnung" title="Zur Abrechnung, dort kann das Event wieder geöffnet werden">abgeschlossen</a><% } %></h1>
+    <p class="muted"><%= fmtDate(e.date) %><%= e.location ? ' · ' + e.location : '' %> · erstellt von <%= e.creator || '-' %>
       <% if (e.fee_cents) { %> · Teilnahmebeitrag <strong><%= fmtCHF(e.fee_cents) %></strong><% } %>
       <% if (e.signup_open && e.signup_until) { %> · Anmeldefrist <strong><%= fmtDate(e.signup_until) %></strong><%= signupExpired ? ' (abgelaufen)' : '' %><% } %></p>
   </div>
@@ -32,7 +32,7 @@
     <% if (feeTx) { %>
       <% if (feeTx.status === 'genehmigt') { %>
         <span class="badge badge-ok">gutgeschrieben</span>
-        <span class="muted small">genehmigt von <%= feeTx.reviewer || '–' %>, <%= fmtDateTime(feeTx.reviewed_at) %></span>
+        <span class="muted small">genehmigt von <%= feeTx.reviewer || '-' %>, <%= fmtDateTime(feeTx.reviewed_at) %></span>
       <% } else { %>
         <span class="badge badge-warn">wartet auf Genehmigung (Präsidium)</span>
         <% if (canApproveFees) { %>
@@ -158,7 +158,7 @@
         <li>
           <span class="file-ext"><%= ext.slice(0, 4) %></span>
           <a href="/mitgliederbereich/events/<%= e.id %>/dateien/<%= f.id %>" target="_blank" rel="noopener" class="file-name"><%= f.original_name %></a>
-          <span class="muted small"><%= (f.size_bytes / 1024 / 1024 >= 1 ? (f.size_bytes / 1024 / 1024).toFixed(1) + ' MB' : Math.max(1, Math.round(f.size_bytes / 1024)) + ' KB') %> · <%= f.uploader || '–' %> · <%= fmtDateTime(f.created_at) %></span>
+          <span class="muted small"><%= (f.size_bytes / 1024 / 1024 >= 1 ? (f.size_bytes / 1024 / 1024).toFixed(1) + ' MB' : Math.max(1, Math.round(f.size_bytes / 1024)) + ' KB') %> · <%= f.uploader || '-' %> · <%= fmtDateTime(f.created_at) %></span>
           <% if (canManage || f.uploaded_by === currentUser.id) { %>
             <form method="post" action="/mitgliederbereich/events/<%= e.id %>/dateien/<%= f.id %>/loeschen" class="inline" data-confirm="«<%= f.original_name %>» löschen?">
               <input type="hidden" name="_csrf" value="<%= csrf %>">
@@ -217,7 +217,7 @@
   <% } else { %>
     <p class="muted">Abgeschlossen am <%= fmtDateTime(e.closed_at) %><%= e.closed_by_name ? ' von ' + e.closed_by_name : '' %>.</p>
     <p><a class="btn btn-primary" href="/mitgliederbereich/events/<%= e.id %>/schlussabrechnung" target="_blank" rel="noopener">Abrechnung (PDF)</a>
-      <span class="muted small">Automatisch aus allen genehmigten Buchungen – zum Drucken oder als PDF speichern. Die Unterschriften stehen unten in der Abrechnung.</span></p>
+      <span class="muted small">Automatisch aus allen genehmigten Buchungen, zum Drucken oder als PDF speichern. Die Unterschriften stehen unten in der Abrechnung.</span></p>
 
     <% if (e.approvals_reset_at && !approval.complete) { %>
       <div class="flash flash-info">Am <%= fmtDateTime(e.approvals_reset_at) %> wurde die Abrechnung nach einer Freigabe geändert. Die Freigaben gelten deshalb nicht mehr. Bitte schaut sie nochmals an und gebt sie neu frei.</div>
@@ -287,7 +287,7 @@
 
     <h3>Rückerstattungen</h3>
     <% if (!settlements.length) { %>
-      <p class="muted">Niemand hat für dieses Event privat etwas ausgelegt – es gibt nichts zurückzuerstatten.</p>
+      <p class="muted">Niemand hat für dieses Event privat etwas ausgelegt. Es gibt nichts zurückzuerstatten.</p>
     <% } else { %>
       <div class="settle-grid">
         <% settlements.forEach(function (s) { var mine = s.user_id === currentUser.id; %>
@@ -337,7 +337,7 @@
     <% var anyPaid = settlements.some(function (s) { return s.paid_out_at; }); %>
     <% if (canClose && (!anyPaid || isAdmin)) { %>
       <form method="post" action="/mitgliederbereich/events/<%= e.id %>/oeffnen" class="top-gap"
-            data-confirm="<%= anyPaid ? 'Event wieder öffnen? Es wurde schon Geld überwiesen – das bleibt bei den Quittungen vermerkt. Freigaben, Unterschriften und Bestätigungen werden zurückgesetzt.' : 'Event wieder öffnen? Abrechnung, Freigaben und Unterschriften werden zurückgesetzt.' %>">
+            data-confirm="<%= anyPaid ? 'Event wieder öffnen? Es wurde schon Geld überwiesen. Das bleibt bei den Quittungen vermerkt. Freigaben, Unterschriften und Bestätigungen werden zurückgesetzt.' : 'Event wieder öffnen? Abrechnung, Freigaben und Unterschriften werden zurückgesetzt.' %>">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <button class="btn btn-small btn-outline" type="submit">Event wieder öffnen</button>
       </form>

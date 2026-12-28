@@ -37,7 +37,7 @@
       <input type="checkbox" name="share_with_school" value="1" <%= e.share_with_school ? 'checked' : '' %>>
       Die Schule finanziert den Anlass und soll die Namen der Teilnehmenden erhalten (Besucher werden bei der Anmeldung informiert und können widersprechen)
     </label>
-    <label>Anmeldefrist <span class="muted small">(letzter Tag zum Anmelden – leer = bis zum Tag des Events)</span>
+    <label>Anmeldefrist <span class="muted small">(letzter Tag zum Anmelden, leer = bis zum Tag des Events)</span>
       <input type="date" name="signup_until" value="<%= e.signup_until || '' %>">
     </label>
     <label>Öffentlicher Text <span class="muted small">(optional, z.B. Programm, Anmeldung, Preis)</span>

@@ -16,7 +16,7 @@
       <tr>
         <td class="nowrap"><%= fmtDate(e.date) %></td>
         <td><a href="/mitgliederbereich/events/<%= e.id %>"><strong><%= e.name %></strong></a><% if (e.location) { %><div class="muted small place-under"><%= e.location %></div><% } %></td>
-        <td class="col-place"><%= e.location || '–' %></td>
+        <td class="col-place"><%= e.location || '-' %></td>
         <td class="nowrap attendance">
           <meter min="0" max="<%= Math.max(e.guest_count, 1) %>" value="<%= e.present_count %>"></meter>
           <%= e.present_count %> / <%= e.guest_count %>

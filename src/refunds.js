@@ -15,7 +15,7 @@ function directPayoutBlocker(t) {
   if (t.kind !== 'ausgabe' || t.status !== 'genehmigt') return 'Die Ausgabe ist noch nicht genehmigt.';
   if (!['privat', 'schule'].includes(t.paid_by)) return 'Bei Zahlungen vom Vereinskonto gibt es nichts zu überweisen.';
   if (t.paid_by === 'privat' && t.event_id && (t.refund_by || 'verein') === 'verein') {
-    if (t.event_closed_at) return 'Das Event ist abgeschlossen – die Rückerstattung läuft über die Event-Abrechnung.';
+    if (t.event_closed_at) return 'Das Event ist abgeschlossen, die Rückerstattung läuft über die Event-Abrechnung.';
     const reviewer = { role: t.reviewer_role, position: t.reviewer_position };
     if (!(isAdmin(reviewer) || hasPosition(reviewer, 'praesidentin', 'vizepraesident'))) {
       return 'Diese Quittung hat nicht das Präsidium genehmigt. Die Rückerstattung läuft deshalb über die Event-Abrechnung (Freigabe durch Präsidium und Quästor).';
@@ -57,7 +57,7 @@ function eventRefunds(eventId) {
     const persons = [];
     for (const t of open) {
       let p = persons.find((x) => x.id === t.submitted_by);
-      if (!p) persons.push((p = { id: t.submitted_by, name: t.submitter || '–', total: 0, items: [] }));
+      if (!p) persons.push((p = { id: t.submitted_by, name: t.submitter || '-', total: 0, items: [] }));
       p.total += t.amount_cents;
       p.items.push(t);
     }
@@ -127,7 +127,7 @@ function allOpenRefunds(onlyOf = null, finance = false) {
     const persons = [];
     for (const t of ready.filter((x) => groupOf(x) === key)) {
       let p = persons.find((x) => x.id === t.submitted_by);
-      if (!p) persons.push((p = { id: t.submitted_by, name: t.submitter || '–', total: 0, items: [] }));
+      if (!p) persons.push((p = { id: t.submitted_by, name: t.submitter || '-', total: 0, items: [] }));
       p.total += t.amount_cents;
       p.items.push(t);
     }

@@ -10,15 +10,15 @@ const CHOICE_LABELS = { ja: 'Ja', nein: 'Nein', enthaltung: 'Enthaltung' };
 const PAID_BY = {
   privat: 'Privat ausgelegt (Rückerstattung)',
   verein: 'Vereinskonto',
-  schule: 'Rechnung – Schule zahlt direkt',
+  schule: 'Rechnung, Schule zahlt direkt',
 };
 
 /** Zahlungsart einer Ausgabe in Worten, inkl. wer eine private Auslage zurückzahlt. */
 function paidByLabel(t) {
   if (t.paid_by === 'privat') {
-    if (t.refund_by === 'schule') return 'Privat ausgelegt – Rückerstattung durch die Schule';
-    if (t.refund_by === 'verein') return 'Privat ausgelegt – Rückerstattung durch den Verein';
-    return 'Privat ausgelegt – wer zurückzahlt, wird bei der Genehmigung festgelegt';
+    if (t.refund_by === 'schule') return 'Privat ausgelegt, Rückerstattung durch die Schule';
+    if (t.refund_by === 'verein') return 'Privat ausgelegt, Rückerstattung durch den Verein';
+    return 'Privat ausgelegt. Wer zurückzahlt, wird bei der Genehmigung festgelegt';
   }
   return PAID_BY[t.paid_by] || '';
 }
@@ -70,8 +70,11 @@ function centsToInput(cents) {
   return ((Number(cents) || 0) / 100).toFixed(2);
 }
 
+/** Nur Tage, die es gibt: Aus dem 31. Februar würde JavaScript sonst stillschweigend den 3. März machen. */
 function isIsoDate(s) {
-  return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
 }
 
 function today() {

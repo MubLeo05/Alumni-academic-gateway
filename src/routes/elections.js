@@ -155,7 +155,7 @@ router.post('/:id/kandidaturen/:cid/entfernen', (req, res) => {
   if (['entwurf', 'kandidatur', 'bereit'].includes(v.state)) {
     db.prepare('DELETE FROM vote_candidates WHERE id = ? AND vote_id = ?').run(Number(req.params.cid), v.id);
     flash(req, 'success', 'Kandidatur entfernt.');
-  } else flash(req, 'error', 'Die Wahl läuft schon – Kandidaturen können nicht mehr geändert werden.');
+  } else flash(req, 'error', 'Die Wahl läuft schon, Kandidaturen können nicht mehr geändert werden.');
   back(res, v);
 });
 
