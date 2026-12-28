@@ -1,0 +1,8 @@
+<%# Private Auslagen, die nicht in der Event-Abrechnung stehen (Schule zahlt, oder der Verein hat schon direkt überwiesen). %>
+<% if (outside.school) { %>
+  <p>Die Schule zahlt private Auslagen von <strong><%= fmtCHF(outside.school) %></strong> zurück<%= outside.schoolOpen ? ', davon sind ' + fmtCHF(outside.schoolOpen) + ' noch offen' : ', alles erledigt' %>.
+    <a href="#rueckerstattungen">Details unter «Rückerstattungen» →</a></p>
+<% } %>
+<% if (outside.clubDone) { %>
+  <p>Der Verein hat <strong><%= fmtCHF(outside.clubDone) %></strong> schon direkt überwiesen.</p>
+<% } %>

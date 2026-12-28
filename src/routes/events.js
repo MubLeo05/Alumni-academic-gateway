@@ -143,6 +143,7 @@ router.get('/:id', (req, res) => {
       .all(e.id),
     // Abrechnung
     preview: e.closed_at ? [] : S.previewSettlement(e.id),
+    outside: S.outsideSettlement(e.id),
     openReceipts: S.openReceiptsCount(e.id),
     settlements: e.closed_at ? S.settlementRows(e.id) : [],
     approval: S.approvalState(e),

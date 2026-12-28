@@ -32,6 +32,24 @@ function previewSettlement(eventId) {
 }
 
 /**
+ * Private Auslagen, die NICHT in der Event-Abrechnung stehen: was die Schule zurückzahlt, und was der Verein schon
+ * direkt überwiesen hat. Damit die Abrechnung nicht behauptet, niemand habe etwas ausgelegt.
+ */
+function outsideSettlement(eventId) {
+  return db
+    .prepare(
+      `SELECT COALESCE(SUM(CASE WHEN t.refund_by = 'schule' THEN t.amount_cents END), 0) AS school,
+              COALESCE(SUM(CASE WHEN t.refund_by = 'schule' AND t.reimbursed_at IS NULL THEN t.amount_cents END), 0) AS schoolOpen,
+              COALESCE(SUM(CASE WHEN COALESCE(t.refund_by, 'verein') = 'verein' AND t.reimbursed_at IS NOT NULL
+                AND NOT EXISTS (SELECT 1 FROM event_settlements s WHERE s.event_id = t.event_id AND s.user_id = t.submitted_by AND s.paid_out_at = t.reimbursed_at)
+                THEN t.amount_cents END), 0) AS clubDone
+       FROM transactions t
+       WHERE t.event_id = ? AND t.kind = 'ausgabe' AND t.status = 'genehmigt' AND t.paid_by = 'privat'`
+    )
+    .get(eventId);
+}
+
+/**
  * Steckt diese Auslage in der Abrechnung eines abgeschlossenen Events? Der Betrag pro Person steht dort seit dem Abschluss fest.
  * Solche Quittungen dürfen nicht mehr abgelehnt, gelöscht oder verschoben werden, sonst würde zu viel oder zu wenig überwiesen.
  */
@@ -141,6 +159,6 @@ function pendingSettlements() {
 
 module.exports = {
   canCloseEvent, canApprovePraesidium, canApproveQuaestor, canFinance,
-  previewSettlement, isSettled, openReceiptsCount, settlementRows, approvalState,
+  previewSettlement, outsideSettlement, isSettled, openReceiptsCount, settlementRows, approvalState,
   closeEvent, reopenEvent, markPaidOut, undoPaidOut, settlementsForUser, pendingSettlements,
 };
