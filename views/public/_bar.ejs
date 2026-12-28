@@ -1,0 +1,20 @@
+<%# Menüleiste der öffentlichen Seiten, auch beim Login. Dort und auf Fehlerseiten fehlt «page». %>
+<% const current = locals.page; %>
+<header class="topbar pub-topbar">
+  <div class="wrap topbar-inner">
+    <div class="pub-brand"><a class="brand" href="/">Alumni Academic Gateway</a></div>
+    <%# Nur am Handy nach dem Hinunterscrollen sichtbar (style.css), öffnet das Menü (menu.js) %>
+    <button class="pub-menu-btn" type="button" aria-expanded="false" aria-controls="menue" aria-label="Menü"><span></span><span></span><span></span></button>
+    <nav class="pub-nav" id="menue" aria-label="Hauptnavigation">
+      <a href="/" class="pub-nav-link <%= current === 'home' ? 'active' : '' %>">Start</a>
+      <a href="/verein" class="pub-nav-link <%= current === 'verein' ? 'active' : '' %>">Verein</a>
+      <a class="pub-emblem" href="/" tabindex="-1" aria-hidden="true"><img src="/static/logo-512.png" alt="" width="120" height="120"></a>
+      <a href="/anlaesse" class="pub-nav-link <%= current === 'anlaesse' ? 'active' : '' %>">Anlässe</a>
+      <a href="/kontakt" class="pub-nav-link <%= current === 'kontakt' ? 'active' : '' %>">Kontakt</a>
+    </nav>
+    <div class="pub-actions">
+      <a class="btn btn-primary btn-small" href="/mitglied-werden">Mitglied werden</a>
+      <% if (!locals.staticSite) { %><a class="btn btn-outline btn-small" href="<%= currentUser ? '/mitgliederbereich' : '/mitgliederbereich/login' %>"><%= currentUser ? 'Mitgliederbereich' : 'Login' %></a><% } %>
+    </div>
+  </div>
+</header>

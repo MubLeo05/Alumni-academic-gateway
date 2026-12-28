@@ -48,25 +48,12 @@ code { background: var(--soft); color: var(--ink); padding: 2px 7px; border-radi
 
 .wrap { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
 .main { padding-top: 32px; padding-bottom: 56px; min-height: 70vh; }
-.footer { background: var(--ink); color: #9fb0cf; font-size: .82rem; padding: 22px 24px; max-width: none; text-align: center; }
 
-/* ---------- Kopfzeile (weiss wie bei der Schule) ----------
-   Zeile 1: Logo links, Konto rechts. Zeile 2: Navigation, immer einzeilig (scrollt auf dem Handy seitlich). */
-.topbar {
-  background: rgba(255, 255, 255, .97); border-bottom: 1px solid var(--border);
-  position: sticky; top: 0; z-index: 10; backdrop-filter: blur(6px);
-}
-.topbar-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 68px; }
-.brand { display: flex; align-items: center; gap: 12px; color: var(--ink); font-family: var(--serif); font-weight: 600; font-size: 1.1rem; white-space: nowrap; }
+/* ---------- Kopfzeile (Aussehen der Leiste: «Menü» weiter unten, Mitgliederbereich in members.css) ---------- */
+.topbar { position: sticky; top: 0; z-index: 10; }
+.topbar-inner { align-items: center; }
+.brand { color: var(--ink); font-family: var(--serif); font-weight: 600; font-size: 1.1rem; white-space: nowrap; }
 .brand:hover { text-decoration: none; color: var(--ink); }
-.brand-logo { width: 46px; height: 46px; border-radius: 50%; background: #fff; flex: none; }
-.navbar { border-top: 1px solid var(--border); }
-.nav { display: flex; gap: 4px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-top: 6px; padding-bottom: 6px; }
-.nav::-webkit-scrollbar { display: none; }
-.nav a { color: var(--ink); padding: 7px 14px; font-weight: 500; font-size: .93rem; white-space: nowrap; border-radius: 999px; flex: none; }
-.nav a:hover { background: var(--soft); text-decoration: none; }
-.nav a.active { background: var(--strong); color: #fff; }
-.userbox { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .user-link { color: var(--ink); display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: .92rem; white-space: nowrap; min-width: 0; }
 .user-link:hover { text-decoration: none; color: var(--accent-dark); }
 .user-name { overflow: hidden; text-overflow: ellipsis; }
@@ -86,17 +73,10 @@ code { background: var(--soft); color: var(--ink); padding: 2px 7px; border-radi
 .test-info { position: absolute; top: calc(100% + 8px); left: 0; z-index: 50; width: min(280px, 80vw); padding: 14px 16px; border-radius: 14px; background: #fff; border: 1px solid var(--border); box-shadow: 0 10px 34px rgba(0, 15, 49, .18); font-size: .88rem; }
 .test-info p { margin: 0 0 8px; }
 .test-info p:last-child { margin: 0; }
-.test-corner { position: absolute; top: 14px; left: 14px; z-index: 5; }
-.brand + .test-badge { margin-right: auto; }
 #testphase > p, #testphase > ul, #testphase > h2, #testphase > .flash { margin-top: 0; margin-bottom: 0; }
 @media (max-width: 640px) {
   .test-badge summary { padding: 3px 9px; font-size: .7rem; }
   .test-info { position: fixed; top: 70px; left: 14px; right: 14px; width: auto; }
-  .topbar .switch-form select { width: 74px; max-width: 74px; padding: 6px 22px 6px 8px; }
-  .topbar:has(.test-badge[open]) { position: relative; z-index: 60; }
-  .topbar .userbox { gap: 8px; }
-  .topbar .user-link { flex: none; }
-  .topbar .topbar-inner { column-gap: 8px; }
 }
 .impersonation-bar { background: var(--amber-bg); border-bottom: 1px solid #f0d9a8; color: var(--amber); font-size: .9rem; }
 .impersonation-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 8px; padding-bottom: 8px; flex-wrap: wrap; }
@@ -481,7 +461,7 @@ body.public { background: #fff; }
  * --bar ist die Höhe samt Abstand oben. Bei dunklem Seitenkopf (Startbild, Event) liegt die Leiste darüber.
  */
 body.public { --bar: 90px; }
-.pub-topbar { background: none; border: 0; backdrop-filter: none; height: var(--bar); padding: 14px 24px 0; pointer-events: none; }
+.pub-topbar { height: var(--bar); padding: 14px 24px 0; pointer-events: none; }
 .pub-topbar .topbar-inner {
   pointer-events: auto; position: relative; display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px; max-width: 1152px; min-height: 76px;
   padding: 0 18px 0 28px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 15, 49, .06), 0 10px 32px rgba(0, 15, 49, .18);
@@ -776,16 +756,10 @@ main > .pub-hero:first-child, main > .pub-event-head:first-child, main > .pub-po
 /* ---------- Login ---------- */
 .login-box { max-width: 420px; margin: 7vh auto 0; padding: 36px; }
 .login-head { text-align: center; margin-bottom: 24px; }
-.login-head h1 { margin-top: 14px; font-size: 1.6rem; }
-.login-logo { width: 150px; height: 150px; display: block; margin: 0 auto; }
+.login-head h1 { font-size: 1.6rem; }
 
 @media (max-width: 860px) {
   .grid-2, .grid-2.wide-left { grid-template-columns: 1fr; }
-  .topbar { position: static; }
-  .topbar-inner { min-height: 60px; gap: 10px; }
-  .brand-text, .user-name, .user-link .role-admin { display: none; }
-  .switch-form select { max-width: 150px; }
-  .nav a { padding: 6px 11px; }
   .guest-meta, .pay-meta { display: none; }
   .page-head .actions .btn { padding: 7px 14px; font-size: .85rem; }
   h1 { font-size: 1.55rem; }
@@ -806,7 +780,6 @@ main > .pub-hero:first-child, main > .pub-event-head:first-child, main > .pub-po
 
 /* Leiste und Logo bleiben beim Scrollen oben stehen und werden kleiner (menu.js). Die Höhe --bar bleibt, damit der Inhalt nicht springt. */
 html:has(body.public) { scroll-padding-top: 110px; }
-.pub-topbar.topbar { position: sticky; }
 .pub-topbar .topbar-inner { transition: min-height .25s ease-out, padding .25s ease-out; }
 .pub-emblem { transition: width .25s ease-out, height .25s ease-out, margin .25s ease-out, padding .25s ease-out, border-width .25s ease-out, box-shadow .25s ease-out; }
 .is-scrolled .pub-topbar .topbar-inner { min-height: 54px; }

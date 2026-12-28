@@ -1,12 +1,19 @@
 'use strict';
-// Öffentliche Seiten: merkt sich, ob hinuntergescrollt wurde. Leiste und Logo werden dann kleiner (style.css),
+// Menüleiste: merkt sich, ob hinuntergescrollt wurde. Leiste und Logo werden dann kleiner (style.css),
 // am Handy wird die Leiste zu einem runden Menüknopf.
 // Dazu die Auswahl der Punkte auf der Startseite am Handy.
 // Eigene kleine Datei, weil die Kopie auf GitHub Pages app.js nicht lädt.
 (() => {
   const root = document.documentElement;
   const button = document.querySelector('.pub-menu-btn');
+  const nav = document.querySelector('.pub-nav');
+  const actions = document.querySelector('.pub-actions');
   const setMenu = (isOpen) => {
+    // Im Mitgliederbereich hat das Menü je nach Konto verschieden viele Punkte (members.css)
+    if (isOpen) {
+      root.style.setProperty('--nav-height', `${nav.offsetHeight}px`);
+      root.style.setProperty('--actions-height', `${actions.offsetHeight}px`);
+    }
     root.classList.toggle('menu-open', isOpen);
     button.setAttribute('aria-expanded', String(isOpen));
   };
@@ -20,6 +27,10 @@
   });
   // Mit «Zurück» zeigt der Browser die Seite so, wie sie verlassen wurde
   window.addEventListener('pageshow', (e) => { if (e.persisted) setMenu(false); });
+
+  // Mitgliederbereich am Handy: Das Menü lässt sich seitlich schieben, die aktuelle Seite soll sichtbar sein
+  const active = nav.querySelector('.active');
+  if (active) nav.scrollLeft += active.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - active.offsetWidth) / 2;
 
   const narrow = window.matchMedia('(max-width: 860px)');
   let shrinking = 0;

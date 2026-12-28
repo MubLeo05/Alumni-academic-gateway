@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= title %> · Alumni Academic Gateway</title>
   <link rel="stylesheet" href="/static/style.css?v=<%= assetVersion %>">
+  <link rel="stylesheet" href="/static/members.css?v=<%= assetVersion %>">
+  <link rel="stylesheet" href="/static/transition.css?v=<%= assetVersion %>">
   <link rel="icon" type="image/png" href="/static/logo-128.png">
   <link rel="apple-touch-icon" href="/static/logo-512.png">
   <%# Auf iPad/iPhone «Zum Home-Bildschirm» hinzufügen: öffnet sich dann wie eine eigene App %>
@@ -13,9 +15,10 @@
   <meta name="apple-mobile-web-app-title" content="Alumni AG">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="theme-color" content="#ffffff">
+  <script src="/static/menu.js?v=<%= assetVersion %>" defer></script>
   <script src="/static/app.js?v=<%= assetVersion %>" defer></script>
 </head>
-<body>
+<body class="<%= currentUser ? 'members' : 'public' %>">
 <% if (currentUser) { %>
 <% if (impersonator) { %>
 <div class="impersonation-bar" role="status">
@@ -32,15 +35,50 @@
   </div>
 </div>
 <% } %>
-<header class="topbar">
+<%
+  // Die Hälfte der Punkte steht links vom Logo, der Rest rechts
+  const base = '/mitgliederbereich';
+  const link = (label, path, count) => ({
+    label, count, href: base + path,
+    active: path ? originalUrl.startsWith(base + (path.startsWith('/admin') ? '/admin' : path)) : originalUrl === base,
+  });
+  let links;
+  if (isSchool) links = [link('Übersicht', '/schule')];
+  else if (isMemberOnly) {
+    links = [link('Übersicht', ''), link('Quittung einreichen', '/finanzen/neu'), link('Wahlen', '/wahlen', openVotes), link('Dokumente', '/dokumente')];
+    links[1].active = originalUrl.startsWith(base + '/finanzen');
+  } else {
+    links = [
+      link('Übersicht', ''), link('Abstimmungen', '/abstimmungen'), link('Wahlen', '/wahlen', openVotes), link('Finanzen', '/finanzen'), link('Events', '/events'),
+      link('Mitglieder', '/mitglieder'), link('Nachrichten', '/nachrichten', openMessages), link('Dokumente', '/dokumente'), link('Passwörter', '/passwoerter'),
+    ];
+    if (isAdmin) links.push(link('Admin', '/admin/benutzer'));
+  }
+  const half = Math.ceil(links.length / 2);
+%>
+<header class="topbar pub-topbar">
   <div class="wrap topbar-inner">
-    <a class="brand" href="/mitgliederbereich">
-      <img class="brand-logo" src="/static/logo-128.png" alt="" width="46" height="46">
-      <span class="brand-text">Alumni Academic Gateway</span>
-    </a>
-    <%- include('test-badge') %>
-    <div class="userbox">
-      <% if (switchUsers.length) { %>
+    <a class="brand" href="/mitgliederbereich">Alumni Academic Gateway</a>
+    <%# Nur am Handy nach dem Hinunterscrollen sichtbar (style.css), öffnet das Menü (menu.js) %>
+    <button class="pub-menu-btn" type="button" aria-expanded="false" aria-controls="menue" aria-label="Menü"><span></span><span></span><span></span></button>
+    <a class="pub-emblem" href="/mitgliederbereich" tabindex="-1" aria-hidden="true"><img src="/static/logo-512.png" alt="" width="104" height="104"></a>
+    <nav class="pub-nav" id="menue" aria-label="Hauptnavigation">
+      <% [links.slice(0, half), links.slice(half)].forEach(function (side) { %>
+      <div class="nav-side">
+        <% side.forEach(function (l) { %>
+        <a href="<%= l.href %>" class="pub-nav-link <%= l.active ? 'active' : '' %>"><%= l.label %><% if (l.count) { %> <span class="nav-count"><%= l.count %></span><% } %></a>
+        <% }) %>
+      </div>
+      <% }) %>
+    </nav>
+    <div class="pub-actions">
+      <div class="account">
+        <a href="/mitgliederbereich/konto" class="user-link" title="<%= positionsOf(currentUser).map(function (p) { return POSITIONS[p]; }).join(', ') || 'Mein Konto' %>">
+          <span class="avatar" aria-hidden="true"><%= currentUser.display_name.split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase() %></span>
+          <span class="user-name"><%= currentUser.display_name %></span>
+          <% if (isAdmin) { %><span class="role role-admin">Admin</span><% } %>
+        </a>
+        <% if (switchUsers.length) { %>
         <form method="post" action="/mitgliederbereich/ansicht" class="switch-form" title="Konto wechseln (Ansicht als …)">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <label class="sr-only" for="switch-user">Konto wechseln</label>
@@ -51,47 +89,16 @@
           </select>
           <noscript><button class="btn btn-small" type="submit">Wechseln</button></noscript>
         </form>
-      <% } %>
-      <a href="/mitgliederbereich/konto" class="user-link" title="<%= positionsOf(currentUser).map(function (p) { return POSITIONS[p]; }).join(', ') || 'Mein Konto' %>">
-        <span class="avatar" aria-hidden="true"><%= currentUser.display_name.split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase() %></span>
-        <span class="user-name"><%= currentUser.display_name %></span>
-        <% if (isAdmin) { %><span class="role role-admin">Admin</span><% } %>
-      </a>
-      <form method="post" action="/mitgliederbereich/logout" class="inline">
+        <% } %>
+      </div>
+      <form method="post" action="/mitgliederbereich/logout">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
-        <button class="btn-link" type="submit">Abmelden</button>
+        <button class="btn btn-outline btn-small" type="submit">Abmelden</button>
       </form>
     </div>
   </div>
-  <div class="navbar">
-    <nav class="wrap nav" aria-label="Hauptnavigation">
-      <% if (isSchool) { %>
-        <a href="/mitgliederbereich/schule" class="<%= originalUrl.startsWith('/mitgliederbereich/schule') ? 'active' : '' %>">Übersicht</a>
-      <% } else { %>
-      <a href="/mitgliederbereich" class="<%= originalUrl === '/mitgliederbereich' ? 'active' : '' %>">Übersicht</a>
-      <% } %>
-      <% if (isSchool) { %>
-      <% } else if (isMemberOnly) { %>
-        <a href="/mitgliederbereich/finanzen/neu" class="<%= originalUrl.startsWith('/mitgliederbereich/finanzen') ? 'active' : '' %>">Quittung einreichen</a>
-        <a href="/mitgliederbereich/wahlen" class="<%= originalUrl.startsWith('/mitgliederbereich/wahlen') ? 'active' : '' %>">Wahlen<% if (openVotes) { %> <span class="nav-count"><%= openVotes %></span><% } %></a>
-        <a href="/mitgliederbereich/dokumente" class="<%= originalUrl.startsWith('/mitgliederbereich/dokumente') ? 'active' : '' %>">Dokumente</a>
-      <% } else { %>
-      <a href="/mitgliederbereich/abstimmungen" class="<%= originalUrl.startsWith('/mitgliederbereich/abstimmungen') ? 'active' : '' %>">Abstimmungen</a>
-      <a href="/mitgliederbereich/wahlen" class="<%= originalUrl.startsWith('/mitgliederbereich/wahlen') ? 'active' : '' %>">Wahlen<% if (openVotes) { %> <span class="nav-count"><%= openVotes %></span><% } %></a>
-      <a href="/mitgliederbereich/finanzen" class="<%= originalUrl.startsWith('/mitgliederbereich/finanzen') ? 'active' : '' %>">Finanzen</a>
-      <a href="/mitgliederbereich/events" class="<%= originalUrl.startsWith('/mitgliederbereich/events') ? 'active' : '' %>">Events</a>
-      <a href="/mitgliederbereich/mitglieder" class="<%= /^\/mitgliederbereich\/mitglieder(\/|\?|$)/.test(originalUrl) ? 'active' : '' %>">Mitglieder</a>
-      <a href="/mitgliederbereich/nachrichten" class="<%= originalUrl.startsWith('/mitgliederbereich/nachrichten') ? 'active' : '' %>">Nachrichten<% if (openMessages) { %> <span class="nav-count"><%= openMessages %></span><% } %></a>
-      <a href="/mitgliederbereich/dokumente" class="<%= originalUrl.startsWith('/mitgliederbereich/dokumente') ? 'active' : '' %>">Dokumente</a>
-      <a href="/mitgliederbereich/passwoerter" class="<%= originalUrl.startsWith('/mitgliederbereich/passwoerter') ? 'active' : '' %>">Passwörter</a>
-      <% if (isAdmin) { %>
-        <a href="/mitgliederbereich/admin/benutzer" class="<%= originalUrl.startsWith('/mitgliederbereich/admin') ? 'active' : '' %>">Admin</a>
-      <% } %>
-      <% } %>
-    </nav>
-  </div>
 </header>
-<% } else { %><div class="test-corner"><%- include('test-badge') %></div><% } %>
+<% } else { %><%- include('../public/_bar') %><% } %>
 <main class="wrap main">
   <% flash.forEach(function (f) { %>
     <div class="flash flash-<%= f.type %>" role="<%= f.type === 'error' ? 'alert' : 'status' %>"><%= f.message %></div>
