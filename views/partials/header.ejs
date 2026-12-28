@@ -91,6 +91,10 @@
         </form>
         <% } %>
       </div>
+      <a class="btn btn-outline btn-small to-website" href="/" aria-label="Zur Website des Vereins" title="Zur Website des Vereins">
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg>
+        <span>Website</span>
+      </a>
       <form method="post" action="/mitgliederbereich/logout">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <button class="btn btn-outline btn-small" type="submit">Abmelden</button>

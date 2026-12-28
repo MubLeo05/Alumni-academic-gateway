@@ -22,6 +22,9 @@ html:has(body.members) { scroll-padding-top: 90px; }
 /* Der Name steht dann schon in der Auswahl «Konto wechseln» */
 .account:has(.switch-form) .user-name { display: none; }
 
+.to-website { flex: none; }
+.to-website svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; }
+
 .is-scrolled .members .topbar-inner { grid-template-rows: 0 42px; min-height: 0; row-gap: 0; padding-top: 6px; padding-bottom: 6px; }
 .is-scrolled .members .brand, .is-scrolled .members .pub-actions { opacity: 0; visibility: hidden; overflow: hidden; height: 0; }
 .is-scrolled .members .pub-emblem { width: 46px; height: 46px; margin: -2px 14px; }
@@ -31,11 +34,17 @@ html:has(body.members) { scroll-padding-top: 90px; }
   .members .topbar-inner { border-radius: 34px; }
   .members .brand { display: block; }
   .members .role-admin { display: none; }
+  .account select { max-width: 150px; }
   .members .pub-emblem { grid-area: 1 / 2; align-self: center; width: 46px; height: 46px; margin: 0; padding: 1px; border-width: 2px; box-shadow: none; }
   .members .pub-nav { grid-area: 2 / 1 / 3 / 4; display: flex; justify-content: safe center; gap: 0; min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .nav-side { gap: 0; }
   .members .pub-nav-link { padding: 7px clamp(6px, calc((100vw - 760px) / 20), 13px); font-size: .86rem; }
   .is-scrolled .members .pub-emblem { visibility: hidden; height: 0; margin: 0; border: 0; padding: 0; }
+}
+
+@media (min-width: 861px) and (max-width: 1000px) {
+  .to-website span { display: none; }
+  .members .to-website { width: 34px; height: 34px; padding: 0; }
 }
 
 /* Handy: Punkte seitlich schiebbar, darunter Konto und Abmelden neben dem Logo. Gescrollt wird daraus der runde Menüknopf (style.css). */
@@ -46,10 +55,13 @@ html:has(body.members) { scroll-padding-top: 90px; }
   .members .pub-nav { display: flex; justify-content: safe center; overflow-x: auto; scrollbar-width: none; border-radius: 999px; }
   .members .pub-nav-link { padding: 7px 12px; }
   .members .pub-emblem { position: absolute; top: 45px; left: calc(50% - 33px); width: 66px; height: 66px; margin: 0; }
-  .members .pub-actions { justify-content: space-between; margin-top: 8px; padding: 0 4px; }
+  .members .pub-actions { justify-content: flex-end; gap: 6px; margin-top: 8px; padding: 0 4px; }
   .members .pub-actions .btn { width: auto; padding: 7px 14px; }
   .members .user-name, .members .role-admin { display: none; }
-  .account { flex-direction: row; gap: 8px; }
+  .account { flex-direction: row; gap: 8px; margin-right: auto; }
+  /* Oben neben dem Logo reicht der Platz nur für das Symbol, im geöffneten Menü steht der Text daneben */
+  html:not(.is-scrolled) .to-website span { display: none; }
+  html:not(.is-scrolled) .members .to-website { width: 34px; height: 34px; padding: 0; }
   .account select { width: 74px; padding: 6px 22px 6px 8px; }
 
   .is-scrolled .members .topbar-inner { padding: 0; }
@@ -57,7 +69,8 @@ html:has(body.members) { scroll-padding-top: 90px; }
   .is-scrolled .members .pub-nav { display: flex; gap: 4px; overflow: visible; }
   .is-scrolled .nav-side { flex-direction: column; gap: 4px; }
   .is-scrolled .members .pub-nav-link { padding: 9px 16px; }
-  .is-scrolled .members .pub-actions { top: calc(72px + var(--nav-height, 0px)); flex-wrap: wrap; gap: 10px; height: auto; overflow: visible; }
+  .is-scrolled .members .pub-actions { top: calc(72px + var(--nav-height, 0px)); flex-wrap: wrap; justify-content: flex-start; gap: 10px; height: auto; overflow: visible; }
+  .is-scrolled .account { flex-basis: 100%; }
   .is-scrolled .members .pub-actions .btn { flex: none; padding: 8px 14px; }
   .is-scrolled.menu-open .members .topbar-inner { height: calc(86px + var(--nav-height, 0px) + var(--actions-height, 0px)); }
   .is-scrolled.menu-open .members .pub-actions { opacity: 1; visibility: visible; }
@@ -116,4 +129,5 @@ a.stat:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   .pub-test:has(.test-badge):has(+ .member-footer) { padding-top: 24px; }
   .pub-test:has(+ .member-footer) .test-badge { position: relative; left: auto; bottom: auto; width: max-content; }
 }
+@media (max-width: 374px) { html:not(.is-scrolled) .members .pub-actions .btn:not(.to-website) { padding: 7px 9px; } }
 @media (max-width: 640px) { .member-footer-links { flex-basis: 100%; margin-left: 0; } }
