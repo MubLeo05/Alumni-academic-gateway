@@ -161,7 +161,7 @@ function toCsv(header, rows) {
 }
 
 // Ändert sich, sobald CSS oder JS geändert werden (auch ohne Neustart), damit Browser sofort die neue Fassung laden.
-const ASSET_FILES = ['style.css', 'members.css', 'app.js', 'statement.css', 'transition.css', 'menu.js', 'preload.js'].map((f) => require('node:path').join(__dirname, '..', 'public', f));
+const ASSET_FILES = ['style.css', 'members.css', 'app.js', 'statement.css', 'transition.css', 'menu.js', 'preload.js', 'motion.css', 'motion.js'].map((f) => require('node:path').join(__dirname, '..', 'public', f));
 function assetVersion() {
   let newest = 0;
   for (const f of ASSET_FILES) {

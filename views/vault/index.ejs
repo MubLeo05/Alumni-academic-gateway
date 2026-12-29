@@ -27,14 +27,14 @@
         <% if (v.url) { %><p class="small"><a href="<%= /^https?:\/\//i.test(v.url) ? v.url : 'https://' + v.url %>" target="_blank" rel="noopener noreferrer"><%= v.url %></a></p><% } %>
         <dl class="details">
           <dt>Benutzer</dt>
-          <dd><% if (v.username) { %><code class="copyable"><%= v.username %></code> <button type="button" class="btn-icon copy-btn" data-copy="<%= v.username %>" title="Benutzername kopieren">⧉</button><% } else { %>-<% } %></dd>
+          <dd><% if (v.username) { %><code class="copyable"><%= v.username %></code> <button type="button" class="btn-icon copy-btn" data-copy="<%= v.username %>" title="Benutzername kopieren" aria-label="Benutzername kopieren"><span class="icon" data-icon="copy"></span></button><% } else { %>-<% } %></dd>
           <dt>Passwort</dt>
           <dd>
             <form method="post" action="/mitgliederbereich/passwoerter/<%= v.id %>/anzeigen" class="reveal-form inline">
               <input type="hidden" name="_csrf" value="<%= csrf %>">
               <code class="secret">••••••••••</code>
-              <button type="submit" class="btn btn-small" data-mode="show">Anzeigen</button>
-              <button type="submit" class="btn btn-small btn-outline" data-mode="copy">Kopieren</button>
+              <button type="submit" class="btn btn-small" data-mode="show"><span class="icon" data-icon="eye"></span><span class="morph-text">Anzeigen</span></button>
+              <button type="submit" class="btn btn-small btn-outline" data-mode="copy"><span class="icon" data-icon="copy"></span><span class="morph-text">Kopieren</span></button>
             </form>
           </dd>
         </dl>

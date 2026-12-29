@@ -1,6 +1,8 @@
 'use strict';
 // Kleine Verbesserungen im Browser. Die Seite funktioniert auch ohne JavaScript.
 
+const { glow, glowWhile, morph, swapIcon, pop, busy } = window.aagMotion; // motion.js
+
 // Nach dem Abmelden zeigt «Zurück» manchmal noch die alte Seite aus dem Speicher des Browsers: neu laden, wenn die Anmeldung weg ist
 window.addEventListener('pageshow', async (ev) => {
   if (!ev.persisted || !window.location.pathname.startsWith('/mitgliederbereich')) return;
@@ -70,7 +72,15 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Alle Formulare nur einmal absenden: Knöpfe sperren, bei data-once="…" auch den Text wechseln.
+  // Was der gedrückte Knopf während des Absendens zeigt. data-once="…" beim Formular geht vor, ohne passendes Wort dreht sich nur der Kreis.
+  const BUSY_TEXTS = [
+    [/speichern$/i, 'Wird gespeichert …'], [/(senden|schicken)$/i, 'Wird gesendet …'], [/hochladen$/i, 'Wird hochgeladen …'],
+    [/einreichen$/i, 'Wird eingereicht …'], [/^(verbindlich )?anmelden/i, 'Wird angemeldet …'], [/^genehmigen/i, 'Wird genehmigt …'],
+  ];
+  const busyText = (form, button) => form.dataset.once
+    || (button.matches('.btn-small') ? null : BUSY_TEXTS.find(([word]) => word.test(button.textContent.trim()))?.[1]);
+
+  // Alle Formulare nur einmal absenden: Knöpfe sperren, der gedrückte zeigt, dass etwas läuft.
   // Der Server erkennt Doppelte zusätzlich selbst (src/once.js).
   const sent = new Map(); // Formular -> freigeben
   document.addEventListener('submit', (ev) => {
@@ -79,20 +89,20 @@ document.addEventListener('DOMContentLoaded', () => {
     if (ev.defaultPrevented || form.method !== 'post') return;
     if (sent.has(form)) { ev.preventDefault(); return; }
     const buttons = [...form.elements].filter((el) => el.type === 'submit' && !el.disabled);
-    const labelled = form.dataset.once ? buttons[0] : null;
-    const label = labelled && labelled.textContent;
+    const clicked = ev.submitter || buttons[0];
+    let reset = null;
     let timer = 0;
     sent.set(form, () => {
       clearTimeout(timer);
       sent.delete(form);
       buttons.forEach((b) => { b.disabled = false; });
-      if (labelled) labelled.textContent = label;
+      if (reset) { reset(); glow(false); }
     });
     // Erst nach dem Absenden sperren: Ein gesperrter Knopf würde seinen Wert nicht mitschicken
     setTimeout(() => {
       if (!sent.has(form)) return;
       buttons.forEach((b) => { b.disabled = true; });
-      if (labelled) labelled.textContent = form.dataset.once;
+      if (clicked?.matches('.btn')) reset = busy(clicked, busyText(form, clicked));
     });
     // Falls nie eine Antwort kommt, z.B. ohne Internet
     timer = setTimeout(() => sent.get(form)?.(), 20000);
@@ -122,16 +132,18 @@ document.addEventListener('DOMContentLoaded', () => {
       const stateInput = form.querySelector('input[name="present"]');
       btn.disabled = true;
       try {
-        const res = await fetch(form.action, {
+        const res = await glowWhile(fetch(form.action, {
           method: 'POST',
           headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
           body: new URLSearchParams(new FormData(form)),
           credentials: 'same-origin',
-        });
+        }));
         if (!res.ok || !(res.headers.get('Content-Type') || '').includes('json')) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         li.classList.toggle(form.dataset.onClass, data.on);
         btn.setAttribute('aria-pressed', data.on ? 'true' : 'false');
+        const tick = btn.querySelector('.tick');
+        if (tick && data.on) pop(tick);
         stateInput.value = data.on ? '0' : '1';
         const meta = li.querySelector(form.dataset.meta);
         if (meta) meta.textContent = data.meta || '';
@@ -139,7 +151,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const el = document.getElementById(id);
           if (!el) return;
           if (el.tagName === 'METER') el.value = value;
-          else el.textContent = value;
+          else morph(el, String(value));
         });
         if (search && search.value) { search.value = ''; search.dispatchEvent(new Event('input')); if (window.matchMedia('(hover: hover)').matches) search.focus(); else search.blur(); }
       } catch (err) {
@@ -156,34 +168,46 @@ document.addEventListener('DOMContentLoaded', () => {
     try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
   };
   document.querySelectorAll('.reveal-form').forEach((form) => {
+    const code = form.querySelector('.secret');
+    const show = form.querySelector('[data-mode="show"]');
+    let hideTimer = 0;
+    const hide = () => {
+      clearTimeout(hideTimer);
+      hideTimer = 0;
+      morph(code, '••••••••••');
+      morph(show, 'Anzeigen', 'eye');
+    };
     form.addEventListener('submit', async (ev) => {
       const mode = (ev.submitter && ev.submitter.dataset.mode) || 'show';
       ev.preventDefault();
-      const res = await fetch(form.action, {
+      if (mode === 'show' && hideTimer) { hide(); return; }
+      const res = await glowWhile(fetch(form.action, {
         method: 'POST',
         headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams(new FormData(form)),
         credentials: 'same-origin',
-      });
+      }));
       if (res.status === 401) { window.location.reload(); return; } // Speicher wieder gesperrt
       if (!res.ok) return;
       const data = await res.json();
-      const code = form.querySelector('.secret');
       if (mode === 'copy') {
         const ok = await copyText(data.secret);
-        ev.submitter.textContent = ok ? 'Kopiert ✓' : 'Fehler';
-        setTimeout(() => { ev.submitter.textContent = 'Kopieren'; }, 2000);
+        morph(ev.submitter, ok ? 'Kopiert' : 'Fehler', ok ? 'check' : 'cross');
+        setTimeout(() => morph(ev.submitter, 'Kopieren', 'copy'), 2500);
       } else {
-        code.textContent = data.secret;
-        setTimeout(() => { code.textContent = '••••••••••'; }, 30000); // nach 30 s wieder verbergen
+        morph(code, data.secret);
+        morph(show, 'Verbergen', 'eye-off');
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(hide, 30000); // nach 30 s wieder verbergen
       }
     });
   });
   document.querySelectorAll('.copy-btn').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const ok = await copyText(btn.dataset.copy);
-      btn.textContent = ok ? '✓' : '⧉';
-      setTimeout(() => { btn.textContent = '⧉'; }, 1500);
+      const icon = btn.querySelector('.icon');
+      swapIcon(icon, ok ? 'check' : 'cross');
+      setTimeout(() => swapIcon(icon, 'copy'), 2000);
     });
   });
 
@@ -205,13 +229,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!boxes.length || !out) return;
     const all = out.textContent;
     const button = out.closest('button');
-    const label = button.firstChild.textContent;
+    const label = button.firstChild.textContent.trim();
     const update = () => {
       const on = boxes.filter((b) => b.checked);
       const cents = on.reduce((s, b) => s + Number(b.dataset.cents), 0);
       const full = on.length === boxes.length;
       button.disabled = !on.length;
-      button.firstChild.textContent = full ? label : `${on.length} von ${boxes.length} bestätigen `;
+      morph(button, full ? label : `${on.length} von ${boxes.length} bestätigen`);
       out.textContent = full ? all : `(CHF ${(cents / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, '’')})`;
     };
     boxes.forEach((b) => b.addEventListener('change', update));
@@ -229,11 +253,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const total = () => selected().reduce((s, b) => s + Number(b.dataset.cents), 0);
     const refresh = () => {
       const n = selected().length;
-      sum.textContent = n ? `${n} ausgewählt · ${chf(total())}` : 'Noch nichts ausgewählt';
+      morph(sum, n ? `${n} ausgewählt · ${chf(total())}` : 'Noch nichts ausgewählt');
       submit.disabled = !n;
       review.querySelectorAll('.review-group').forEach((g) => {
         const own = [...g.querySelectorAll('input[name="ids"]')];
-        g.querySelector('.review-all').textContent = own.every((b) => b.checked) ? 'Auswahl aufheben' : 'Alle auswählen';
+        morph(g.querySelector('.review-all'), own.every((b) => b.checked) ? 'Auswahl aufheben' : 'Alle auswählen');
       });
     };
     review.querySelectorAll('.review-group').forEach((g) => {
@@ -307,13 +331,13 @@ document.addEventListener('DOMContentLoaded', () => {
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       if (!input.files.length || button.disabled) return;
-      const label = button.textContent;
+      const reset = busy(button);
       const failed = [];
       const dt = new DataTransfer();
       button.disabled = true;
       let n = 0;
       for (const file of input.files) {
-        button.textContent = `Verkleinere ${++n} von ${input.files.length} …`;
+        morph(button, `Verkleinere ${++n} von ${input.files.length} …`);
         try {
           const img = await createImageBitmap(file);
           const f = Math.min(1, (Number(form.dataset.resizePhotos) || 1600) / Math.max(img.width, img.height));
@@ -330,12 +354,12 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch { failed.push(file.name); }
       }
       button.disabled = false;
-      button.textContent = label;
       if (failed.length) window.alert(`Diese Dateien kann dein Browser nicht als Foto lesen: ${failed.join(', ')}. Speichere sie als JPG und versuche es nochmals.`);
-      if (!dt.files.length) return;
+      if (!dt.files.length) { reset(); return; }
       input.files = dt.files;
       button.disabled = true;
-      button.textContent = 'Lade hoch …';
+      morph(button, 'Lade hoch …');
+      glow(true);
       form.submit();
     });
   });
@@ -482,7 +506,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ev.preventDefault();
       if (save.disabled) return;
       save.disabled = true;
-      save.textContent = 'Speichere …';
+      const reset = busy(save, 'Speichere …');
       try {
         const { x, y, size } = view;
         const side = Math.min(600, size);
@@ -495,11 +519,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         form.elements.crop.value = [x / img.width, y / img.height, size / shorter()].map((v) => v.toFixed(5)).join(' ');
         form.elements.files.files = dt.files;
+        glow(true);
         form.submit();
       } catch {
         window.alert('Das Foto konnte nicht zugeschnitten werden. Versuche es mit einem anderen Foto.');
         save.disabled = false;
-        save.textContent = 'Speichern';
+        reset();
       }
     });
   }
