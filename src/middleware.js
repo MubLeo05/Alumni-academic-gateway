@@ -213,7 +213,8 @@ function fixName(file) {
   if (!fixed.includes('\uFFFD')) file.originalname = fixed;
 }
 
-const ALLOWED_EXT = new Set(['.pdf', '.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif']);
+// Ohne HEIC (Fotoformat des iPhones): Das können viele Computer nicht anzeigen. Der Browser wandelt solche Fotos vorher in JPG um (app.js).
+const ALLOWED_EXT = new Set(['.pdf', '.jpg', '.jpeg', '.png', '.webp']);
 const MAX_MB = 10;
 
 const upload = multer({
@@ -229,7 +230,9 @@ const upload = multer({
     fixName(file);
     const ext = path.extname(file.originalname).toLowerCase();
     if (ALLOWED_EXT.has(ext)) return cb(null, true);
-    const err = new Error('Nur PDF- oder Bilddateien (JPG, PNG, WEBP, HEIC) sind erlaubt.');
+    const err = new Error(['.heic', '.heif'].includes(ext)
+      ? 'HEIC-Fotos können nicht alle Computer anzeigen. Speichere das Foto als JPG oder mach davon einen Screenshot, und lade das hoch.'
+      : 'Nur PDF- oder Bilddateien (JPG, PNG, WEBP) sind erlaubt.');
     err.code = 'BAD_TYPE';
     cb(err);
   },
@@ -257,7 +260,7 @@ function withUpload(field) {
 // ---------- Mehrere Dateien (Ordner pro Event) ----------
 // Keine HTML-, SVG- oder Programmdateien: die könnten im Browser Code ausführen.
 const DOC_EXT = new Set([
-  ...ALLOWED_EXT, '.gif', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.odt', '.ods', '.odp',
+  ...ALLOWED_EXT, '.heic', '.heif', '.gif', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.odt', '.ods', '.odp',
   '.txt', '.csv', '.zip', '.mp4', '.mov', '.mp3', '.key', '.pages', '.numbers', '.ai', '.psd', '.indd',
 ]);
 const DOCS_MAX_MB = 50;

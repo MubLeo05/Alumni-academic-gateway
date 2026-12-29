@@ -17,7 +17,7 @@
     <textarea name="description" rows="8" maxlength="20000" placeholder="Worüber wird abgestimmt? Hier kann z.B. der Abschlussbericht stehen."><%= p.description || '' %></textarea>
   </label>
   <label>Dokument anhängen <span class="muted small">(optional, PDF oder Bild, max. 10 MB)</span>
-    <input type="file" name="attachment" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif">
+    <input type="file" name="attachment" accept="application/pdf,image/jpeg,image/png,image/webp" data-photo-jpg>
   </label>
   <label class="check">
     <input type="checkbox" name="anonymous" value="1" <%= p.anonymous ? 'checked' : '' %>>
