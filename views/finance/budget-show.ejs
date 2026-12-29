@@ -40,7 +40,7 @@
 <% if (!transactions.length) { %>
   <p class="muted empty">Diesem Budget sind noch keine Buchungen zugeordnet.</p>
 <% } else { %>
-  <table class="table">
+  <table class="table tx-table">
     <thead><tr><th>Datum</th><th>Beschreibung</th><th>Von</th><th>Status</th><th class="num">Betrag</th></tr></thead>
     <tbody>
     <% transactions.forEach(function (t) { %>

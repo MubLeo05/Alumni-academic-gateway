@@ -8,18 +8,34 @@
   const button = document.querySelector('.pub-menu-btn');
   const nav = document.querySelector('.pub-nav');
   const actions = document.querySelector('.pub-actions');
+  // Im Mitgliederbereich hat das Menü je nach Konto verschieden viele Punkte (members.css).
+  // Zuerst die Knöpfe, denn davon hängt ab, wie viel Platz die Punkte haben.
+  const measure = () => {
+    root.style.setProperty('--actions-height', `${actions.offsetHeight}px`);
+    root.style.setProperty('--nav-height', `${nav.offsetHeight}px`);
+  };
   const setMenu = (isOpen) => {
-    // Im Mitgliederbereich hat das Menü je nach Konto verschieden viele Punkte (members.css)
-    if (isOpen) {
-      root.style.setProperty('--nav-height', `${nav.offsetHeight}px`);
-      root.style.setProperty('--actions-height', `${actions.offsetHeight}px`);
-    }
+    if (isOpen) measure();
     root.classList.toggle('menu-open', isOpen);
     button.setAttribute('aria-expanded', String(isOpen));
   };
   button.addEventListener('click', () => setMenu(!root.classList.contains('menu-open')));
-  // Tippen oder Wischen neben dem Menü und die Escape-Taste schliessen es
-  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pub-topbar .topbar-inner')) setMenu(false); });
+  // Handy gedreht oder Leiste des Browsers ein- und ausgeblendet
+  window.addEventListener('resize', () => { if (root.classList.contains('menu-open')) measure(); });
+  // Tippen oder Wischen neben dem Menü und die Escape-Taste schliessen es.
+  // Das Tippen schliesst nur: Ein Link oder Feld darunter reagiert erst beim nächsten Mal.
+  let closedByTap = false;
+  document.addEventListener('pointerdown', (e) => {
+    closedByTap = root.classList.contains('menu-open') && !e.target.closest('.pub-topbar .topbar-inner');
+    if (closedByTap) setMenu(false);
+  });
+  ['mousedown', 'click'].forEach((type) => document.addEventListener(type, (e) => {
+    // Ein Klick mit der Tastatur (detail 0) zählt nicht zum Tippen
+    if (!closedByTap || !e.detail) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (type === 'click') closedByTap = false;
+  }, true));
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || !root.classList.contains('menu-open')) return;
     setMenu(false);

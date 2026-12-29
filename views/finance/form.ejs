@@ -53,7 +53,7 @@
   </label>
   <% } %>
   <label>Quittung / Rechnung <span class="muted small">(PDF oder Foto, max. 10 MB<%= isFinance ? ', optional' : '' %>)</span>
-    <input type="file" name="receipt" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif">
+    <input type="file" name="receipt" accept="application/pdf,image/jpeg,image/png,image/webp" data-photo-jpg>
     <% if (!isNew && t.receipt_file) { %><span class="muted small">Aktuell: <a href="/mitgliederbereich/dateien/<%= t.receipt_file %>" target="_blank" rel="noopener"><%= t.receipt_name || 'Beleg' %></a>. Eine neue Datei ersetzt den Beleg.</span><% } %>
   </label>
   <% if (!isMemberOnly) { %>
