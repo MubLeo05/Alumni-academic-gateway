@@ -2,6 +2,7 @@
 // Kommandozeilen-Hilfe für den Notfall (z.B. Admin-Passwort vergessen).
 //   npm run user -- reset-password <benutzername>
 //   npm run user -- create-admin <benutzername> "<Name>"
+//   npm run user -- code-app-aus <benutzername>   (Handy verloren)
 //   npm run user -- list
 const bcrypt = require('bcryptjs');
 const { db } = require('../src/db');
@@ -15,6 +16,7 @@ function usage() {
   console.log('Verwendung:');
   console.log('  npm run user -- list');
   console.log('  npm run user -- reset-password <benutzername>');
+  console.log('  npm run user -- code-app-aus <benutzername>');
   console.log('  npm run user -- create-admin <benutzername> "<Name>"');
   console.log('  npm run user -- set-positions <benutzername> <amt1,amt2>   Ämter: ' + Object.keys(POSITIONS).join(', '));
   process.exit(1);
@@ -31,6 +33,9 @@ if (cmd === 'list') {
   db.prepare('UPDATE users SET password_hash = ?, must_change_password = 1, active = 1 WHERE id = ?').run(bcrypt.hashSync(pw, 12), u.id);
   endSessions(u.id); // alte Logins beenden
   console.log(`Neues Startpasswort für ${username}: ${pw}`);
+} else if (cmd === 'code-app-aus' && username) {
+  const done = db.prepare('UPDATE users SET totp_secret_enc = NULL, totp_last = 0 WHERE username = ?').run(username).changes;
+  console.log(done ? `${username} meldet sich wieder nur mit dem Passwort an.` : `Benutzer «${username}» nicht gefunden.`);
 } else if (cmd === 'set-positions' && username) {
   // z.B.: npm run user -- set-positions l.muttersbach vizepraesident,event
   const keys = String(displayName || '').split(',').map((k) => k.trim()).filter(Boolean);

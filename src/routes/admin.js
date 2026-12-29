@@ -12,6 +12,10 @@ const { memberForNewUser } = require('../identity');
 const { endSessions } = require('../session-store');
 const Mail = require('../mail');
 const { checkInbox, inboxReady } = require('../inbox');
+const Totp = require('../totp');
+const Elections = require('../elections');
+const { backupState, runBackup } = require('../backup');
+const { deleteAccount } = require('../accounts');
 const { isTestPhase, endTestPhase } = require('../testphase');
 
 const router = express.Router();
@@ -60,6 +64,13 @@ function readMemberId(req, userId = 0) {
   if (req.body.member_id === undefined) return undefined;
   const id = Number(req.body.member_id);
   return memberChoices(userId).some((m) => m.id === id) ? id : null;
+}
+
+/** Mit der Verknüpfung wechselt das Stimmrecht. Deshalb nie während einer Wahl und nie beim eigenen Konto. */
+function linkProblem(u, req) {
+  if (u.id === (req.impersonator || req.user).id) return 'Zu welchem Mitglied dein eigenes Konto gehört, kann nur ein anderer Admin ändern.';
+  if (u.member_id !== null && Elections.allVotes().some((v) => ['kandidatur', 'bereit', 'offen'].includes(v.state))) return 'Während einer Wahl oder Abstimmung kann die Verknüpfung mit der Mitgliederliste nicht geändert werden, weil damit das Stimmrecht wechselt.';
+  return null;
 }
 
 router.get('/', (req, res) => res.redirect('/mitgliederbereich/admin/benutzer'));
@@ -158,6 +169,9 @@ router.post('/benutzer/:id', (req, res) => {
   else if (posError && active) error = posError;
   else if (u.role === 'admin' && (role !== 'admin' || !active) && otherActiveAdmins(u.id) === 0)
     error = 'Es muss immer mindestens ein aktiver Admin bestehen bleiben.';
+  // Das Schul-Login gehört nie zu einem Mitglied (sonst hätte es ein Stimmrecht)
+  const memberId = accountType === 'schule' ? null : readMemberId(req, u.id);
+  if (!error && memberId !== undefined && memberId !== u.member_id) error = linkProblem(u, req);
   if (error) {
     flash(req, 'error', error);
     return res.redirect(`/mitgliederbereich/admin/benutzer/${u.id}`);
@@ -167,8 +181,6 @@ router.post('/benutzer/:id', (req, res) => {
   db.prepare('UPDATE users SET display_name = ?, email = ?, role = ?, position = ?, account_type = ?, active = ? WHERE id = ?').run(
     displayName, email || null, role, active ? position : null, accountType, active, u.id
   );
-  // Das Schul-Login gehört nie zu einem Mitglied (sonst hätte es ein Stimmrecht)
-  const memberId = accountType === 'schule' ? null : readMemberId(req, u.id);
   if (memberId !== undefined) db.prepare('UPDATE users SET member_id = ? WHERE id = ?').run(memberId, u.id);
   if (!active) endSessions(u.id);
   flash(req, 'success', 'Benutzer gespeichert.');
@@ -182,6 +194,34 @@ router.post('/benutzer/:id/passwort', (req, res) => {
   db.prepare('UPDATE users SET password_hash = ?, must_change_password = 1 WHERE id = ?').run(bcrypt.hashSync(password, 12), u.id);
   endSessions(u.id);
   flash(req, 'success', `Neues Startpasswort für «${u.username}»: ${password} (wird nur jetzt angezeigt).`);
+  res.redirect('/mitgliederbereich/admin/benutzer');
+});
+
+// Handy verloren: zweiten Schritt für eine andere Person ausschalten
+router.post('/benutzer/:id/code-app-aus', (req, res) => {
+  const u = loadTarget(req, res);
+  if (!u) return;
+  if (req.impersonator || u.id === req.user.id) flash(req, 'error', 'Beim eigenen Konto geht das nur unter «Mein Konto», mit deinem Passwort.');
+  else {
+    Totp.disableTotp(u.id);
+    endSessions(u.id);
+    console.log(`[Konto] ${req.user.username} hat den zweiten Schritt von ${u.username} ausgeschaltet`);
+    flash(req, 'success', `${u.display_name} kann sich wieder nur mit dem Passwort anmelden.`);
+  }
+  res.redirect(`/mitgliederbereich/admin/benutzer/${u.id}`);
+});
+
+// Konto löschen, zum Beispiel nach einem Löschbegehren
+router.post('/benutzer/:id/loeschen', (req, res) => {
+  const u = loadTarget(req, res);
+  if (!u) return;
+  if (req.impersonator || u.active) {
+    flash(req, 'error', u.active ? 'Bitte deaktiviere das Konto zuerst.' : 'Das geht nur vom eigenen Konto aus.');
+    return res.redirect(`/mitgliederbereich/admin/benutzer/${u.id}`);
+  }
+  const { complete } = deleteAccount(u);
+  flash(req, 'success', complete ? `Das Konto von ${u.display_name} ist gelöscht.`
+    : `Login, E-Mail, Foto und Angaben von ${u.display_name} sind gelöscht. Nur der Name bleibt, weil er in Buchungen, Abrechnungen oder Beschlüssen steht.`);
   res.redirect('/mitgliederbereich/admin/benutzer');
 });
 
@@ -210,7 +250,7 @@ router.post('/benutzer/:id/ansicht', (req, res) => {
 router.get('/einstellungen', (req, res) => {
   res.render('admin/settings', {
     title: 'Einstellungen',
-    mail: Mail.mailSettings(), mailReady: Mail.mailReady(), MAIL_PORTS: Mail.PORTS,
+    backup: backupState(), mail: Mail.mailSettings(), mailReady: Mail.mailReady(), MAIL_PORTS: Mail.PORTS,
     s: {
       club_name: getSetting('club_name', 'Alumni Academic Gateway'),
       opening_balance: centsToInput(getSetting('opening_balance_cents', '0')),
@@ -318,6 +358,13 @@ router.post('/testphase/beenden', (req, res) => {
     flash(req, 'success', 'Die Testphase ist beendet. Die «Ansicht als …» ist ab jetzt nur noch zum Anschauen.');
   }
   res.redirect('/mitgliederbereich/admin/einstellungen');
+});
+
+// ---------- Datensicherung ----------
+router.post('/sicherung', async (req, res) => {
+  const error = await runBackup();
+  flash(req, error ? 'error' : 'success', error || 'Gesichert.');
+  res.redirect('/mitgliederbereich/admin/einstellungen#sicherung');
 });
 
 // ---------- E-Mail-Versand ----------

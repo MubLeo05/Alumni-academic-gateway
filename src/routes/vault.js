@@ -1,9 +1,9 @@
 'use strict';
 // Passwort-Speicher für gemeinsame Vereinskonten (Instagram, E-Mail, Webseite …).
 const express = require('express');
-const bcrypt = require('bcryptjs');
 const { db } = require('../db');
 const { forbidden } = require('../middleware');
+const { checkOwnPassword } = require('../password-rules');
 const { isAdmin } = require('../permissions');
 const { encrypt, decrypt } = require('../vault');
 const { flash, str } = require('../helpers');
@@ -33,12 +33,11 @@ function requireUnlock(req, res, next) {
   return res.redirect('/mitgliederbereich/passwoerter');
 }
 
-router.post('/entsperren', (req, res) => {
-  const row = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(req.user.id);
-  const pw = typeof req.body.password === 'string' ? req.body.password : '';
-  if (!bcrypt.compareSync(pw, row.password_hash)) {
-    log(req, 'entsperren fehlgeschlagen');
-    res.locals.flash = [{ type: 'error', message: 'Das Passwort ist falsch.' }];
+router.post('/entsperren', async (req, res) => {
+  const check = await checkOwnPassword(req.user, req.body.password);
+  if (!check.ok) {
+    if (check.wrong) log(req, 'entsperren fehlgeschlagen');
+    res.locals.flash = [{ type: 'error', message: check.message }];
     return res.status(401).render('vault/unlock', { title: 'Passwort-Speicher' });
   }
   req.session.vaultUntil = Date.now() + UNLOCK_MINUTES * 60 * 1000;

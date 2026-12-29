@@ -82,14 +82,15 @@ function readOnlyWhileImpersonating(req, res, next) {
  * Startseite, eigenes Konto, Dokumente (Statuten, Protokolle), Quittung einreichen, eigene Quittungen (inkl. Beleg) und das Bestätigen
  * der eigenen Rückerstattung. Alles andere (Finanzen, Abstimmungen, Events, Mitglieder, Passwörter, Admin) ist gesperrt.
  */
-// Seiten der öffentlichen Vereinswebsite (für alle erreichbar, auch ohne Login)
-const PUBLIC_PATHS = ['/', '/verein', '/anlaesse', '/mitglied-werden', '/kontakt', '/datenschutz'];
+/** Adresse ohne Schrägstrich am Schluss und in Kleinbuchstaben, weil die Website beides gleich behandelt */
+const pathOf = (req) => req.path.toLowerCase().replace(/(.)\/+$/, '$1');
+/** Öffentliche Vereinswebsite: ohnehin für alle erreichbar, auch ohne Login */
+const isPublic = (p) => !/^\/+mitgliederbereich(\/|$)/.test(p);
 
 function memberAccessGuard(req, res, next) {
   if (!req.user || req.user.account_type !== 'mitglied') return next();
-  const p = req.path;
-  if (/^\/anlaesse\/\d+(\/anmelden)?$/.test(p) || /^\/fotos\/[\w.-]+$/.test(p)) return next();
-  if (PUBLIC_PATHS.includes(p) || p === '/mitgliederbereich' || p === '/mitgliederbereich/login' || p === '/mitgliederbereich/logout'
+  const p = pathOf(req);
+  if (isPublic(p) || p === '/mitgliederbereich' || p.startsWith('/mitgliederbereich/login') || p === '/mitgliederbereich/logout' || p === '/mitgliederbereich/passwort-neu'
     || p.startsWith('/mitgliederbereich/konto') || p === '/mitgliederbereich/ansicht/beenden') return next();
   if (/^\/mitgliederbereich\/anmeldung\/\d+\/(ja|nein)$/.test(p)) return next();
   if (/^\/mitgliederbereich\/wahlen(\/\d+(\/(stimme|kandidatur|kandidatur-zurueck))?)?$/.test(p)) return next();
@@ -116,13 +117,14 @@ function memberAccessGuard(req, res, next) {
  */
 function schoolAccessGuard(req, res, next) {
   if (!req.user || req.user.account_type !== 'schule') return next();
-  const p = req.path;
+  const p = pathOf(req);
   const reading = req.method === 'GET' || req.method === 'HEAD';
   // Eigenes Konto, An- und Abmelden, «Ansicht als …»
-  if (['/mitgliederbereich/login', '/mitgliederbereich/logout', '/mitgliederbereich/konto', '/mitgliederbereich/konto/profil', '/mitgliederbereich/konto/passwort', '/mitgliederbereich/ansicht/beenden'].includes(p)) return next();
+  if (['/mitgliederbereich/login', '/mitgliederbereich/logout', '/mitgliederbereich/konto', '/mitgliederbereich/konto/profil', '/mitgliederbereich/konto/passwort', '/mitgliederbereich/konto/code-app', '/mitgliederbereich/login/code', '/mitgliederbereich/passwort-neu', '/mitgliederbereich/ansicht/beenden'].includes(p)) return next();
   if (p === '/kontakt') return next(); // öffentliches Formular
-  if (reading && (PUBLIC_PATHS.includes(p) || p === '/mitgliederbereich' || p === '/mitgliederbereich/schule'
-    || /^\/mitgliederbereich\/schule\/abrechnung\/\d+(\/quittung\/\d+)?$/.test(p) || /^\/anlaesse\/\d+$/.test(p) || /^\/fotos\/[\w.-]+$/.test(p))) return next();
+  if (reading && isPublic(p) && !/^\/anlaesse\/\d+\/anmelden$/.test(p)) return next();
+  if (reading && (p === '/mitgliederbereich' || p === '/mitgliederbereich/schule'
+    || /^\/mitgliederbereich\/schule\/abrechnung\/\d+(\/quittung\/\d+)?$/.test(p))) return next();
   return res.status(403).render('error', {
     title: 'Kein Zugriff',
     message: 'Das Login der Schule ist nur zum Lesen: geplante Events, Budgets und Schlussabrechnungen mit den Quittungen.',
@@ -164,8 +166,13 @@ const UPLOAD_PATHS = [
 ];
 
 function csrf(req, res, next) {
-  if (!req.session.csrf) req.session.csrf = crypto.randomBytes(24).toString('hex');
-  res.locals.csrf = req.session.csrf;
+  // Der Schlüssel (und damit Sitzung und Cookie) entsteht erst, wenn eine Seite ein Formular zeigt
+  res.locals.csrf = {
+    toString() {
+      if (!req.session.csrf) req.session.csrf = crypto.randomBytes(24).toString('hex');
+      return req.session.csrf;
+    },
+  };
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
   // Formulare mit Datei werden erst nach dem Upload-Parser geprüft (siehe withUpload). Das gilt nur für diese Adressen:
   // Überall sonst würde niemand mehr nachprüfen.
@@ -177,7 +184,7 @@ function verifyCsrf(req, res, next) {
   const token = req.body && req.body._csrf;
   const expected = req.session.csrf || '';
   if (
-    typeof token === 'string' &&
+    typeof token === 'string' && expected &&
     token.length === expected.length &&
     crypto.timingSafeEqual(Buffer.from(token), Buffer.from(expected))
   ) {

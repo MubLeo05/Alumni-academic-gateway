@@ -98,6 +98,10 @@ function randomPassword(length = 14) {
   return out;
 }
 
+/** Abdruck von allem, was beim Genehmigen auf der Seite stand. Hat sich inzwischen etwas geändert, gilt die Genehmigung nicht. */
+const reviewStamp = (t) => crypto.createHash('sha256')
+  .update(JSON.stringify([t.kind, t.amount_cents, t.date, t.description, t.submitted_by, t.paid_by, t.event_id, t.receipt_file])).digest('hex').slice(0, 16);
+
 function removeFile(filePath) {
   if (!filePath) return;
   fs.unlink(filePath, () => {});
@@ -138,7 +142,7 @@ function locals(req, res, next) {
   res.locals.path = req.path;
   res.locals.originalUrl = req.originalUrl;
   Object.assign(res.locals, {
-    fmtCHF, fmtDate, fmtDateLong, fmtDateTime, centsToInput, today,
+    fmtCHF, fmtDate, fmtDateLong, fmtDateTime, centsToInput, today, reviewStamp,
     POSITIONS, ACCOUNT_TYPES, STATUS_LABELS, CHOICE_LABELS, PAID_BY, paidByLabel, settledLabel, positionsOf,
     isMemberOnly: !!req.user && req.user.account_type === 'mitglied',
     isSchool: !!req.user && req.user.account_type === 'schule',
@@ -154,5 +158,5 @@ function locals(req, res, next) {
 module.exports = {
   POSITIONS, STATUS_LABELS, CHOICE_LABELS, PAID_BY, paidByLabel, settledLabel,
   fmtCHF, fmtDate, fmtDateLong, fmtDateTime, parseAmount, centsToInput, isIsoDate, today, str,
-  flash, randomPassword, removeFile, toCsv, locals,
+  flash, randomPassword, reviewStamp, removeFile, toCsv, locals,
 };

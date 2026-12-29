@@ -62,4 +62,22 @@
     <a class="btn btn-ghost" href="/mitgliederbereich/admin/benutzer">Abbrechen</a>
   </div>
 </form>
+<% if (!isNew && u.id !== currentUser.id && !impersonator && (u.totp_secret_enc || !u.active)) { %>
+<section class="card narrow stack">
+  <% if (u.totp_secret_enc) { %>
+  <form method="post" action="/mitgliederbereich/admin/benutzer/<%= u.id %>/code-app-aus" data-confirm="Zweiten Schritt beim Login für <%= u.display_name %> ausschalten? Prüfe zuerst, ob die Anfrage wirklich von dieser Person kommt.">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <p class="muted small">Diese Person meldet sich mit einem Code aus ihrer App an. Bei einem verlorenen Handy kannst du das ausschalten.</p>
+    <button class="btn btn-small btn-outline" type="submit">Code-App ausschalten</button>
+  </form>
+  <% } %>
+  <% if (!u.active) { %>
+  <form method="post" action="/mitgliederbereich/admin/benutzer/<%= u.id %>/loeschen" data-confirm="Konto von <%= u.display_name %> endgültig löschen? Das lässt sich nicht rückgängig machen.">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <p class="muted small">Löscht Login, E-Mail, Foto und Angaben. Steht die Person in Buchungen, Abrechnungen oder Beschlüssen, bleibt dort ihr Name. Der Eintrag in der Mitgliederliste bleibt und wird unter «Mitglieder» gelöscht.</p>
+    <button class="btn btn-small btn-danger" type="submit">Konto löschen</button>
+  </form>
+  <% } %>
+</section>
+<% } %>
 <%- include('../partials/footer') %>

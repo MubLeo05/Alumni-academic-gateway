@@ -1,0 +1,17 @@
+<%- include('_header') %>
+<section class="wrap pub-section pub-narrow">
+  <p class="eyebrow">Rechtliches</p>
+  <h1>Impressum</h1>
+  <div class="card pub-legal">
+    <h2>Verantwortlich für diese Website</h2>
+    <p>Alumni Academic Gateway<br>Verein nach Art. 60 ff. ZGB mit Sitz in Zürich</p>
+    <% if (site.contact_address) { %><p class="prose"><%= site.contact_address %></p><% } %>
+    <h2>Kontakt</h2>
+    <% if (site.contact_email) { %><p>E-Mail: <a href="mailto:<%= site.contact_email %>"><%= site.contact_email %></a></p><% } %>
+    <p><a href="/kontakt"><%= staticSite ? 'Alle Kontaktangaben' : 'Zum Kontaktformular' %></a></p>
+    <h2>Unabhängigkeit</h2>
+    <p>Der Verein ist rechtlich und organisatorisch unabhängig von der Academic Gateway AG.</p>
+    <p>Wie wir mit deinen Daten umgehen, steht unter <a href="/datenschutz">Datenschutz</a>.</p>
+  </div>
+</section>
+<%- include('_footer') %>

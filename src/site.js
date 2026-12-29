@@ -1,7 +1,14 @@
 'use strict';
 // Inhalte der öffentlichen Vereinswebsite. Alle Texte kann der Admin unter Admin → Website ändern.
 // Die Standardtexte sind bewusst neutral gehalten (Platzhalter), damit nichts Falsches über den Verein dasteht.
+const crypto = require('node:crypto');
 const { getSetting, setSetting } = require('./db');
+
+// Frühere Standardtexte: Wurden sie unverändert gespeichert, gilt automatisch der neue
+const OLD_DEFAULTS = { privacy_text: ['07809719fc7b733287b389df3c54e917ff27f17838bf98c59a734ea81ed62127'] };
+const isOldDefault = (key, value) => (OLD_DEFAULTS[key] || []).includes(crypto.createHash('sha256').update(value).digest('hex'));
+
+const BACKUP_DAYS = 14; // wie KEEP_DAYS in src/backup.js
 
 const FIELDS = {
   hero_title: { label: 'Titel auf der Startseite', default: 'Alumni Academic Gateway', max: 120 },
@@ -62,6 +69,10 @@ const FIELDS = {
   contact_email: { label: 'Kontakt-E-Mail', default: '', max: 200, type: 'email' },
   contact_address: { label: 'Postadresse (optional)', default: '', max: 400, multiline: true },
   instagram_url: { label: 'Instagram-Link (optional)', default: '', max: 300, type: 'url' },
+  hosting_text: {
+    label: 'Hosting für die Datenschutzerklärung: Welcher Anbieter betreibt den Server, und in welchem Land liegen die Daten? (leer = nicht anzeigen)',
+    default: '', max: 600, multiline: true,
+  },
   privacy_text: {
     label: 'Datenschutzerklärung (Zeilen mit ## am Anfang werden Zwischentitel)',
     default: [
@@ -93,15 +104,15 @@ const FIELDS = {
       'An andere geben wir Daten nur weiter, wenn du einverstanden bist, wenn ein Gesetz es verlangt oder wenn unsere Statuten es vorsehen, zum Beispiel bei den Teilnehmerlisten oben oder wenn nach einem schweren Verstoss an einem Anlass eine Absprache mit der Schule nötig ist.',
       '',
       '## Cookies und Technik',
-      'Die Website setzt ein technisch notwendiges Cookie (Sitzung), damit Formulare sicher abgeschickt werden können und das Login funktioniert. Es gibt keine Werbe- oder Analyse-Cookies. Zum Schutz vor Missbrauch merkt sich die Website kurzzeitig, von welcher IP-Adresse Formulare abgeschickt wurden.',
+      'Auf Seiten mit einem Formular und im Mitgliederbereich setzt die Website ein technisch notwendiges Cookie (Sitzung), damit Formulare sicher abgeschickt werden können und das Login funktioniert. Es läuft 12 Stunden nach dem letzten Besuch ab. Es gibt keine Werbe- oder Analyse-Cookies. Zum Schutz vor Missbrauch merkt sich die Website bei Formularen und beim Login die IP-Adresse, höchstens gut eine Stunde lang und ohne sie zu speichern.',
       '',
       '## Wie lange wir Daten aufbewahren',
-      'Wir bewahren Daten nur so lange auf, wie wir sie für den jeweiligen Zweck brauchen. Unterlagen der Buchhaltung bewahren wir so lange auf, wie es das Gesetz verlangt.',
+      `Wir bewahren Daten nur so lange auf, wie wir sie für den jeweiligen Zweck brauchen. Unterlagen der Buchhaltung bewahren wir so lange auf, wie es das Gesetz verlangt. In den Sicherungskopien sind gelöschte Daten noch höchstens ${BACKUP_DAYS} Tage enthalten.`,
       '',
       '## Deine Rechte',
       'Du kannst jederzeit Auskunft über deine Daten verlangen, sie berichtigen oder löschen lassen und der Bearbeitung widersprechen. Schreib uns dazu über das Kontaktformular. Du kannst dich auch an den Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB) wenden.',
       '',
-      'Stand: 26. Dezember 2026',
+      'Stand: 29. Dezember 2026',
     ].join('\n'),
     max: 15000, multiline: true,
   },
@@ -139,7 +150,10 @@ function parseSections(text) {
 
 function siteContent() {
   const c = {};
-  for (const [k, f] of Object.entries(FIELDS)) c[k] = getSetting(`site_${k}`, f.default);
+  for (const [k, f] of Object.entries(FIELDS)) {
+    const value = getSetting(`site_${k}`, f.default);
+    c[k] = isOldDefault(k, value) ? f.default : value;
+  }
   for (const [k, f] of Object.entries(FLAGS)) c[k] = getSetting(`site_${k}`, f.default) === '1';
   return c;
 }

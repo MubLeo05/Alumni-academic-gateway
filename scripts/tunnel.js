@@ -11,6 +11,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const bcrypt = require('bcryptjs');
 const { db, getSetting } = require('../src/db');
+const { guessesFor } = require('../src/password-rules');
 
 const PORT = Number(process.env.PORT) || 3000;
 const LOCAL = `http://127.0.0.1:${PORT}`;
@@ -19,11 +20,10 @@ const CLOUDFLARED = fs.existsSync(LOCAL_EXE) ? LOCAL_EXE : 'cloudflared';
 
 // Leicht zu erratende Passwörter: damit darf die Website nicht ins Internet.
 function weakAccounts() {
-  const base = ['alumni', 'alumni123', 'alumni2026', 'alumni2027', 'gateway', 'passwort', 'password', 'admin', '123456', '12345678', '1234567890'];
   return db
     .prepare('SELECT username, display_name, password_hash FROM users WHERE active = 1')
     .all()
-    .filter((u) => [...base, u.username, ...u.display_name.toLowerCase().split(/\s+/)].some((p) => bcrypt.compareSync(p, u.password_hash)));
+    .filter((u) => guessesFor(u).some((p) => bcrypt.compareSync(p, u.password_hash)));
 }
 
 async function isUp() {

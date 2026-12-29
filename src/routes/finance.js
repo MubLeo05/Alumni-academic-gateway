@@ -18,7 +18,7 @@ const { pendingSettlements, isSettled } = require('../settlement');
 const { openReceipts, countToReview } = require('../receipts');
 const {
   flash, str, parseAmount, isIsoDate, today, removeFile, toCsv, centsToInput, fmtDate, fmtCHF, STATUS_LABELS, PAID_BY,
-  paidByLabel, settledLabel,
+  paidByLabel, settledLabel, reviewStamp,
 } = require('../helpers');
 
 const router = express.Router();
@@ -107,14 +107,17 @@ router.get('/', (req, res) => {
 
 const settledError = (t) => `Diese Auslage steckt in der Abrechnung von «${t.event_name}», und das Event ist abgeschlossen. Die Präsidentin oder der Admin muss es zuerst wieder öffnen.`;
 
+const CHANGED = 'Seit du die Seite geöffnet hast, wurde etwas geändert. Es wurde nichts genehmigt. Bitte schau dir die Angaben nochmals an.';
+
 /**
  * Prüft eine Quittung (genehmigen, ablehnen, zurücksetzen). Einzige Stelle mit den Regeln –
  * Einzel- und Sammel-Prüfung benutzen beide diese Funktion. Liefert { error } oder { refundBy }.
  */
-function reviewReceipt(user, t, { status, comment, refundBy: wanted }) {
+function reviewReceipt(user, t, { status, comment, refundBy: wanted, seen }) {
   if (t.source) return { error: 'Diese Buchung wird automatisch berechnet.' };
   if (!canApproveReceipt(user, t)) return { error: 'Diese Quittung hast du selbst eingereicht, erfasst oder geändert. Prüfen muss sie jemand anderes aus Präsidium oder Quästor.' };
   if (!STATUS_LABELS[status]) return { error: 'Ungültige Aktion.' };
+  if (status === 'genehmigt' && seen !== undefined && seen !== reviewStamp(t)) return { error: CHANGED };
   if (status !== 'genehmigt' && isSettled(t)) return { error: settledError(t) };
   if (status !== 'genehmigt' && t.reimbursed_at) return { error: `Diese Ausgabe ist schon als «${settledLabel(t)}» markiert. Setze zuerst das zurück.` };
   if (status === 'abgelehnt' && !comment) return { error: 'Bitte gib beim Ablehnen einen Grund an.' };
@@ -177,7 +180,7 @@ router.post('/pruefen', (req, res) => {
       if (t.status !== 'offen') { problems.push(`«${t.description}»: wurde inzwischen schon geprüft.`); continue; }
       const own = req.body[`refund_${id}`];
       const refundBy = ['verein', 'schule'].includes(own) ? own : req.body.refund_all;
-      const r = reviewReceipt(req.user, t, { status: 'genehmigt', comment: '', refundBy });
+      const r = reviewReceipt(req.user, t, { status: 'genehmigt', comment: '', refundBy, seen: req.body[`seen_${id}`] });
       if (r.error) problems.push(`«${t.description}» (${t.submitter || '-'}): ${r.error}`);
       else { done++; sum += t.amount_cents; }
     }
@@ -448,6 +451,10 @@ router.post('/:id/pruefen', (req, res) => {
     if (!canApproveEventFees(req.user)) return forbidden(res);
     const st = { genehmigen: 'genehmigt', zuruecksetzen: 'offen' }[req.body.action];
     if (!st) return res.redirect(back);
+    if (st === 'genehmigt' && req.body.seen !== undefined && Number(req.body.seen) !== t.amount_cents) {
+      flash(req, 'error', CHANGED);
+      return res.redirect(back);
+    }
     db.prepare(
       `UPDATE transactions SET status = ?, reviewed_by = ?, reviewed_at = ${st === 'offen' ? 'NULL' : "datetime('now')"} WHERE id = ?`
     ).run(st, st === 'offen' ? null : req.user.id, t.id);
@@ -460,7 +467,7 @@ router.post('/:id/pruefen', (req, res) => {
   if (!canReviewReceipts(req.user) && !canApproveReceipt(req.user, t)) return forbidden(res);
   const target = req.body.back === 'liste' ? '/mitgliederbereich/finanzen/pruefen' : `/mitgliederbereich/finanzen/${t.id}`;
   const status = { genehmigen: 'genehmigt', ablehnen: 'abgelehnt', zuruecksetzen: 'offen' }[req.body.action];
-  const result = reviewReceipt(req.user, t, { status, comment: str(req.body.comment, 1000), refundBy: req.body.refund_by });
+  const result = reviewReceipt(req.user, t, { status, comment: str(req.body.comment, 1000), refundBy: req.body.refund_by, seen: req.body.seen });
   if (result.error) {
     flash(req, 'error', result.error);
     return res.redirect(req.body.back === 'liste' ? `/mitgliederbereich/finanzen/${t.id}?von=liste` : `/mitgliederbereich/finanzen/${t.id}`);

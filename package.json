@@ -10,13 +10,16 @@
     "user": "node scripts/user.js",
     "test": "node --test --test-force-exit \"test/*.test.js\"",
     "tunnel": "node scripts/tunnel.js",
-    "pages": "node scripts/pages.js"
+    "pages": "node scripts/pages.js",
+    "backup": "node scripts/backup.js",
+    "online-check": "node scripts/online-check.js"
   },
   "engines": {
     "node": ">=22.13"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
+    "compression": "^1.8.2",
     "ejs": "^7.0.2",
     "express": "^5.3.0",
     "express-session": "^1.19.0",

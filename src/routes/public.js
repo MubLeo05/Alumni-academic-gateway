@@ -8,6 +8,7 @@ const { siteContent, parsePillars, homePillars, parseSections } = require('../si
 const { heroPhoto, galleryPhotos, eventPhotos, teaserPhoto, sendPhoto } = require('../photos');
 const { POSITIONS, positionsOf } = require('../permissions');
 const { STATIC_HEADER } = require('../pages');
+const { PUBLIC_URL } = require('../online');
 const { flash, str, today, fmtCHF } = require('../helpers');
 
 const router = express.Router();
@@ -19,7 +20,9 @@ router.use((req, res, next) => {
   const published = req.get(STATIC_HEADER);
   res.locals.staticSite = !!published;
   // Vorschau beim Teilen (WhatsApp, Instagram): Dafür braucht es ganze Adressen, auf der Kopie die von GitHub Pages
-  const base = published ? (/^https:\/\/[\w.-]+(\/[\w.-]+)*$/.exec(published) || [''])[0] : `${req.protocol}://${req.get('host')}`;
+  const own = PUBLIC_URL || `${req.protocol}://${req.get('host')}`;
+  res.locals.ownUrl = own;
+  const base = published ? (/^https:\/\/[\w.-]+(\/[\w.-]+)*$/.exec(published) || [''])[0] : own;
   const hero = heroPhoto();
   res.locals.shareUrl = (image) => (base ? `${base}${image ? `/fotos/${image.filename}` : '/static/logo-512.png'}` : '');
   res.locals.shareImage = hero;
@@ -158,6 +161,23 @@ router.post('/kontakt', (req, res) => {
   res.redirect('/kontakt');
 });
 
+router.get('/impressum', (req, res) => {
+  res.render('public/impressum', { title: 'Impressum', page: 'impressum' });
+});
+
+// Für Suchmaschinen: Der Mitgliederbereich ist über «noindex» ausgeschlossen (src/server.js)
+router.get('/robots.txt', (req, res) => {
+  res.type('text').send(`User-agent: *\nAllow: /\n\nSitemap: ${res.locals.ownUrl}/sitemap.xml\n`);
+});
+router.get('/sitemap.xml', (req, res) => {
+  const pages = ['/', '/verein', '/anlaesse', '/mitglied-werden', '/kontakt', '/impressum', '/datenschutz',
+    ...publicEvents(true, 50).filter((e) => e.canSignUp).map((e) => `/anlaesse/${e.id}/anmelden`),
+    ...publicEvents(false, 40).filter((e) => e.recap_published).map((e) => `/anlaesse/${e.id}`)];
+  const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${
+    pages.map((p) => `  <url><loc>${escape(res.locals.ownUrl + p)}</loc></url>`).join('\n')}\n</urlset>\n`);
+});
+
 router.get('/datenschutz', (req, res) => {
   res.render('public/datenschutz', { title: 'Datenschutz', page: 'datenschutz', sections: parseSections(res.locals.site.privacy_text) });
 });
@@ -244,9 +264,12 @@ router.post('/anlaesse/:id/anmelden', (req, res) => {
 });
 
 // ---------- Mitglied werden ----------
-// Schutz gegen Spam: unsichtbares Lockvogel-Feld und max. 5 Anmeldungen pro Stunde und IP
+// Schutz gegen Spam: unsichtbares Lockvogel-Feld und eine Grenze pro Stunde und IP. In der Schule teilen sich viele Personen eine IP-Adresse.
+const MAX_APPLICATIONS_PER_HOUR = 30;
 const recent = new Map();
-function tooMany(ip, max = 5) {
+// Adressen nach einer Stunde vergessen
+setInterval(() => recent.forEach((list, key) => { if (!list.some((t) => Date.now() - t < 60 * 60 * 1000)) recent.delete(key); }), 10 * 60 * 1000).unref();
+function tooMany(ip, max = MAX_APPLICATIONS_PER_HOUR) {
   const now = Date.now();
   const list = (recent.get(ip) || []).filter((t) => now - t < 60 * 60 * 1000);
   recent.set(ip, list);

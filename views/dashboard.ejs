@@ -68,6 +68,7 @@
         <form method="post" action="/mitgliederbereich/finanzen/<%= f.id %>/pruefen" class="inline">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <input type="hidden" name="back" value="start">
+          <input type="hidden" name="seen" value="<%= f.amount_cents %>">
           <button class="btn btn-small btn-primary" name="action" value="genehmigen" type="submit">Genehmigen &amp; gutschreiben</button>
         </form>
       </li>
