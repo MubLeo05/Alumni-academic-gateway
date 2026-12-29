@@ -1,44 +1,36 @@
 <%- include('../partials/header') %>
 <div class="page-head">
-  <div>
-    <h1>Finanzen</h1>
-    <p class="muted">Aktueller Stand des Vereinsvermögens<% if (summary.openingDate) { %> (seit <%= fmtDate(summary.openingDate) %>)<% } %>.</p>
-  </div>
+  <div><h1>Finanzen</h1></div>
   <div class="actions">
     <% if (toReview) { %><a class="btn btn-primary" href="/mitgliederbereich/finanzen/pruefen">Quittungen prüfen (<%= toReview %>)</a><% } %>
-    <a class="btn" href="/mitgliederbereich/finanzen/rueckerstattungen">Offene Rückerstattungen</a>
     <a class="btn <%= toReview ? '' : 'btn-primary' %>" href="/mitgliederbereich/finanzen/neu"><%= isFinance ? '+ Neue Buchung' : '+ Quittung einreichen' %></a>
-    <a class="btn" href="/mitgliederbereich/finanzen/export.csv?jahr=<%= filters.jahr %>&status=<%= filters.status %>&art=<%= filters.art %>">CSV-Export</a>
   </div>
 </div>
 
+<div class="money-top">
+  <%- include('_my-money', { back: 'finanzen' }) %>
+  <% if (ev) { %><%- include('_event-money') %><% } %>
+</div>
+
+<h2 class="money-heading">Der Verein</h2>
 <div class="stats">
   <div class="stat card">
     <span class="stat-label">Kontostand</span>
     <span class="stat-value <%= summary.balance < 0 ? 'neg' : '' %>"><%= fmtCHF(summary.balance) %></span>
-    <span class="stat-sub">Anfangsbestand <%= fmtCHF(summary.opening) %></span>
+    <span class="stat-sub">Anfangsbestand <%= fmtCHF(summary.opening) %><% if (summary.openingDate) { %> am <%= fmtDate(summary.openingDate) %><% } %>, seither <%= fmtCHF(summary.income) %> eingenommen und <%= fmtCHF(summary.expenses) %> ausgegeben</span>
+    <% if (summary.schoolPaid) { %><span class="stat-sub">Nicht dabei: <%= fmtCHF(summary.schoolPaid) %>, die die Schule übernimmt</span><% } %>
   </div>
-  <div class="stat card">
-    <span class="stat-label">Einnahmen</span>
-    <span class="stat-value pos"><%= fmtCHF(summary.income) %></span>
-    <span class="stat-sub">genehmigt</span>
-  </div>
-  <div class="stat card">
-    <span class="stat-label">Ausgaben</span>
-    <span class="stat-value neg"><%= fmtCHF(summary.expenses) %></span>
-    <span class="stat-sub">genehmigt</span>
-  </div>
+  <<%= isFinance ? 'a href="/mitgliederbereich/finanzen/rueckerstattungen?ansicht=alle"' : 'div' %> class="stat card">
+    <span class="stat-label">Alle bekommen noch zurück</span>
+    <span class="stat-value"><%= fmtCHF(openMoney.total) %></span>
+    <span class="stat-sub"><% if (openMoney.count) { %><%= openMoney.persons %> <%= openMoney.persons === 1 ? 'Person' : 'Personen' %>. Schule <%= fmtCHF(openMoney.school) %>, Verein <%= fmtCHF(openMoney.club) %><% } else { %>alles zurückbezahlt<% } %></span>
+    <% if (openMoney.bills) { %><span class="stat-sub">Dazu bezahlt die Schule Rechnungen von <%= fmtCHF(openMoney.bills) %></span><% } %>
+  </<%= isFinance ? 'a' : 'div' %>>
   <div class="stat card">
     <span class="stat-label">In Prüfung</span>
-    <span class="stat-value"><%= summary.pendingCount %></span>
-    <span class="stat-sub"><%= summary.pendingCount === 1 ? 'Quittung' : 'Quittungen' %> <span class="nowrap">· <%= fmtCHF(summary.pending) %></span></span>
-    <% if (summary.toReimburse) { %><span class="stat-sub">Verein zahlt noch zurück: <%= fmtCHF(summary.toReimburse) %></span><% } %>
+    <span class="stat-value"><%= fmtCHF(summary.pending) %></span>
+    <span class="stat-sub"><%= summary.pendingCount === 0 ? 'keine Quittung wartet' : summary.pendingCount === 1 ? '1 Quittung wartet' : summary.pendingCount + ' Quittungen warten' %> auf die Prüfung</span>
     <% if (summary.feesPendingCount) { %><span class="stat-note">Dazu <strong><%= fmtCHF(summary.feesPending) %></strong> Teilnahmebeiträge, die das Präsidium noch genehmigen muss</span><% } %>
-  </div>
-  <div class="stat card">
-    <span class="stat-label">Zahlt die Schule</span>
-    <span class="stat-value"><%= fmtCHF(summary.schoolPaid) %></span>
-    <span class="stat-sub"><%= summary.schoolOpenCount ? summary.schoolOpenCount + ' noch nicht bezahlt (' + fmtCHF(summary.schoolOpen) + ')' : 'alle bezahlt' %> · nicht im Kontostand</span>
   </div>
 </div>
 
@@ -91,7 +83,11 @@
   <% } %>
 </section>
 
-<form method="get" action="/mitgliederbereich/finanzen" class="filters card">
+<div class="card-head money-heading" id="buchungen">
+  <h2>Alle Buchungen</h2>
+  <a class="btn btn-small" href="/mitgliederbereich/finanzen/export.csv?jahr=<%= filters.jahr %>&status=<%= filters.status %>&art=<%= filters.art %>">Als CSV speichern</a>
+</div>
+<form method="get" action="/mitgliederbereich/finanzen#buchungen" class="filters card">
   <label>Jahr
     <select name="jahr">
       <option value="">alle</option>

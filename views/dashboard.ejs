@@ -24,7 +24,7 @@
     <span class="stat-value <%= finance.balance < 0 ? 'neg' : '' %>"><%= fmtCHF(finance.balance) %></span>
     <span class="stat-sub">Einnahmen <%= fmtCHF(finance.income) %> · Ausgaben <%= fmtCHF(finance.expenses) %></span>
   </a>
-  <a class="stat card" href="/mitgliederbereich/finanzen?status=offen">
+  <a class="stat card" href="/mitgliederbereich/finanzen?status=offen#buchungen">
     <span class="stat-label">Offene Quittungen</span>
     <span class="stat-value"><%= finance.pendingCount %></span>
     <span class="stat-sub"><%= fmtCHF(finance.pending) %> warten auf Prüfung</span>
@@ -36,30 +36,7 @@
   </a>
 </div>
 
-<% if (mySettlements.length) { %>
-<section class="card highlight-card">
-  <p class="eyebrow">Deine Rückerstattungen</p>
-  <div class="settle-grid">
-    <% mySettlements.forEach(function (s) { %>
-      <div class="settle-box is-mine <%= s.paid_out_at ? 'is-paid' : '' %>">
-        <span class="settle-amount"><%= fmtCHF(s.amount_cents) %></span>
-        <span class="settle-name"><a href="/mitgliederbereich/events/<%= s.event_id %>#abrechnung"><%= s.event_name %></a></span>
-        <% if (s.paid_out_at) { %>
-          <span class="settle-state">Überwiesen am <%= fmtDateTime(s.paid_out_at) %></span>
-          <form method="post" action="/mitgliederbereich/events/<%= s.event_id %>/abrechnung/<%= s.user_id %>/bestaetigen">
-            <input type="hidden" name="_csrf" value="<%= csrf %>">
-            <input type="hidden" name="back" value="start">
-            <label class="check confirm-check"><input type="checkbox" required> Ich habe das Geld erhalten</label>
-            <button class="btn btn-small btn-primary" type="submit">Erhalt bestätigen</button>
-          </form>
-        <% } else { %>
-          <span class="settle-state warn"><%= s.approved ? 'Freigegeben, Überweisung folgt' : 'Wartet auf Freigabe durch Präsidium und Quästor' %></span>
-        <% } %>
-      </div>
-    <% }) %>
-  </div>
-</section>
-<% } %>
+<% if (mine.count || mine.pendingCount || mine.transferred.length) { %><%- include('finance/_my-money', { back: 'start' }) %><% } %>
 
 <% if (todoSettlements.length || pendingFees.length || newApplications || toReview || openMessages) { %>
 <section class="card highlight-card">
@@ -183,11 +160,11 @@
     </ul>
   </section>
 
-  <% if (isFinance && finance.toReimburseCount) { %>
+  <% if (isFinance && openMoney.count) { %>
   <section class="card">
     <div class="card-head"><h2>Rückerstattungen offen</h2></div>
-    <p><strong><%= finance.toReimburseCount %></strong> genehmigte Auslagen (<%= fmtCHF(finance.toReimburse) %>) müssen noch an Vorstandsmitglieder zurückbezahlt werden.</p>
-    <a class="btn" href="/mitgliederbereich/finanzen?status=genehmigt&art=ausgabe">Ansehen</a>
+    <p><strong><%= fmtCHF(openMoney.total) %></strong> <%= openMoney.count === 1 ? 'aus einer genehmigten Auslage ist' : 'aus ' + openMoney.count + ' genehmigten Auslagen sind' %> noch nicht zurückbezahlt: <%= fmtCHF(openMoney.school) %> zahlt die Schule, <%= fmtCHF(openMoney.club) %> der Verein.</p>
+    <a class="btn" href="/mitgliederbereich/finanzen/rueckerstattungen?ansicht=alle">Ansehen</a>
   </section>
   <% } %>
 </div>
