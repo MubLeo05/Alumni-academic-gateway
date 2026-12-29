@@ -83,17 +83,15 @@ function readOnlyWhileImpersonating(req, res, next) {
  * Startseite, eigenes Konto, Dokumente (Statuten, Protokolle), Quittung einreichen, eigene Quittungen (inkl. Beleg) und das Bestätigen
  * der eigenen Rückerstattung. Alles andere (Finanzen, Abstimmungen, Events, Mitglieder, Passwörter, Admin) ist gesperrt.
  */
-// Alles ausserhalb von /mitgliederbereich gehört zur öffentlichen Vereinswebsite (für alle erreichbar, auch ohne Login).
-// Unbekannte Adressen erhalten dort die normale Fehlerseite.
-const isPublic = (req) => !/^\/+mitgliederbereich(\/|$)/i.test(req.path);
-/** Adresse ohne Schrägstrich am Ende: /wahlen/ ist dieselbe Seite wie /wahlen. */
-const cleanPath = (req) => req.path.replace(/\/+$/, '') || '/';
+/** Adresse ohne Schrägstrich am Schluss und in Kleinbuchstaben, weil die Website beides gleich behandelt */
+const pathOf = (req) => req.path.toLowerCase().replace(/(.)\/+$/, '$1');
+/** Öffentliche Vereinswebsite: ohnehin für alle erreichbar, auch ohne Login */
+const isPublic = (p) => !/^\/+mitgliederbereich(\/|$)/.test(p);
 
 function memberAccessGuard(req, res, next) {
   if (!req.user || req.user.account_type !== 'mitglied') return next();
-  if (isPublic(req)) return next();
-  const p = cleanPath(req);
-  if (p === '/mitgliederbereich' || p === '/mitgliederbereich/login' || p === '/mitgliederbereich/logout'
+  const p = pathOf(req);
+  if (isPublic(p) || p === '/mitgliederbereich' || p.startsWith('/mitgliederbereich/login') || p === '/mitgliederbereich/logout' || p === '/mitgliederbereich/passwort-neu'
     || p.startsWith('/mitgliederbereich/konto') || p === '/mitgliederbereich/ansicht/beenden') return next();
   if (/^\/mitgliederbereich\/anmeldung\/\d+\/(ja|nein)$/.test(p)) return next();
   if (/^\/mitgliederbereich\/wahlen(\/\d+(\/(stimme|kandidatur|kandidatur-zurueck))?)?$/.test(p)) return next();
@@ -120,12 +118,13 @@ function memberAccessGuard(req, res, next) {
  */
 function schoolAccessGuard(req, res, next) {
   if (!req.user || req.user.account_type !== 'schule') return next();
-  const p = cleanPath(req);
+  const p = pathOf(req);
   const reading = req.method === 'GET' || req.method === 'HEAD';
   // Eigenes Konto, An- und Abmelden, «Ansicht als …»
-  if (['/mitgliederbereich/login', '/mitgliederbereich/logout', '/mitgliederbereich/konto', '/mitgliederbereich/konto/profil', '/mitgliederbereich/konto/passwort', '/mitgliederbereich/ansicht/beenden'].includes(p)) return next();
+  if (['/mitgliederbereich/login', '/mitgliederbereich/logout', '/mitgliederbereich/konto', '/mitgliederbereich/konto/profil', '/mitgliederbereich/konto/passwort', '/mitgliederbereich/konto/code-app', '/mitgliederbereich/login/code', '/mitgliederbereich/passwort-neu', '/mitgliederbereich/ansicht/beenden'].includes(p)) return next();
   if (p === '/kontakt' || p === '/mitglied-werden') return next(); // öffentliche Formulare
-  if (reading && ((isPublic(req) && !/^\/anlaesse\/[^/]+\/anmelden$/i.test(p)) || p === '/mitgliederbereich' || p === '/mitgliederbereich/schule'
+  if (reading && isPublic(p) && !/^\/anlaesse\/[^/]+\/anmelden$/.test(p)) return next();
+  if (reading && (p === '/mitgliederbereich' || p === '/mitgliederbereich/schule'
     || /^\/mitgliederbereich\/schule\/abrechnung\/\d+(\/quittung\/\d+)?$/.test(p))) return next();
   return res.status(403).render('error', {
     title: 'Kein Zugriff',
@@ -185,8 +184,14 @@ const KEEPS_INPUT = /^\/(kontakt|mitglied-werden|anlaesse\/[^/]+\/anmelden|mitgl
 const EXPIRED = 'Die Seite war zu lange offen oder du hast dich inzwischen an- oder abgemeldet. Deine Eingaben sind noch da. Bitte prüfe sie und schick das Formular nochmals ab.';
 
 function csrf(req, res, next) {
-  if (!req.session.csrf) req.session.csrf = crypto.randomBytes(24).toString('hex');
-  res.locals.csrf = signToken(crypto.randomBytes(12).toString('hex'), req.session.csrf);
+  // Der Schlüssel (und damit Sitzung und Cookie) entsteht erst, wenn eine Seite ein Formular zeigt
+  let token;
+  res.locals.csrf = {
+    toString() {
+      if (!req.session.csrf) req.session.csrf = crypto.randomBytes(24).toString('hex');
+      return token ||= signToken(crypto.randomBytes(12).toString('hex'), req.session.csrf);
+    },
+  };
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
   // Formulare mit Datei werden erst nach dem Upload-Parser geprüft (siehe withUpload). Das gilt nur für diese Adressen:
   // Überall sonst würde niemand mehr nachprüfen.
@@ -196,8 +201,8 @@ function csrf(req, res, next) {
 
 function verifyCsrf(req, res, next) {
   if (validToken(req)) return next();
-  if (req.body && KEEPS_INPUT.test(cleanPath(req))) { req.formExpired = EXPIRED; return next(); }
-  if (!req.user && cleanPath(req) === '/mitgliederbereich/logout') return res.redirect('/mitgliederbereich/login'); // schon abgemeldet
+  if (req.body && KEEPS_INPUT.test(pathOf(req))) { req.formExpired = EXPIRED; return next(); }
+  if (!req.user && pathOf(req) === '/mitgliederbereich/logout') return res.redirect('/mitgliederbereich/login'); // schon abgemeldet
   if (req.file) removeFile(req.file.path);
   (req.files || []).forEach((f) => removeFile(f.path));
   res.status(403).render('error', {

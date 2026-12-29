@@ -27,7 +27,7 @@ let publicUrl = ''; // Adresse der Kopie, z.B. https://name.github.io/Repository
 /** Adresse auf der Website -> Datei in der Kopie. null = gehört nicht zur öffentlichen Website. */
 function targetFile(pathname) {
   if (pathname === '/') return 'index.html';
-  if (/^\/(verein|anlaesse|mitglied-werden|kontakt|datenschutz)$/.test(pathname)) return `${pathname.slice(1)}.html`;
+  if (/^\/(verein|anlaesse|mitglied-werden|kontakt|impressum|datenschutz)$/.test(pathname)) return `${pathname.slice(1)}.html`;
   const event = /^\/anlaesse\/(\d+)(\/anmelden)?$/.exec(pathname);
   if (event) return `anlaesse/${event[1]}${event[2] ? '-anmelden' : ''}.html`;
   if (/^\/static\/[\w-]+(\.[\w-]+)+$/.test(pathname) || /^\/fotos\/[\w-]+(\.[\w-]+)+$/.test(pathname)) return pathname.slice(1);
@@ -36,7 +36,7 @@ function targetFile(pathname) {
 
 async function load(pathname, expected = 200) {
   const res = await fetch(origin + pathname, {
-    redirect: 'manual', headers: { [STATIC_HEADER]: publicUrl || '1', ...(cookie && { Cookie: cookie }) }, signal: AbortSignal.timeout(30000),
+    redirect: 'manual', headers: { [STATIC_HEADER]: publicUrl || '1', 'X-Forwarded-Proto': 'https', ...(cookie && { Cookie: cookie }) }, signal: AbortSignal.timeout(30000),
   });
   const set = res.headers.getSetCookie()[0];
   if (set) cookie = set.split(';')[0];

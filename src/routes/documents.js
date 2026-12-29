@@ -44,11 +44,12 @@ router.get('/:id', (req, res) => {
   const d = db.prepare('SELECT * FROM documents WHERE id = ?').get(Number(req.params.id));
   if (!d) return res.status(404).render('error', { title: 'Nicht gefunden', message: 'Dieses Dokument gibt es nicht.' });
   const file = path.join(UPLOAD_DIR, d.filename);
+  const missing = (err) => { if (err && !res.headersSent) res.removeHeader('Content-Disposition'), res.status(404).render('error', { title: 'Nicht gefunden', message: 'Die Datei zu diesem Dokument fehlt.' }); };
   if (/\.(pdf|jpe?g|png|webp|gif)$/i.test(d.filename)) {
     res.set('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(d.original_name)}`);
-    return res.sendFile(file);
+    return res.sendFile(file, missing);
   }
-  res.download(file, d.original_name);
+  res.download(file, d.original_name, missing);
 });
 
 router.post('/:id/loeschen', (req, res) => {

@@ -36,10 +36,42 @@
       <label>E-Mail <span class="muted small">(optional)</span>
         <input type="email" name="email" value="<%= currentUser.email || '' %>" maxlength="200">
       </label>
+      <% if (canReset && !impersonator) { %><label>Aktuelles Passwort <span class="muted small">(nur nötig, wenn du die E-Mail änderst)</span>
+        <input type="password" name="current" autocomplete="current-password">
+      </label><% } %>
       <% if (!isSchool) { %><p class="muted small">Amt: <%= positionsOf(currentUser).map(function (p) { return POSITIONS[p]; }).join(', ') || 'keines' %><%= isAdmin ? ' · Admin' : '' %></p><% } %>
       <button class="btn" type="submit">Profil speichern</button>
     </form>
   </section>
+  <% if (!impersonator) { %>
+  <section class="card" id="code-app">
+    <h2>Zweiter Schritt beim Login</h2>
+    <% if (setup) { %>
+      <p>Öffne eine Code-App, zum Beispiel «Passwörter» auf dem iPhone oder Google Authenticator, und füge dort diesen Schlüssel hinzu:</p>
+      <p><strong><%= setup.secret %></strong></p>
+      <p class="small"><a href="<%= setup.link %>">Am Handy direkt in der App öffnen</a></p>
+      <form method="post" action="/mitgliederbereich/konto/code-app" class="stack">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label>Code aus der App
+          <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7">
+        </label>
+        <div class="actions">
+          <button class="btn btn-primary" name="aktion" value="bestaetigen" type="submit">Einschalten</button>
+          <button class="btn btn-ghost" name="aktion" value="abbrechen" type="submit">Abbrechen</button>
+        </div>
+      </form>
+    <% } else { %>
+      <p class="muted small"><%= hasTotp ? 'Eingeschaltet: Nach dem Passwort fragt die Website nach einem Code aus deiner App.' : 'Freiwillig: Nach dem Passwort fragt die Website nach einem Code aus einer App auf deinem Handy. Dann nützt ein gestohlenes Passwort allein nichts. Empfohlen für Admins und Quästor.' %></p>
+      <form method="post" action="/mitgliederbereich/konto/code-app" class="stack">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label>Dein Passwort
+          <input type="password" name="current" autocomplete="current-password" required>
+        </label>
+        <button class="btn" name="aktion" value="<%= hasTotp ? 'aus' : 'start' %>" type="submit"><%= hasTotp ? 'Ausschalten' : 'Einrichten' %></button>
+      </form>
+    <% } %>
+  </section>
+  <% } %>
   <% } %>
 </div>
 <%- include('partials/footer') %>

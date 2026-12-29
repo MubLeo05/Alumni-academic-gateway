@@ -51,20 +51,27 @@ function stripJpeg(buf) {
   if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return null;
   const out = [buf.subarray(0, 2)];
   let i = 2;
-  while (i + 4 <= buf.length) {
+  let seenScan = false;
+  while (i + 2 <= buf.length) {
     if (buf[i] !== 0xff) return null;
     const marker = buf[i + 1];
     if (marker === 0xff) { i++; continue; } // Füllbyte
-    if (marker === 0xda) return Buffer.concat([...out, buf.subarray(i)]); // ab hier Bilddaten
+    if (marker === 0xd9) return Buffer.concat([...out, buf.subarray(i, i + 2)]); // Ende. Was danach kommt (z.B. ein zweites Bild), fällt weg
+    if (i + 4 > buf.length) return null;
     const len = buf.readUInt16BE(i + 2);
     if (len < 2 || i + 2 + len > buf.length) return null;
     // Behalten: JFIF (E0), Farbprofil (E2 mit ICC_PROFILE), Adobe-Farbangabe (EE) und alle Bildtabellen
     const isIcc = marker === 0xe2 && buf.toString('latin1', i + 4, i + 15) === 'ICC_PROFILE';
     const isMeta = (marker >= 0xe1 && marker <= 0xef && marker !== 0xee && !isIcc) || marker === 0xfe;
-    if (!isMeta) out.push(buf.subarray(i, i + 2 + len));
+    const start = i;
     i += 2 + len;
+    if (marker === 0xda) seenScan = true;
+    // Nach SOS folgen Bilddaten bis zur nächsten echten Marke (nicht FF00, Füllbytes oder RST0 bis RST7)
+    if (marker === 0xda) while (i < buf.length && !(buf[i] === 0xff && i + 1 < buf.length && buf[i + 1] !== 0 && buf[i + 1] !== 0xff && (buf[i + 1] & 0xf8) !== 0xd0)) i++;
+    if (!isMeta) out.push(buf.subarray(start, i));
   }
-  return null;
+  // Manchen Dateien fehlt die Endmarke, Browser zeigen sie trotzdem an
+  return seenScan ? Buffer.concat([...out, Buffer.from([0xff, 0xd9])]) : null;
 }
 
 /** Übernimmt hochgeladene Dateien als Event-Fotos. Liefert { added, problems }. */

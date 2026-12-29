@@ -1,0 +1,23 @@
+# Beispiel für einen eigenen Linux-Server mit systemd. Nach /etc/systemd/system/ kopieren, Pfade anpassen, dann:
+#   systemctl daemon-reload && systemctl enable --now alumni-gateway
+[Unit]
+Description=Alumni Academic Gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=alumni
+WorkingDirectory=/srv/alumni/website
+EnvironmentFile=/srv/alumni/einstellungen.env
+ExecStart=/usr/bin/node src/server.js
+Restart=always
+RestartSec=5
+TimeoutStopSec=15
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/srv/alumni
+
+[Install]
+WantedBy=multi-user.target
