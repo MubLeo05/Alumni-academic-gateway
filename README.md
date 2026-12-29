@@ -159,6 +159,7 @@ Unter **Admin → Öffentliche Website → Im Internet (GitHub Pages)** lassen s
 - Einmalig auf GitHub: Settings → Pages → «Deploy from a branch» → `gh-pages`, Ordner `/ (root)`.
 - Auf dem Computer braucht es Git und einen eingerichteten Zugang zum Repository. Ist die Website ausgeschaltet, bleibt die letzte Fassung online.
 - Login und Mitgliederbereich gibt es dort nicht. Statt der Formulare (Kontakt, Mitglied werden, Anmeldung zu Anlässen) öffnet sich eine vorbereitete E-Mail an die Kontakt-E-Mail.
+- Die Animationen (`public/motion.js`, `public/motion.css`) laufen dort ebenfalls.
 - Die Kopie holt verlinkte Seiten und ihre ersten Bilder im Voraus (`public/preload.js`), damit der Seitenwechsel schnell geht. Die laufende Website tut das nicht.
 - Beim Teilen eines Links (z.B. WhatsApp) erscheint eine Vorschau mit Titel, Text und Foto. Falsche Adressen zeigen eine eigene Fehlerseite (`404.html`).
 - Nach dem Umzug auf eine eigene Adresse: Website mit `PAGES_MOVED_TO=https://…` starten. Dann leitet jede Seite der Kopie auf dieselbe Seite der neuen Adresse weiter.

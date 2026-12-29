@@ -171,3 +171,15 @@ test('Abschluss und Tätigkeit des Vorstands stehen auf der Seite «Verein», le
   assert.match(after, /<dd>Matura<\/dd>/);
   assert.doesNotMatch(after, /<dt>Aktuell<\/dt>/);
 });
+
+test('Animationen sind auf allen Seiten eingebunden, auch auf der Kopie für GitHub Pages', async () => {
+  const visitor = new Visitor(origin);
+  for (const url of ['/', '/kontakt', '/mitgliederbereich/login']) {
+    const { text } = await visitor.get(url);
+    assert.match(text, /motion\.css/);
+    // Ohne defer und vor app.js, weil app.js window.aagMotion braucht
+    assert.match(text, /<script src="\/static\/motion\.js[^>]*"><\/script>[\s\S]*app\.js/);
+  }
+  const { text } = await visitor.request('/kontakt', { headers: { 'X-Static-Site': '1' } });
+  assert.match(text, /motion\.js/);
+});

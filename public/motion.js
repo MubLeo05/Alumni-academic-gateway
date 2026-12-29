@@ -10,11 +10,16 @@ window.aagMotion = (() => {
 
   // ---------- 1. Leuchtender Rand ----------
   const MIN_GLOW = 500; // so lange mindestens, sonst wäre es bei schnellen Seiten nur ein Flackern
-  const MAX_GLOW = 15000; // falls nie eine neue Seite kommt, z.B. bei einem Download oder ohne Internet
+  const MAX_GLOW = 25000; // falls nie eine neue Seite kommt, z.B. bei einem Download oder ohne Internet
   let glowTimer = 0;
+  let turnTimer = 0;
   const glow = (on) => {
     clearTimeout(glowTimer);
+    clearTimeout(turnTimer);
     root.classList.toggle('is-loading', on);
+    // Das Licht dreht weiter, bis der Rand ganz ausgeblendet ist. Danach steht es still und braucht keine Rechenleistung.
+    if (on) root.classList.add('is-glowing');
+    else turnTimer = setTimeout(() => root.classList.remove('is-glowing'), 750);
     if (on) glowTimer = setTimeout(glow, MAX_GLOW, false);
   };
   glow(true);
@@ -25,6 +30,7 @@ window.aagMotion = (() => {
   });
   // Mit «Zurück» kommt die Seite so aus dem Speicher, wie sie verlassen wurde
   window.addEventListener('pageshow', (ev) => { if (ev.persisted) glow(false); });
+  window.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') glow(false); }); // Laden abgebrochen
   // Am Fenster hören: Dann ist schon klar, ob ein anderes Skript den Klick oder das Absenden abgebrochen hat
   window.addEventListener('click', (ev) => {
     const a = ev.target.closest?.('a[href]');
@@ -49,6 +55,7 @@ window.aagMotion = (() => {
     const x = Math.min(0.08, 10 / el.offsetWidth);
     const y = Math.min(0.17, 7 / el.offsetHeight);
     const down = el.animate({ scale: ['1 1', `${1 + x} ${1 - y}`] }, { duration: 130, easing: 'ease-out', fill: 'forwards' });
+    el.classList.add('is-pressed'); // Tippfläche bleibt gross, sonst ginge ein Klick am Rand verloren (motion.css)
     pressed = { el, x, y, down };
   };
   const release = () => {
@@ -62,6 +69,7 @@ window.aagMotion = (() => {
         offset: [0, 0.3, 0.58, 0.8, 1],
       }, { duration: 650, easing: 'ease-in-out' });
       down.cancel();
+      if (pressed?.el !== el) el.classList.remove('is-pressed');
     }, () => {});
   };
   const buttonOf = (ev) => {
@@ -160,8 +168,8 @@ window.aagMotion = (() => {
     return pairs;
   };
   const TIME = 600;
-  /** Text wechseln: Gemeinsame Buchstaben gleiten an ihren neuen Platz, die übrigen blenden aus und ein. icon wechselt das Symbol davor. */
-  const morph = (el, text, icon) => {
+  /** Text wechseln: Gemeinsame Buchstaben gleiten an ihren neuen Platz, die übrigen blenden aus und ein. icon wechselt das Symbol davor, also ändert, was sonst noch im Knopf steht. */
+  const morph = (el, text, icon, also = () => {}) => {
     const label = labelOf(el);
     running.get(label)?.();
     const iconNow = el.querySelector(':scope > .icon');
@@ -173,11 +181,12 @@ window.aagMotion = (() => {
       swapIcon(holder, icon);
     };
     const changed = label.textContent !== text;
-    if (!changed && icon === undefined) return;
-    if (calm.matches || !el.offsetWidth || text.length > 80) { setIcon(); label.textContent = text; return; }
+    if (!changed && icon === undefined) { also(); return; }
+    if (calm.matches || !el.offsetWidth || text.length > 80) { setIcon(); also(); label.textContent = text; return; }
     const centered = el.matches('.btn');
     const before = measure(label, el, centered);
     setIcon();
+    also();
     if (changed) label.textContent = text;
     const after = measure(label, el, centered);
     const timing = { duration: TIME, easing: 'cubic-bezier(.3, .8, .3, 1)', fill: 'both' };

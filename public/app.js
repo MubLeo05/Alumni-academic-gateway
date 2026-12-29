@@ -186,7 +186,8 @@ document.addEventListener('DOMContentLoaded', () => {
         headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams(new FormData(form)),
         credentials: 'same-origin',
-      }));
+      })).catch(() => null);
+      if (!res) { window.alert('Keine Verbindung zur Website. Versuche es nochmals.'); return; }
       if (res.status === 401) { window.location.reload(); return; } // Speicher wieder gesperrt
       if (!res.ok) return;
       const data = await res.json();
@@ -235,8 +236,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const cents = on.reduce((s, b) => s + Number(b.dataset.cents), 0);
       const full = on.length === boxes.length;
       button.disabled = !on.length;
-      morph(button, full ? label : `${on.length} von ${boxes.length} bestätigen`);
-      out.textContent = full ? all : `(CHF ${(cents / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, '’')})`;
+      morph(button, full ? label : `${on.length} von ${boxes.length} bestätigen`, undefined, () => {
+        out.textContent = full ? all : `(CHF ${(cents / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, '’')})`;
+      });
     };
     boxes.forEach((b) => b.addEventListener('change', update));
     update();
@@ -359,6 +361,7 @@ document.addEventListener('DOMContentLoaded', () => {
       input.files = dt.files;
       button.disabled = true;
       morph(button, 'Lade hoch …');
+      window.addEventListener('pageshow', () => { button.disabled = false; reset(); }, { once: true }); // mit «Zurück» wieder hier
       glow(true);
       form.submit();
     });
