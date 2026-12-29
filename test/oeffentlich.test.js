@@ -89,8 +89,9 @@ test('Formulare ohne gültigen Schlüssel werden abgelehnt', async () => {
 });
 
 test('ohne Login führt der Mitgliederbereich zum Login', async () => {
-  for (const url of ['', '/finanzen', '/events', '/mitglieder', '/admin/benutzer', '/dateien/beleg.pdf']) {
-    assert.equal((await visit().get(`/mitgliederbereich${url}`)).location, '/mitgliederbereich/login', url);
+  assert.equal((await visit().get('/mitgliederbereich')).location, '/mitgliederbereich/login');
+  for (const url of ['/finanzen', '/events', '/mitglieder', '/admin/benutzer', '/dateien/beleg.pdf']) {
+    assert.equal((await visit().get(`/mitgliederbereich${url}`)).location, `/mitgliederbereich/login?weiter=${encodeURIComponent(`/mitgliederbereich${url}`)}`, url);
   }
 });
 

@@ -3,7 +3,7 @@ const crypto = require('node:crypto');
 const path = require('node:path');
 const multer = require('multer');
 const { db, UPLOAD_DIR } = require('./db');
-const { removeFile } = require('./helpers');
+const { removeFile, flash, nextPath, loginUrl, refererPath } = require('./helpers');
 const { missingVotes } = require('./elections');
 const { isTestPhase } = require('./testphase');
 const { once } = require('./once');
@@ -132,8 +132,21 @@ function schoolAccessGuard(req, res, next) {
   });
 }
 
+/**
+ * Nicht (mehr) angemeldet: zum Login und danach zurück auf die Seite, zu der man wollte. Wer gerade etwas gespeichert hat,
+ * muss wissen, dass es nicht angekommen ist (den Text stellt app.js nach dem Login wieder her).
+ */
+function askLogin(req, res) {
+  if (['GET', 'HEAD'].includes(req.method)) return res.redirect(loginUrl(req.originalUrl));
+  if (req.get('Accept') === 'application/json') return res.status(401).json({ error: 'abgemeldet' });
+  if (req.originalUrl !== '/mitgliederbereich/logout') {
+    flash(req, 'error', 'Deine Anmeldung ist abgelaufen. Es wurde nichts gespeichert. Bitte melde dich an und versuche es nochmals.');
+  }
+  return res.redirect(loginUrl(refererPath(req)));
+}
+
 function requireLogin(req, res, next) {
-  if (!req.user) return res.redirect('/mitgliederbereich/login');
+  if (!req.user) return askLogin(req, res);
   // Wer ein Startpasswort hat, muss es zuerst ändern (nicht im Ansichtsmodus des Admins).
   if (req.user.must_change_password && !req.impersonator && !req.originalUrl.startsWith('/mitgliederbereich/konto')) {
     return res.redirect('/mitgliederbereich/konto');
@@ -205,9 +218,12 @@ function verifyCsrf(req, res, next) {
   if (!req.user && pathOf(req) === '/mitgliederbereich/logout') return res.redirect('/mitgliederbereich/login'); // schon abgemeldet
   if (req.file) removeFile(req.file.path);
   (req.files || []).forEach((f) => removeFile(f.path));
+  if (!isPublic(pathOf(req)) && !req.user) return askLogin(req, res);
+  const back = nextPath(refererPath(req));
   res.status(403).render('error', {
     title: 'Ungültige Anfrage',
-    message: 'Das Formular ist abgelaufen, es wurde nichts gespeichert. Geh mit der Zurück-Taste zurück, kopiere längere Texte, lade die Seite neu und versuche es nochmals.',
+    message: 'Das Formular ist abgelaufen, es wurde nichts gespeichert. Das passiert, wenn du dich inzwischen neu angemeldet oder das Konto gewechselt hast. Öffne das Formular nochmals und versuche es erneut.',
+    formExpired: true, back,
   });
 }
 
@@ -308,4 +324,4 @@ function withUploads(field) {
   ];
 }
 
-module.exports = { loadUser, readOnlyWhileImpersonating, memberAccessGuard, schoolAccessGuard, requireLogin, requireRole, forbidden, csrf, verifyCsrf, withUpload, withUploads, DOC_EXT };
+module.exports = { askLogin, loadUser, readOnlyWhileImpersonating, memberAccessGuard, schoolAccessGuard, requireLogin, requireRole, forbidden, csrf, verifyCsrf, withUpload, withUploads, DOC_EXT };

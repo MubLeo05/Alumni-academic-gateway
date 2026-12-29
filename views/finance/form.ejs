@@ -3,6 +3,7 @@
 <h1><%= title %></h1>
 <form method="post" action="<%= isNew ? '/mitgliederbereich/finanzen/neu' : '/mitgliederbereich/finanzen/' + t.id + '/bearbeiten' %>" enctype="multipart/form-data" class="card stack narrow">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <% if (!isNew) { %><input type="hidden" name="seen" value="<%= seen %>"><% } %>
 
   <% if (isFinance) { %>
     <fieldset class="segmented">

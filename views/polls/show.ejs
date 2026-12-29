@@ -10,7 +10,7 @@
     </p>
   </div>
   <% if (poll.closed_at) { %>
-    <span class="badge big <%= counts.ja > counts.nein ? 'badge-ok' : 'badge-bad' %>"><%= counts.ja > counts.nein ? 'Angenommen' : 'Abgelehnt' %></span>
+    <span class="badge big <%= result.badge %>"><%= result.label %></span>
   <% } else { %>
     <span class="badge big badge-info">Offen</span>
   <% } %>
@@ -34,6 +34,8 @@
     <% if (poll.closed_at) { %>
       <p class="muted">Die Abstimmung wurde am <%= fmtDateTime(poll.closed_at) %> geschlossen.
         <% if (myVote) { %>Du hast mit <strong><%= CHOICE_LABELS[myVote.choice] %></strong> gestimmt.<% } %></p>
+    <% } else if (impersonator) { %>
+      <p class="muted">In der «Ansicht als …» kannst du nicht abstimmen.</p>
     <% } else { %>
       <% if (myVote) { %><p>Du hast mit <strong><%= CHOICE_LABELS[myVote.choice] %></strong> gestimmt. Du kannst deine Stimme ändern, solange die Abstimmung offen ist.</p><% } %>
       <form method="post" action="/mitgliederbereich/abstimmungen/<%= poll.id %>/stimme" class="vote-buttons">

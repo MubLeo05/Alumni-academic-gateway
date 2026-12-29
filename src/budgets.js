@@ -25,4 +25,30 @@ function budgetStats(where = '', params = []) {
     .map((b) => ({ ...b, remaining: b.amount_cents - b.spent - b.pending }));
 }
 
-module.exports = { budgetStats };
+/** Budget, dem Ausgaben eines Events ohne eigene Angabe gehören (oder null). */
+function eventBudgetId(eventId) {
+  const b = db.prepare("SELECT id FROM budgets WHERE scope = 'event' AND event_id = ? ORDER BY id LIMIT 1").get(eventId);
+  return b ? b.id : null;
+}
+
+/** Falsch ist nur das Event-Budget eines anderen Events. Semesterbudgets passen immer, ebenso Ausgaben ohne Event. */
+function fitsEvent(budgetId, eventId) {
+  if (!budgetId || !eventId) return true;
+  const b = db.prepare('SELECT scope, event_id FROM budgets WHERE id = ?').get(budgetId);
+  return !b || b.scope !== 'event' || !b.event_id || b.event_id === eventId;
+}
+
+/**
+ * Nach dem Erfassen oder Ändern eines Event-Budgets: Ausgaben des Events, die noch kein Budget haben, gehören dazu
+ * (sonst zeigt das Budget zu viel verfügbares Geld). Ausgaben eines anderen Events gehören nicht mehr dazu.
+ * Liefert die Anzahl neu zugeordneter Ausgaben.
+ */
+function assignEventExpenses(budgetId) {
+  const b = db.prepare('SELECT id, scope, event_id FROM budgets WHERE id = ?').get(budgetId);
+  if (!b || b.scope !== 'event' || !b.event_id) return 0;
+  db.prepare("UPDATE transactions SET budget_id = NULL WHERE budget_id = ? AND kind = 'ausgabe' AND event_id IS NOT NULL AND event_id != ?").run(b.id, b.event_id);
+  if (eventBudgetId(b.event_id) !== b.id) return 0;
+  return Number(db.prepare("UPDATE transactions SET budget_id = ? WHERE event_id = ? AND kind = 'ausgabe' AND budget_id IS NULL").run(b.id, b.event_id).changes);
+}
+
+module.exports = { budgetStats, eventBudgetId, fitsEvent, assignEventExpenses };

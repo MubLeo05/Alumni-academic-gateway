@@ -11,14 +11,14 @@ const {
 const isEventFees = (t) => /^eventfees:\d+$/.test(t.source || '');
 
 const { directPayoutBlocker, GROUPS: REFUND_GROUPS, settleGroup, undoLast, ownOnly, allOpenRefunds, settleIds } = require('../refunds');
-const { budgetStats } = require('../budgets');
+const { budgetStats, eventBudgetId, fitsEvent } = require('../budgets');
 const { myMoney, openMoney, eventMoney } = require('../money-overview');
 const { sourceInfo } = require('../fees');
 const { pendingSettlements, isSettled } = require('../settlement');
 const { openReceipts, countToReview } = require('../receipts');
 const {
   flash, str, parseAmount, isIsoDate, today, removeFile, toCsv, centsToInput, fmtDate, fmtCHF, STATUS_LABELS, PAID_BY,
-  paidByLabel, settledLabel, reviewStamp,
+  paidByLabel, settledLabel, stamp, reviewStamp, isStale, staleMessage,
 } = require('../helpers');
 
 const router = express.Router();
@@ -107,17 +107,19 @@ router.get('/', (req, res) => {
 
 const settledError = (t) => `Diese Auslage steckt in der Abrechnung von «${t.event_name}», und das Event ist abgeschlossen. Die Präsidentin oder der Admin muss es zuerst wieder öffnen.`;
 
-const CHANGED = 'Seit du die Seite geöffnet hast, wurde etwas geändert. Es wurde nichts genehmigt. Bitte schau dir die Angaben nochmals an.';
+const CHANGED = 'Seit du die Seite geöffnet hast, wurde etwas geändert. Es wurde nichts gespeichert. Bitte schau dir die Angaben nochmals an.';
+const formStamp = (t) => stamp(reviewStamp(t), t.category, t.budget_id, t.refund_by, t.reimbursed_at);
 
 /**
  * Prüft eine Quittung (genehmigen, ablehnen, zurücksetzen). Einzige Stelle mit den Regeln –
  * Einzel- und Sammel-Prüfung benutzen beide diese Funktion. Liefert { error } oder { refundBy }.
  */
-function reviewReceipt(user, t, { status, comment, refundBy: wanted, seen }) {
+function reviewReceipt(user, t, { status, comment, refundBy: wanted }) {
   if (t.source) return { error: 'Diese Buchung wird automatisch berechnet.' };
   if (!canApproveReceipt(user, t)) return { error: 'Diese Quittung hast du selbst eingereicht, erfasst oder geändert. Prüfen muss sie jemand anderes aus Präsidium oder Quästor.' };
   if (!STATUS_LABELS[status]) return { error: 'Ungültige Aktion.' };
-  if (status === 'genehmigt' && seen !== undefined && seen !== reviewStamp(t)) return { error: CHANGED };
+  // Zwei Personen prüfen gleichzeitig: Die zweite darf nicht nachträglich ändern, wer zurückzahlt
+  if (status === t.status) return { error: `Diese Quittung ist inzwischen schon «${STATUS_LABELS[status]}»${t.reviewer ? ` (${t.reviewer})` : ''}. Es wurde nichts geändert.` };
   if (status !== 'genehmigt' && isSettled(t)) return { error: settledError(t) };
   if (status !== 'genehmigt' && t.reimbursed_at) return { error: `Diese Ausgabe ist schon als «${settledLabel(t)}» markiert. Setze zuerst das zurück.` };
   if (status === 'abgelehnt' && !comment) return { error: 'Bitte gib beim Ablehnen einen Grund an.' };
@@ -178,9 +180,11 @@ router.post('/pruefen', (req, res) => {
       const t = getTx(id);
       if (!t || t.kind !== 'ausgabe') { problems.push('Eine Quittung gibt es nicht mehr.'); continue; }
       if (t.status !== 'offen') { problems.push(`«${t.description}»: wurde inzwischen schon geprüft.`); continue; }
+      const seen = req.body[`seen_${id}`];
+      if (typeof seen === 'string' && seen !== reviewStamp(t)) { problems.push(`«${t.description}»: wurde geändert, während du die Liste offen hattest. Bitte schau sie nochmals an.`); continue; }
       const own = req.body[`refund_${id}`];
       const refundBy = ['verein', 'schule'].includes(own) ? own : req.body.refund_all;
-      const r = reviewReceipt(req.user, t, { status: 'genehmigt', comment: '', refundBy, seen: req.body[`seen_${id}`] });
+      const r = reviewReceipt(req.user, t, { status: 'genehmigt', comment: '', refundBy });
       if (r.error) problems.push(`«${t.description}» (${t.submitter || '-'}): ${r.error}`);
       else { done++; sum += t.amount_cents; }
     }
@@ -245,7 +249,7 @@ router.get('/neu', (req, res) => {
       status: 'genehmigt',
       submitted_by: req.user.id,
     },
-    isNew: true,
+    isNew: true, seen: '',
     ...formData(),
   });
 });
@@ -310,7 +314,7 @@ function readForm(req, existing) {
       error = `Das Event «${ev.name}» ist bereits abgeschlossen und abgerechnet. Die Präsidentin oder der Admin muss es zuerst wieder öffnen.`;
     }
   }
-  if (!error && !t.amount_cents) error = 'Bitte gib einen gültigen Betrag ein (z.B. 42.50).';
+  if (!error && !t.amount_cents) error = 'Bitte gib einen gültigen Betrag ein (z.B. 42.50, höchstens 1’000’000).';
   if (!error && !isIsoDate(t.date)) error = 'Bitte gib ein gültiges Datum ein.';
   if (!error && !t.description) error = 'Bitte beschreibe, wofür das Geld war.';
   if (!error && t.category && !categories().includes(t.category) && !(existing && existing.category === t.category)) t.category = '';
@@ -329,20 +333,21 @@ function readForm(req, existing) {
       error = 'Du darfst diese Quittung nicht selbst genehmigen oder ablehnen. Das muss jemand anderes aus Präsidium oder Quästor machen.';
     }
   }
+  // Das Budget eines anderen Events passt nicht, z.B. wenn die Ausgabe gerade einem anderen Event zugeordnet wird
+  if (!error && t.kind === 'ausgabe' && !fitsEvent(t.budget_id, t.event_id)) t.budget_id = null;
   // Ausgabe zu einem Event ohne Budget-Angabe: automatisch dem Event-Budget zuordnen
   if (!error && !t.budget_id && t.kind === 'ausgabe' && t.event_id) {
-    const b = db.prepare("SELECT id FROM budgets WHERE scope = 'event' AND event_id = ? ORDER BY id LIMIT 1").get(t.event_id);
-    if (b) t.budget_id = b.id;
+    t.budget_id = eventBudgetId(t.event_id);
   }
   // Vorstandsmitglieder müssen für Ausgaben immer einen Beleg hochladen.
   if (!error && !fin && !req.file && !(existing && existing.receipt_file)) error = 'Bitte lade die Quittung (Foto oder PDF) hoch.';
   return { t, error };
 }
 
-function renderForm(res, req, t, isNew, status = 200) {
+function renderForm(res, req, t, isNew, status = 200, seen = '') {
   res.status(status).render('finance/form', {
     title: isNew ? (isFinance(req.user) ? 'Neue Buchung' : 'Quittung einreichen') : 'Buchung bearbeiten',
-    t, isNew, ...formData(),
+    t, isNew, seen, ...formData(),
   });
 }
 
@@ -406,7 +411,7 @@ router.get('/:id/bearbeiten', (req, res) => {
   const t = loadTx(req, res);
   if (!t) return;
   if (!canEdit(req.user, t)) return forbidden(res);
-  renderForm(res, req, { ...t, amount: centsToInput(t.amount_cents) }, false);
+  renderForm(res, req, { ...t, amount: centsToInput(t.amount_cents) }, false, 200, formStamp(t));
 });
 
 router.post('/:id/bearbeiten', withUpload('receipt'), (req, res) => {
@@ -414,10 +419,18 @@ router.post('/:id/bearbeiten', withUpload('receipt'), (req, res) => {
   if (!existing) { if (req.file) removeFile(req.file.path); return; }
   if (!canEdit(req.user, existing)) { if (req.file) removeFile(req.file.path); return forbidden(res); }
   const { t, error } = readForm(req, existing);
-  if (error) {
+  const eventName = (id) => (id ? (db.prepare('SELECT name FROM events WHERE id = ?').get(id) || {}).name : '');
+  const person = (id) => (db.prepare('SELECT display_name FROM person_names WHERE id = ?').get(id) || {}).display_name;
+  const stale = !error && isStale(req, formStamp(existing)) ? staleMessage('Diese Buchung', {
+    Betrag: [fmtCHF(existing.amount_cents), fmtCHF(t.amount_cents)], Datum: [fmtDate(existing.date), fmtDate(t.date)],
+    Beschreibung: [existing.description, t.description], Kategorie: [existing.category, t.category],
+    Event: [existing.event_name, eventName(t.event_id)], Person: [existing.submitter, person(t.submitted_by)],
+    Zahlungsart: [PAID_BY[existing.paid_by], PAID_BY[t.paid_by]], Status: [STATUS_LABELS[existing.status], STATUS_LABELS[t.status]],
+  }) : null;
+  if (error || stale) {
     if (req.file) removeFile(req.file.path);
-    res.locals.flash = [{ type: 'error', message: error }];
-    return renderForm(res, req, { ...existing, ...t }, false, 400);
+    res.locals.flash = [{ type: 'error', message: error || `${stale}${req.file ? ' Wähle dafür den Beleg nochmals aus.' : ''}` }];
+    return renderForm(res, req, { ...existing, ...t, status: existing.status }, false, error ? 400 : 409, stale ? formStamp(existing) : str(req.body.seen, 40) || formStamp(existing));
   }
   const statusChanged = t.status !== existing.status;
   db.prepare(
@@ -467,7 +480,9 @@ router.post('/:id/pruefen', (req, res) => {
   if (!canReviewReceipts(req.user) && !canApproveReceipt(req.user, t)) return forbidden(res);
   const target = req.body.back === 'liste' ? '/mitgliederbereich/finanzen/pruefen' : `/mitgliederbereich/finanzen/${t.id}`;
   const status = { genehmigen: 'genehmigt', ablehnen: 'abgelehnt', zuruecksetzen: 'offen' }[req.body.action];
-  const result = reviewReceipt(req.user, t, { status, comment: str(req.body.comment, 1000), refundBy: req.body.refund_by, seen: req.body.seen });
+  const result = status !== t.status && isStale(req, reviewStamp(t))
+    ? { error: CHANGED }
+    : reviewReceipt(req.user, t, { status, comment: str(req.body.comment, 1000), refundBy: req.body.refund_by });
   if (result.error) {
     flash(req, 'error', result.error);
     return res.redirect(req.body.back === 'liste' ? `/mitgliederbereich/finanzen/${t.id}?von=liste` : `/mitgliederbereich/finanzen/${t.id}`);
@@ -532,7 +547,7 @@ router.post('/:id/loeschen', (req, res) => {
   db.prepare('DELETE FROM transactions WHERE id = ?').run(t.id);
   if (t.receipt_file) removeFile(path.join(UPLOAD_DIR, t.receipt_file));
   flash(req, 'success', 'Buchung gelöscht.');
-  res.redirect('/mitgliederbereich/finanzen');
+  res.redirect(req.user.account_type === 'mitglied' ? '/mitgliederbereich' : '/mitgliederbereich/finanzen');
 });
 
 module.exports = router;

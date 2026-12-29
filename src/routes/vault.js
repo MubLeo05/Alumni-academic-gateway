@@ -6,7 +6,7 @@ const { forbidden } = require('../middleware');
 const { checkOwnPassword } = require('../password-rules');
 const { isAdmin } = require('../permissions');
 const { encrypt, decrypt } = require('../vault');
-const { flash, str } = require('../helpers');
+const { flash, str, stamp, isStale, staleMessage } = require('../helpers');
 
 const router = express.Router();
 const UNLOCK_MINUTES = 10;
@@ -114,12 +114,15 @@ router.post('/:id/anzeigen', (req, res) => {
   res.render('vault/show', { title: v.service, v, ...data });
 });
 
+const savedNote = (v) => (v.note_enc ? decrypt(v.note_enc) : '');
+const entryStamp = (v) => stamp(v.service, v.url, v.username, v.secret_enc, savedNote(v));
+
 router.get('/:id/bearbeiten', (req, res) => {
   const v = loadEntry(req, res);
   if (!v) return;
   res.render('vault/form', {
-    title: `${v.service} bearbeiten`, isNew: false,
-    v: { ...v, note: v.note_enc ? decrypt(v.note_enc) : '' },
+    title: `${v.service} bearbeiten`, isNew: false, seen: entryStamp(v),
+    v: { ...v, note: savedNote(v) },
   });
 });
 
@@ -127,9 +130,17 @@ router.post('/:id/bearbeiten', (req, res) => {
   const existing = loadEntry(req, res);
   if (!existing) return;
   const v = readEntry(req);
-  if (!v.service) {
-    flash(req, 'error', 'Bitte gib den Dienst an.');
-    return res.redirect(`/mitgliederbereich/passwoerter/${existing.id}/bearbeiten`);
+  const error = v.service ? null : 'Bitte gib den Dienst an.';
+  const stale = !error && isStale(req, entryStamp(existing)) ? staleMessage('Dieser Eintrag', {
+    Dienst: [existing.service, v.service], Webseite: [existing.url, v.url], Benutzername: [existing.username, v.username], Notiz: [savedNote(existing), v.note],
+  }) : null;
+  if (error || stale) {
+    // Ein eingegebenes Passwort nie zurückschicken
+    res.locals.flash = [{ type: 'error', message: `${error || stale}${v.secret ? ' Das neue Passwort musst du nochmals eingeben.' : ''}` }];
+    return res.status(error ? 400 : 409).render('vault/form', {
+      title: `${existing.service} bearbeiten`, isNew: false, seen: stale ? entryStamp(existing) : str(req.body.seen, 40) || entryStamp(existing),
+      v: { ...existing, ...v, secret: '' },
+    });
   }
   // Leeres Passwortfeld = altes Passwort behalten
   db.prepare(

@@ -4,27 +4,28 @@
 <div class="grid-2">
   <form method="post" action="/mitgliederbereich/mitglieder/<%= m.id %>" class="card stack">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="seen" value="<%= seen %>">
     <div class="row">
-      <label>Vorname<input name="first_name" value="<%= m.first_name || '' %>" required maxlength="100"></label>
-      <label>Nachname<input name="last_name" value="<%= m.last_name || '' %>" required maxlength="100"></label>
+      <label>Vorname<input name="first_name" value="<%= f.first_name || '' %>" required maxlength="100"></label>
+      <label>Nachname<input name="last_name" value="<%= f.last_name || '' %>" required maxlength="100"></label>
     </div>
     <div class="row">
-      <label>Telefon<input type="tel" name="phone" value="<%= m.phone || '' %>" <%= m.phone ? 'required' : '' %> maxlength="40" placeholder="+41 79 123 45 67"></label>
-      <label>E-Mail <span class="muted small">(optional)</span><input type="email" name="email" value="<%= m.email || '' %>" maxlength="200"></label>
+      <label>Telefon<input type="tel" name="phone" value="<%= f.phone || '' %>" <%= m.phone ? 'required' : '' %> maxlength="40" placeholder="+41 79 123 45 67"></label>
+      <label>E-Mail <span class="muted small">(optional)</span><input type="email" name="email" value="<%= f.email || '' %>" maxlength="200"></label>
     </div>
     <fieldset class="segmented">
       <legend>Mitgliedstyp</legend>
       <% Object.entries(MEMBER_TYPES).forEach(function ([key, label]) { %>
-        <label><input type="radio" name="member_type" value="<%= key %>" required <%= m.member_type === key ? 'checked' : '' %>> <%= label %></label>
+        <label><input type="radio" name="member_type" value="<%= key %>" required <%= f.member_type === key ? 'checked' : '' %>> <%= label %></label>
       <% }) %>
     </fieldset>
-    <label>Eintritt <span class="muted small">(Stimmrecht nach 30 Tagen)</span><input type="date" name="joined_at" value="<%= m.joined_at || '' %>"></label>
+    <label>Eintritt <span class="muted small">(Stimmrecht nach 30 Tagen)</span><input type="date" name="joined_at" value="<%= f.joined_at || '' %>"></label>
     <label>Notiz <span class="muted small">(optional, z.B. Studiengang, reduzierter Beitrag)</span>
-      <textarea name="note" rows="3" maxlength="2000"><%= m.note || '' %></textarea>
+      <textarea name="note" rows="3" maxlength="2000"><%= f.note || '' %></textarea>
     </label>
     <label class="check">
       <input type="hidden" name="active" value="0">
-      <input type="checkbox" name="active" value="1" <%= m.active ? 'checked' : '' %>>
+      <input type="checkbox" name="active" value="1" <%= f.active ? 'checked' : '' %>>
       Aktives Mitglied (ausgetretene Mitglieder bleiben mit ihren Zahlungen gespeichert)
     </label>
     <div class="actions"><button class="btn btn-primary" type="submit">Speichern</button></div>

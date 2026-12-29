@@ -6,7 +6,7 @@ const { forbidden } = require('../middleware');
 const { canManageMembers } = require('../permissions');
 const { syncMemberFees } = require('../fees');
 const { endSessions } = require('../session-store');
-const { flash, str, parseAmount, centsToInput, toCsv, fmtDateTime, fmtCHF, today, isIsoDate, fmtDate } = require('../helpers');
+const { flash, str, parseAmount, centsToInput, toCsv, fmtDateTime, fmtCHF, today, isIsoDate, fmtDate, stamp, isStale, staleMessage } = require('../helpers');
 
 const router = express.Router();
 
@@ -292,9 +292,10 @@ router.post('/:id/zahlung', requireManage, (req, res) => {
 });
 
 // ---------- Mitglied bearbeiten ----------
-router.get('/:id', requireManage, (req, res) => {
-  const m = db.prepare('SELECT * FROM members WHERE id = ?').get(Number(req.params.id));
-  if (!m) return res.status(404).render('error', { title: 'Nicht gefunden', message: 'Mitglied nicht gefunden.' });
+const memberStamp = (m) => stamp(m.first_name, m.last_name, m.phone, m.email, m.note, m.member_type, m.active, m.joined_at);
+
+/** m: gespeichertes Mitglied, typed: noch nicht gespeicherte Eingaben */
+function renderMember(res, m, typed = {}, seen = memberStamp(m)) {
   // Alle Beitragsperioden mit der Zahlung dieses Mitglieds (falls vorhanden)
   const payments = db
     .prepare(
@@ -303,20 +304,33 @@ router.get('/:id', requireManage, (req, res) => {
        LEFT JOIN users u ON u.id = mp.recorded_by ORDER BY p.created_at DESC, p.id DESC`
     )
     .all(m.id);
-  res.render('members/form', { title: m.name, m, payments });
+  res.render('members/form', { title: m.name, m, f: { ...m, ...typed }, seen, payments });
+}
+
+router.get('/:id', requireManage, (req, res) => {
+  const m = db.prepare('SELECT * FROM members WHERE id = ?').get(Number(req.params.id));
+  if (!m) return res.status(404).render('error', { title: 'Nicht gefunden', message: 'Mitglied nicht gefunden.' });
+  renderMember(res, m);
 });
 
 router.post('/:id', requireManage, (req, res) => {
   const m = db.prepare('SELECT * FROM members WHERE id = ?').get(Number(req.params.id));
   if (!m) return res.status(404).render('error', { title: 'Nicht gefunden', message: 'Mitglied nicht gefunden.' });
   const { m: f, error } = readMember(req.body, { phoneOptional: !m.phone });
-  if (error) {
-    flash(req, 'error', error);
-    return res.redirect(`/mitgliederbereich/mitglieder/${m.id}`);
-  }
   const active = [].concat(req.body.active).includes('1') ? 1 : 0;
+  if (!req.body.joined_at) f.joined_at = m.joined_at;
+  const stale = !error && isStale(req, memberStamp(m)) ? staleMessage('Dieses Mitglied', {
+    Vorname: [m.first_name, f.first_name], Nachname: [m.last_name, f.last_name], Telefon: [m.phone, f.phone], 'E-Mail': [m.email, f.email],
+    Mitgliedstyp: [MEMBER_TYPES[m.member_type], MEMBER_TYPES[f.member_type]], Eintritt: [fmtDate(m.joined_at), fmtDate(f.joined_at)],
+    Notiz: [m.note, f.note], Aktiv: [m.active ? 'ja' : 'nein', active ? 'ja' : 'nein'],
+  }) : null;
+  if (error || stale) {
+    res.locals.flash = [{ type: 'error', message: error || stale }];
+    res.status(error ? 400 : 409);
+    return renderMember(res, m, { ...f, active }, stale ? memberStamp(m) : str(req.body.seen, 40) || memberStamp(m));
+  }
   db.prepare('UPDATE members SET name = ?, first_name = ?, last_name = ?, phone = ?, email = ?, note = ?, member_type = ?, active = ?, joined_at = ? WHERE id = ?')
-    .run(fullName(f.first_name, f.last_name), f.first_name, f.last_name, f.phone || null, f.email || null, f.note || null, f.member_type, active, req.body.joined_at ? f.joined_at : m.joined_at, m.id);
+    .run(fullName(f.first_name, f.last_name), f.first_name, f.last_name, f.phone || null, f.email || null, f.note || null, f.member_type, active, f.joined_at, m.id);
   // Neuer Name (z.B. nach Heirat): den Anzeigenamen des Logins mitziehen – ausser die Person hat sich selbst einen anderen gegeben
   const newName = fullName(f.first_name, f.last_name);
   if (newName !== m.name) {

@@ -23,8 +23,11 @@ function keyOf(req) {
 async function once(req, res, next) {
   // Anfragen aus app.js (Umschalter, Passwort anzeigen) nennen den gewünschten Zustand und dürfen sich wiederholen
   if (req.method !== 'POST' || req.get('Accept') === 'application/json') return next();
+  // Bei Formularen mit Datei läuft once ein zweites Mal (withUpload). War der Inhalt schon beim ersten Mal lesbar, nicht auf sich selbst warten
+  if (req.onceChecked) return next();
   const key = keyOf(req);
   if (!key) return next();
+  req.onceChecked = true;
 
   while (seen.has(key)) {
     const { done, answer } = seen.get(key);

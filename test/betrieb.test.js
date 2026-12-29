@@ -118,7 +118,7 @@ test('Code-App: einrichten, mit Code anmelden, jeder Code gilt einmal, Raten wir
   const w = visit();
   await w.get(`${M}/login`);
   assert.equal((await w.post(`${M}/login`, { username: 'mitcode', password: PASSWORD })).location, `${M}/login/code`);
-  assert.equal((await w.get(`${M}/konto`)).location, `${M}/login`, 'ohne Code noch nicht eingeloggt');
+  assert.equal((await w.get(`${M}/konto`)).location, `${M}/login?weiter=${encodeURIComponent(`${M}/konto`)}`, 'ohne Code noch nicht eingeloggt');
   await w.get(`${M}/login/code`);
   assert.equal((await w.post(`${M}/login/code`, { code: Totp.codeAt(secret, now) })).status, 401, 'schon benutzt');
   assert.equal((await w.post(`${M}/login/code`, { code: Totp.codeAt(secret, now + 1) })).location, M);
@@ -153,7 +153,7 @@ test('Passwort vergessen: Link gilt einmal, beendet alte Logins und verrät kein
   const set = (password) => v.post(`${M}/passwort-neu`, { schluessel: token, password, password2: password });
   assert.equal((await set('alumni2026')).status, 400);
   await set('Kaktus Velo Mond');
-  assert.equal((await old.get(`${M}/konto`)).location, `${M}/login`);
+  assert.equal((await old.get(`${M}/konto`)).location, `${M}/login?weiter=${encodeURIComponent(`${M}/konto`)}`);
   const hash = () => db.prepare('SELECT password_hash FROM users WHERE id = ?').get(uid).password_hash;
   const now = hash();
   await set('Anderer Satz Mit Wort');

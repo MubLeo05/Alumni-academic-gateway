@@ -1,6 +1,67 @@
 'use strict';
 // Kleine Verbesserungen im Browser. Die Seite funktioniert auch ohne JavaScript.
 
+// Nach dem Abmelden zeigt «Zurück» manchmal noch die alte Seite aus dem Speicher des Browsers: neu laden, wenn die Anmeldung weg ist
+window.addEventListener('pageshow', async (ev) => {
+  if (!ev.persisted || !window.location.pathname.startsWith('/mitgliederbereich')) return;
+  try {
+    const res = await fetch(window.location.href, { method: 'HEAD', redirect: 'manual', credentials: 'same-origin' });
+    if (res.type === 'opaqueredirect') window.location.reload();
+  } catch { /* ohne Internet bleibt die Seite stehen */ }
+});
+
+/*
+ * War die Anmeldung beim Speichern abgelaufen, ist der getippte Text sonst verloren. Darum beim Absenden im Fenster
+ * (sessionStorage) merken und nach dem Login wieder einsetzen. Nie dabei: Passwörter, Dateien und versteckte Felder.
+ */
+function keepDrafts() {
+  const KEY = 'aag-entwurf';
+  const here = window.location.pathname + window.location.search;
+  const { user } = document.body.dataset;
+  const clear = () => { try { sessionStorage.removeItem(KEY); } catch { /* gesperrt */ } };
+  const write = (draft) => { try { sessionStorage.setItem(KEY, JSON.stringify(draft)); } catch { /* gesperrt oder voll */ } };
+  let draft = null;
+  try { draft = JSON.parse(sessionStorage.getItem(KEY)); } catch { clear(); }
+
+  const fieldsOf = (form) => [...form.elements].filter((el) => el.name && !['hidden', 'password', 'file', 'submit', 'button'].includes(el.type));
+  const actionOf = (form) => new URL(form.getAttribute('action') || here, window.location.href).pathname;
+
+  if (draft) {
+    if (window.location.pathname === '/mitgliederbereich/login' || document.querySelector('[data-form-expired]')) write({ ...draft, failed: true });
+    else if (user && (!draft.failed || draft.user !== user)) clear();
+    else if (user && draft.path === here) {
+      clear();
+      const form = [...document.querySelectorAll('form[method="post"]')].find((f) => actionOf(f) === draft.action);
+      if (form) {
+        fieldsOf(form).forEach((el) => {
+          const saved = draft.fields.find((f) => f.name === el.name && (!f.choice || f.value === el.value));
+          if (!saved) return;
+          if (saved.choice) el.checked = saved.checked;
+          else el.value = saved.value;
+          el.dispatchEvent(new Event(saved.choice ? 'change' : 'input', { bubbles: true }));
+        });
+        const note = document.createElement('div');
+        note.className = 'flash flash-info';
+        note.setAttribute('role', 'status');
+        note.textContent = `Deine Eingaben sind wieder da, aber noch nicht gespeichert.${form.querySelector('input[type="file"]') ? ' Dateien musst du nochmals auswählen.' : ''}`;
+        form.before(note);
+        note.scrollIntoView({ block: 'center' });
+      }
+    }
+  }
+
+  document.addEventListener('submit', (ev) => {
+    const form = ev.target;
+    if (!user || ev.defaultPrevented || form.method !== 'post') return;
+    const action = actionOf(form);
+    if (action === '/mitgliederbereich/logout') { clear(); return; }
+    if (/^\/mitgliederbereich\/(passwoerter|konto)/.test(action)) return;
+    const fields = fieldsOf(form).map((el) => (['checkbox', 'radio'].includes(el.type)
+      ? { name: el.name, value: el.value, choice: true, checked: el.checked } : { name: el.name, value: el.value }));
+    if (fields.length) write({ path: here, action, user, fields });
+  });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   // Sicherheitsabfrage vor Löschen/Schliessen
   document.querySelectorAll('form[data-confirm]').forEach((form) => {
@@ -529,4 +590,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Schlussabrechnung: «Drucken / als PDF speichern»
   document.querySelectorAll('[data-print]').forEach((b) => b.addEventListener('click', () => window.print()));
+
+  keepDrafts();
 });

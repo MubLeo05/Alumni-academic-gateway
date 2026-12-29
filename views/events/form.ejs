@@ -3,6 +3,7 @@
 <h1><%= title %></h1>
 <form method="post" action="<%= isNew ? '/mitgliederbereich/events/neu' : '/mitgliederbereich/events/' + e.id + '/bearbeiten' %>" class="card stack narrow">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <% if (!isNew) { %><input type="hidden" name="seen" value="<%= seen %>"><% } %>
   <label>Name
     <input name="name" value="<%= e.name || '' %>" required maxlength="200" placeholder="z.B. Sommerfest 2026">
   </label>

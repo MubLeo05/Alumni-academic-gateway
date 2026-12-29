@@ -18,7 +18,7 @@
   <script src="/static/menu.js?v=<%= assetVersion %>" defer></script>
   <script src="/static/app.js?v=<%= assetVersion %>" defer></script>
 </head>
-<body class="<%= currentUser ? 'members' : 'public' %>">
+<body class="<%= currentUser ? 'members' : 'public' %>"<% if (currentUser) { %> data-user="<%= currentUser.id %>"<% } %>>
 <% if (currentUser) { %>
 <% if (impersonator) {
   const kind = [ACCOUNT_TYPES[currentUser.account_type], ...positionsOf(currentUser).map((p) => POSITIONS[p]), ...(isAdmin ? ['Admin'] : [])].join(', ');

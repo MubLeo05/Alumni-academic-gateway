@@ -2,7 +2,8 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const { db } = require('../db');
-const { flash, str } = require('../helpers');
+const { flash, str, nextPath, loginUrl } = require('../helpers');
+const { askLogin } = require('../middleware');
 const { checkPassword, isBusy } = require('../passwords');
 const { isLocked, countAttempt, uncountAttempt, clearAttempts } = require('../attempts');
 const { passwordProblem, checkOwnPassword } = require('../password-rules');
@@ -24,9 +25,6 @@ const MAX_CODES = 6; // Code-App: pro Konto, egal von wo
 // Damit ein unbekannter Benutzername gleich lange dauert wie ein falsches Passwort.
 const DUMMY_HASH = bcrypt.hashSync('dummy-password-for-timing', 12);
 
-// Nach dem Login zurück zur Event-Anmeldung. Nur diese Adressen sind erlaubt (keine fremden Websites).
-const nextPath = (v) => (typeof v === 'string' && /^\/anlaesse\/\d{1,9}\/anmelden$/.test(v) ? v : '');
-
 router.get('/login', (req, res) => {
   const next = nextPath(req.query.weiter);
   if (req.user) return res.redirect(next || '/mitgliederbereich');
@@ -39,6 +37,7 @@ router.post('/login', async (req, res, next) => {
   const ipKey = `ip|${req.ip}`;
   const key = `${req.ip}|${username.toLowerCase()}`;
   const target = nextPath(req.body.weiter);
+  if (req.formExpired && req.user) return res.redirect(target || '/mitgliederbereich'); // in einem anderen Fenster schon angemeldet
   if (req.formExpired) {
     res.locals.flash = [{ type: 'error', message: 'Die Seite war zu lange offen. Bitte melde dich nochmals an.' }];
     return res.status(403).render('login', { title: 'Login', username, next: target });
@@ -46,7 +45,7 @@ router.post('/login', async (req, res, next) => {
 
   if (isLocked(key, MAX_ATTEMPTS) || isLocked(ipKey, MAX_ATTEMPTS_IP)) {
     flash(req, 'error', 'Zu viele Fehlversuche. Bitte warte 15 Minuten.');
-    return res.redirect(target ? `/mitgliederbereich/login?weiter=${encodeURIComponent(target)}` : '/mitgliederbereich/login');
+    return res.redirect(loginUrl(target));
   }
 
   const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
@@ -181,12 +180,13 @@ router.post('/ansicht/beenden', (req, res) => {
   if (!req.impersonator) return res.redirect('/mitgliederbereich');
   req.session.userId = req.impersonator.id;
   delete req.session.impersonatorId;
+  delete req.session.csrf; // Formulare in noch offenen Fenstern gehören zum anderen Konto und gelten nicht mehr
   res.redirect('/mitgliederbereich/admin/benutzer');
 });
 
 // ---------- Eigenes Konto ----------
 function requireUser(req, res, next) {
-  if (!req.user) return res.redirect('/mitgliederbereich/login');
+  if (!req.user) return askLogin(req, res);
   next();
 }
 

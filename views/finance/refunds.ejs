@@ -4,7 +4,7 @@
     <h1>Offene Rückerstattungen</h1>
     <p class="muted"><%= all ? 'Alle genehmigten Auslagen, die noch nicht zurückbezahlt sind, über alle Events und Personen.' : 'Deine Auslagen, die dir noch zurückbezahlt werden, über alle Events. Ist das Geld da, bestätige es hier.' %></p>
   </div>
-  <div class="actions"><a class="btn" href="/mitgliederbereich/finanzen">← Finanzen</a></div>
+  <div class="actions"><a class="btn" href="<%= isMemberOnly ? '/mitgliederbereich' : '/mitgliederbereich/finanzen' %>">← <%= isMemberOnly ? 'Übersicht' : 'Finanzen' %></a></div>
 </div>
 <% if (fin) { %>
 <nav class="tabs" aria-label="Ansicht">

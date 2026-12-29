@@ -10,6 +10,7 @@
 <form method="post" action="/mitgliederbereich/nachrichten/<%= m.id %>/antworten" class="card stack narrow" data-once="Wird verschickt …">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
   <input type="hidden" name="token" value="<%= token %>">
+  <input type="hidden" name="seen" value="<%= seen %>">
   <p class="muted small mail-route">Von <strong><%= from %></strong><br>An <strong><%= m.email %></strong></p>
   <label>Betreff
     <input name="subject" value="<%= f.subject %>" maxlength="200" required>
