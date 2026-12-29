@@ -1,7 +1,9 @@
 'use strict';
 const path = require('node:path');
+const { ONLINE, PUBLIC_URL, TRUST_PROXY, COOKIE_SECURE, requireHttps } = require('./online'); // vor express laden
 const crypto = require('node:crypto');
 const express = require('express');
+const compression = require('compression');
 const session = require('express-session');
 const bcrypt = require('bcryptjs');
 
@@ -12,6 +14,7 @@ const { locals, randomPassword, assetVersion } = require('./helpers');
 const { once } = require('./once');
 const { startInbox } = require('./inbox');
 const { startPages } = require('./pages');
+const { startBackups } = require('./backup');
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -55,9 +58,16 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '..', 'views'));
 app.disable('x-powered-by');
 app.set('env', 'production'); // Express zeigt sonst bei Fehlern Programmcode und Ordnerpfade
-// Weiterleitungen (HTTPS, echte IP-Adresse) nur von diesem Computer selbst glauben, z.B. vom Tunnel (npm run tunnel).
-// Bei einem Hosting-Anbieter mit eigenem Proxy: TRUST_PROXY=1 setzen.
-app.set('trust proxy', process.env.TRUST_PROXY ? 1 : 'loopback');
+// Angaben zu HTTPS und Besucheradresse nur vom vorgeschalteten Server glauben (siehe src/online.js),
+// ohne Einstellung nur von diesem Computer selbst, z.B. vom Tunnel (npm run tunnel).
+app.set('trust proxy', TRUST_PROXY);
+
+// Für die Überwachung: Läuft die Website, und antwortet die Datenbank?
+app.get('/gesund', (req, res) => {
+  db.prepare('SELECT 1').get();
+  res.set('Cache-Control', 'no-store').type('text').send('ok\n');
+});
+app.use(requireHttps);
 
 app.use((req, res, next) => {
   res.set({
@@ -70,15 +80,22 @@ app.use((req, res, next) => {
   next();
 });
 
+app.use(compression());
 app.use('/static', express.static(path.join(__dirname, '..', 'public'), { maxAge: '1h' }));
 // Alte Adressen (Lesezeichen, verschickte Links): Diese Seiten lagen früher direkt unter /, z.B. /events
 app.get(
   /^\/(login|konto|schule|abstimmungen|finanzen|mitglieder|passwoerter|events|wahlen|dokumente|nachrichten|admin|dateien)(\/|$)/,
   (req, res) => res.redirect('/mitgliederbereich' + req.originalUrl)
 );
+app.get('/favicon.ico', (req, res) => res.redirect('/static/logo-128.png'));
+// Interne Seiten nie im Browser oder unterwegs speichern (z.B. «Zurück» nach dem Abmelden) und nicht in Suchmaschinen zeigen
+app.use('/mitgliederbereich', (req, res, next) => {
+  res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+  next();
+});
 app.get('/vorstand', (req, res) => res.redirect('/mitgliederbereich'));
 // Adressen der Kopie auf GitHub Pages (src/pages.js), falls jemand sie mit der neuen Adresse davor öffnet
-app.get(/^\/(index|verein|anlaesse|mitglied-werden|kontakt|datenschutz)\.html$/, (req, res) => res.redirect(301, req.params[0] === 'index' ? '/' : `/${req.params[0]}`));
+app.get(/^\/(index|verein|anlaesse|mitglied-werden|kontakt|impressum|datenschutz)\.html$/, (req, res) => res.redirect(301, req.params[0] === 'index' ? '/' : `/${req.params[0]}`));
 app.get(/^\/anlaesse\/(\d+)(-anmelden)?\.html$/, (req, res) => res.redirect(301, `/anlaesse/${req.params[0]}${req.params[1] ? '/anmelden' : ''}`));
 app.use(express.urlencoded({ extended: false, limit: '500kb' }));
 app.use(once); // vor der Sitzung, damit die Wiederholung den Stand nach der ersten Anfrage sieht
@@ -94,7 +111,7 @@ app.use(
       httpOnly: true,
       sameSite: 'lax',
       // 'auto': über HTTPS (Tunnel, Hosting) nur verschlüsselt senden; im Heimnetz über http geht es trotzdem
-      secure: process.env.COOKIE_SECURE === 'true' ? true : 'auto',
+      secure: COOKIE_SECURE,
       maxAge: 1000 * 60 * 60 * 12, // 12 Stunden
     },
   })
@@ -112,8 +129,6 @@ app.use('/', require('./routes/public'));
 
 // Mitgliederbereich: alles unter /mitgliederbereich/, z.B. /mitgliederbereich/events
 const members = express.Router();
-// Nichts davon im Browser aufbewahren: Sonst zeigt «Zurück» nach dem Abmelden wieder Finanzen und Mitglieder
-members.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 members.use(require('./routes/auth')); // Login und eigenes Konto
 members.use(requireLogin); // ab hier nur noch mit Login
 members.use('/', require('./routes/dashboard'));
@@ -163,8 +178,28 @@ app.use((err, req, res, next) => {
   });
 });
 
-app.listen(PORT, () => {
-  console.log(`Alumni Academic Gateway läuft auf http://localhost:${PORT}`);
+const server = app.listen(PORT, process.env.HOST || undefined, (err) => {
+  if (err) {
+    console.error(err.code === 'EADDRINUSE' ? `Port ${PORT} ist schon besetzt. Läuft die Website bereits?` : `Start fehlgeschlagen: ${err.message}`);
+    process.exit(1);
+  }
+  console.log(`Alumni Academic Gateway läuft auf http://localhost:${PORT}${ONLINE ? ` (online unter ${PUBLIC_URL})` : ''}`);
+  if (process.env.COOKIE_SECURE === 'true' && TRUST_PROXY === 'loopback') {
+    console.error('Achtung: COOKIE_SECURE ohne TRUST_PROXY. Steht der vorgeschaltete Server nicht auf diesem Computer, klappt kein Login. Besser nur PUBLIC_URL setzen.');
+  }
   startInbox();
   startPages(PORT);
+  startBackups();
 });
+
+// ---------- Beenden ----------
+// Neustart durch den Hosting-Anbieter oder Ctrl + C: laufende Anfragen noch beantworten, dann die Datenbank sauber schliessen.
+let stopping = false;
+function stop() {
+  if (stopping) process.exit(0); // zweites Mal: sofort
+  stopping = true;
+  server.close(() => { db.close(); process.exit(0); });
+  setTimeout(() => process.exit(0), 10000).unref();
+}
+process.on('SIGTERM', stop);
+process.on('SIGINT', stop);

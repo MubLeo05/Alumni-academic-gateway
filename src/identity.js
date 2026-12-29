@@ -9,6 +9,7 @@
  */
 const { db } = require('./db');
 const { today } = require('./helpers');
+const { ONLINE } = require('./online');
 
 /** Name in vergleichbare Wörter zerlegen: Gross/klein, Akzente, Umlaute (ä = ae = a) und Bindestriche egal. */
 function words(name) {
@@ -81,7 +82,8 @@ function profileOf(user) {
 
 /** Fehlende E-Mail im Konto und in der Mitgliederliste ergänzen (vorhandene bleibt unverändert). */
 function rememberEmail(user, email) {
-  db.prepare("UPDATE users SET email = ? WHERE id = ? AND COALESCE(email, '') = ''").run(email, user.id);
+  // Im Internet geht an die E-Mail des Kontos der Link für ein neues Passwort: Dort trägt man sie nur unter «Mein Konto» ein
+  if (!ONLINE) db.prepare("UPDATE users SET email = ? WHERE id = ? AND COALESCE(email, '') = ''").run(email, user.id);
   db.prepare("UPDATE members SET email = ? WHERE id = (SELECT member_id FROM users WHERE id = ?) AND COALESCE(email, '') = ''").run(email, user.id);
 }
 

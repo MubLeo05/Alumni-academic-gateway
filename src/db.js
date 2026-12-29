@@ -13,6 +13,7 @@ const db = new DatabaseSync(path.join(DATA_DIR, 'gateway.db'));
 db.exec(`
 PRAGMA journal_mode = WAL;
 PRAGMA foreign_keys = ON;
+PRAGMA busy_timeout = 5000;
 
 CREATE TABLE IF NOT EXISTS settings (
   key   TEXT PRIMARY KEY,
@@ -515,6 +516,17 @@ addColumn('users', 'photo_crop', 'TEXT');
 addColumn('users', 'degree', 'TEXT');
 addColumn('users', 'degree_year', 'INTEGER');
 addColumn('users', 'occupation', 'TEXT');
+
+// v30: Zweiter Schritt beim Login (siehe src/totp.js) und «Passwort vergessen» (siehe src/password-reset.js)
+addColumn('users', 'totp_secret_enc', 'TEXT');
+addColumn('users', 'totp_last', 'INTEGER NOT NULL DEFAULT 0');
+db.exec(`
+CREATE TABLE IF NOT EXISTS password_resets (
+  token_hash TEXT PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires    INTEGER NOT NULL
+);
+`);
 
 /** Führt fn in einer Transaktion aus. */
 function tx(fn) {

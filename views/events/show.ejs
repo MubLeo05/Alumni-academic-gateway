@@ -39,6 +39,7 @@
           <form method="post" action="/mitgliederbereich/finanzen/<%= feeTx.id %>/pruefen">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
             <input type="hidden" name="back" value="event">
+            <input type="hidden" name="seen" value="<%= feeTx.amount_cents %>">
             <button class="btn btn-small btn-primary" name="action" value="genehmigen" type="submit">Genehmigen &amp; gutschreiben</button>
           </form>
         <% } %>

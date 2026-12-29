@@ -1,0 +1,19 @@
+<%- include('partials/header') %>
+<div class="login-stage">
+<div class="login-box card">
+  <div class="login-head">
+    <p class="eyebrow">Mitgliederbereich</p>
+    <h1>Code eingeben</h1>
+  </div>
+  <form method="post" action="/mitgliederbereich/login/code" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label>Code aus deiner App
+      <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]*" required autofocus>
+    </label>
+    <button class="btn btn-primary btn-block" type="submit">Anmelden</button>
+  </form>
+  <p class="muted small center">Kein Zugriff auf die App? Melde dich beim Admin.</p>
+  <p class="small center"><a href="/mitgliederbereich/login">← Zum Login</a></p>
+</div>
+</div>
+<%- include('partials/footer') %>

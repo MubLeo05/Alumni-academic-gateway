@@ -18,7 +18,7 @@ const { pendingSettlements, isSettled } = require('../settlement');
 const { openReceipts, countToReview } = require('../receipts');
 const {
   flash, str, parseAmount, isIsoDate, today, removeFile, toCsv, centsToInput, fmtDate, fmtCHF, STATUS_LABELS, PAID_BY,
-  paidByLabel, settledLabel, stamp, isStale, staleMessage,
+  paidByLabel, settledLabel, stamp, reviewStamp, isStale, staleMessage,
 } = require('../helpers');
 
 const router = express.Router();
@@ -107,9 +107,8 @@ router.get('/', (req, res) => {
 
 const settledError = (t) => `Diese Auslage steckt in der Abrechnung von «${t.event_name}», und das Event ist abgeschlossen. Die Präsidentin oder der Admin muss es zuerst wieder öffnen.`;
 
-// Was man beim Prüfen vor sich hat. Ändert sich davon etwas, muss man die Quittung zuerst nochmals anschauen.
-const receiptStamp = (t) => stamp(t.kind, t.amount_cents, t.date, t.description, t.event_id, t.paid_by, t.submitted_by, t.receipt_file, t.status);
-const formStamp = (t) => stamp(receiptStamp(t), t.category, t.budget_id, t.refund_by, t.reimbursed_at);
+const CHANGED = 'Seit du die Seite geöffnet hast, wurde etwas geändert. Es wurde nichts gespeichert. Bitte schau dir die Angaben nochmals an.';
+const formStamp = (t) => stamp(reviewStamp(t), t.category, t.budget_id, t.refund_by, t.reimbursed_at);
 
 /**
  * Prüft eine Quittung (genehmigen, ablehnen, zurücksetzen). Einzige Stelle mit den Regeln –
@@ -162,7 +161,7 @@ router.get('/pruefen', (req, res) => {
   res.render('finance/review', {
     title: 'Quittungen prüfen', groups, count: receipts.length,
     hasPrivate: receipts.some((t) => t.paid_by === 'privat'),
-    receiptStamp, blockedOwn: open.filter((t) => !canApproveReceipt(req.user, t)),
+    blockedOwn: open.filter((t) => !canApproveReceipt(req.user, t)),
   });
 });
 
@@ -182,7 +181,7 @@ router.post('/pruefen', (req, res) => {
       if (!t || t.kind !== 'ausgabe') { problems.push('Eine Quittung gibt es nicht mehr.'); continue; }
       if (t.status !== 'offen') { problems.push(`«${t.description}»: wurde inzwischen schon geprüft.`); continue; }
       const seen = req.body[`seen_${id}`];
-      if (typeof seen === 'string' && seen !== receiptStamp(t)) { problems.push(`«${t.description}»: wurde geändert, während du die Liste offen hattest. Bitte schau sie nochmals an.`); continue; }
+      if (typeof seen === 'string' && seen !== reviewStamp(t)) { problems.push(`«${t.description}»: wurde geändert, während du die Liste offen hattest. Bitte schau sie nochmals an.`); continue; }
       const own = req.body[`refund_${id}`];
       const refundBy = ['verein', 'schule'].includes(own) ? own : req.body.refund_all;
       const r = reviewReceipt(req.user, t, { status: 'genehmigt', comment: '', refundBy });
@@ -397,7 +396,6 @@ router.get('/:id', (req, res) => {
   const t = loadTx(req, res);
   if (!t) return;
   res.render('finance/show', {
-    seen: receiptStamp(t),
     title: t.description, t, source: sourceInfo(t.source),
     canEdit: canEdit(req.user, t), canDelete: canDelete(req.user, t) && !isSettled(t), settled: isSettled(t),
     canReview: !t.source && canApproveReceipt(req.user, t),
@@ -466,6 +464,10 @@ router.post('/:id/pruefen', (req, res) => {
     if (!canApproveEventFees(req.user)) return forbidden(res);
     const st = { genehmigen: 'genehmigt', zuruecksetzen: 'offen' }[req.body.action];
     if (!st) return res.redirect(back);
+    if (st === 'genehmigt' && req.body.seen !== undefined && Number(req.body.seen) !== t.amount_cents) {
+      flash(req, 'error', CHANGED);
+      return res.redirect(back);
+    }
     db.prepare(
       `UPDATE transactions SET status = ?, reviewed_by = ?, reviewed_at = ${st === 'offen' ? 'NULL' : "datetime('now')"} WHERE id = ?`
     ).run(st, st === 'offen' ? null : req.user.id, t.id);
@@ -478,8 +480,8 @@ router.post('/:id/pruefen', (req, res) => {
   if (!canReviewReceipts(req.user) && !canApproveReceipt(req.user, t)) return forbidden(res);
   const target = req.body.back === 'liste' ? '/mitgliederbereich/finanzen/pruefen' : `/mitgliederbereich/finanzen/${t.id}`;
   const status = { genehmigen: 'genehmigt', ablehnen: 'abgelehnt', zuruecksetzen: 'offen' }[req.body.action];
-  const result = status !== t.status && isStale(req, receiptStamp(t))
-    ? { error: 'Diese Buchung hat sich geändert, während du sie offen hattest. Es wurde nichts gespeichert. Bitte schau sie nochmals an.' }
+  const result = status !== t.status && isStale(req, reviewStamp(t))
+    ? { error: CHANGED }
     : reviewReceipt(req.user, t, { status, comment: str(req.body.comment, 1000), refundBy: req.body.refund_by });
   if (result.error) {
     flash(req, 'error', result.error);

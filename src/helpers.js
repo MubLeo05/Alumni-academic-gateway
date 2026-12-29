@@ -108,13 +108,16 @@ function randomPassword(length = 14) {
  */
 const stamp = (...values) => crypto.createHash('sha256').update(JSON.stringify(values)).digest('hex').slice(0, 24);
 
+/** Was man beim Prüfen einer Buchung vor sich hat. Hat sich davon etwas geändert, muss man sie zuerst nochmals anschauen. */
+const reviewStamp = (t) => stamp(t.kind, t.amount_cents, t.date, t.description, t.event_id, t.paid_by, t.submitted_by, t.receipt_file, t.status);
+
 /**
  * Wohin es nach dem Login weitergeht: zur Event-Anmeldung oder zu einer Seite des Mitgliederbereichs.
  * Nur Adressen dieser Website (keine fremden), sonst ''.
  */
 const nextPath = (v) => (typeof v === 'string' && v.length <= 300
   && (/^\/anlaesse\/\d{1,9}\/anmelden$/.test(v)
-    || /^\/mitgliederbereich(?!\/(?:login|logout|ansicht)(?:[/?]|$))(?:\/[\w.-]+)+(?:\?[\w=&%.+~-]*)?$/.test(v)) ? v : '');
+    || /^\/mitgliederbereich(?!\/(?:login|logout|ansicht|passwort-(?:neu|vergessen))(?:[/?]|$))(?:\/[\w.-]+)+(?:\?[\w=&%.+~-]*)?$/.test(v)) ? v : '');
 const loginUrl = (target) => `/mitgliederbereich/login${nextPath(target) ? `?weiter=${encodeURIComponent(target)}` : ''}`;
 
 /** Seite dieser Website, von der ein Formular kam (oder '') */
@@ -180,7 +183,7 @@ function locals(req, res, next) {
   res.locals.path = req.path;
   res.locals.originalUrl = req.originalUrl;
   Object.assign(res.locals, {
-    fmtCHF, fmtDate, fmtDateLong, fmtDateTime, centsToInput, today,
+    fmtCHF, fmtDate, fmtDateLong, fmtDateTime, centsToInput, today, reviewStamp,
     POSITIONS, ACCOUNT_TYPES, STATUS_LABELS, CHOICE_LABELS, PAID_BY, paidByLabel, settledLabel, positionsOf,
     isMemberOnly: !!req.user && req.user.account_type === 'mitglied',
     isSchool: !!req.user && req.user.account_type === 'schule',
@@ -195,6 +198,6 @@ function locals(req, res, next) {
 
 module.exports = {
   POSITIONS, STATUS_LABELS, CHOICE_LABELS, PAID_BY, paidByLabel, settledLabel,
-  fmtCHF, fmtDate, fmtDateLong, fmtDateTime, parseAmount, centsToInput, isIsoDate, today, str, stamp, isStale, staleMessage, nextPath, loginUrl, refererPath, pollResult,
+  fmtCHF, fmtDate, fmtDateLong, fmtDateTime, parseAmount, centsToInput, isIsoDate, today, str, stamp, reviewStamp, isStale, staleMessage, nextPath, loginUrl, refererPath, pollResult,
   flash, randomPassword, removeFile, toCsv, locals, assetVersion,
 };

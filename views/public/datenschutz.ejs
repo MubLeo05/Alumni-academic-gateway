@@ -7,6 +7,10 @@
       <% if (s.title) { %><h2><%= s.title %></h2><% } %>
       <% if (s.text) { %><p class="prose"><%= s.text %></p><% } %>
     <% }) %>
+    <% if (site.hosting_text) { %>
+      <h2>Wo die Website läuft</h2>
+      <p class="prose"><%= site.hosting_text %></p>
+    <% } %>
     <% if (staticSite) { %>
       <h2>Diese öffentlichen Seiten</h2>
       <p>Diese Seiten liegen bei GitHub Pages, einem Dienst der GitHub, Inc. in den USA. Beim Aufrufen verarbeitet GitHub technische Angaben wie deine IP-Adresse, auch in den USA. Mehr dazu steht in der <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">Datenschutzerklärung von GitHub</a>.</p>

@@ -346,12 +346,13 @@ router.post('/:id/dateien', withUploads('files'), (req, res) => {
 router.get('/:id/dateien/:fid', (req, res) => {
   const f = db.prepare('SELECT * FROM event_files WHERE id = ? AND event_id = ?').get(Number(req.params.fid), Number(req.params.id));
   if (!f) return res.status(404).render('error', { title: 'Nicht gefunden', message: 'Datei nicht gefunden.' });
+  const missing = (err) => { if (err && !res.headersSent) res.removeHeader('Content-Disposition'), res.status(404).render('error', { title: 'Nicht gefunden', message: 'Diese Datei fehlt.' }); };
   const inline = /\.(pdf|jpe?g|png|webp|gif)$/i.test(f.filename);
   if (inline) {
     res.set('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(f.original_name)}`);
-    return res.sendFile(path.join(UPLOAD_DIR, f.filename));
+    return res.sendFile(path.join(UPLOAD_DIR, f.filename), missing);
   }
-  res.download(path.join(UPLOAD_DIR, f.filename), f.original_name);
+  res.download(path.join(UPLOAD_DIR, f.filename), f.original_name, missing);
 });
 
 router.post('/:id/dateien/:fid/loeschen', (req, res) => {

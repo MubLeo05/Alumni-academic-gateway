@@ -5,6 +5,7 @@ const { db, tx } = require('../db');
 const { forbidden } = require('../middleware');
 const { canManageMembers } = require('../permissions');
 const { syncMemberFees } = require('../fees');
+const { endSessions } = require('../session-store');
 const { flash, str, parseAmount, centsToInput, toCsv, fmtDateTime, fmtCHF, today, isIsoDate, fmtDate, stamp, isStale, staleMessage } = require('../helpers');
 
 const router = express.Router();
@@ -137,6 +138,16 @@ function parseLines(text) {
       };
     })
     .filter((m) => m.first_name || m.last_name);
+}
+
+/** Wer austritt, verliert auch das Login. Vorstandskonten schaltet nur der Admin ab. Liefert einen Hinweis für die Meldung. */
+function closeLogin(memberId) {
+  const u = db.prepare('SELECT id, account_type FROM users WHERE member_id = ? AND active = 1').get(memberId);
+  if (!u) return '';
+  if (u.account_type === 'vorstand') return ' Achtung: Das Vorstandskonto ist noch aktiv, der Admin muss es separat deaktivieren.';
+  db.prepare('UPDATE users SET active = 0 WHERE id = ?').run(u.id);
+  endSessions(u.id);
+  return ' Das Login wurde ebenfalls deaktiviert.';
 }
 
 const backTo = (req) => `/mitgliederbereich/mitglieder${req.body.periode ? '?periode=' + Number(req.body.periode) : ''}`;
@@ -325,7 +336,8 @@ router.post('/:id', requireManage, (req, res) => {
   if (newName !== m.name) {
     db.prepare('UPDATE users SET display_name = ? WHERE member_id = ? AND display_name = ?').run(newName, m.id, m.name);
   }
-  flash(req, 'success', `${newName} gespeichert.`);
+  const login = m.active && !active ? closeLogin(m.id) : '';
+  flash(req, 'success', `${newName} gespeichert.${login}`);
   res.redirect('/mitgliederbereich/mitglieder');
 });
 
@@ -333,11 +345,12 @@ router.post('/:id/loeschen', requireManage, (req, res) => {
   const m = db.prepare('SELECT * FROM members WHERE id = ?').get(Number(req.params.id));
   if (!m) return res.redirect('/mitgliederbereich/mitglieder');
   const periods = db.prepare('SELECT period_id FROM member_payments WHERE member_id = ?').all(m.id).map((r) => r.period_id);
+  const login = closeLogin(m.id);
   tx(() => {
     db.prepare('DELETE FROM members WHERE id = ?').run(m.id);
     periods.forEach(syncMemberFees);
   });
-  flash(req, 'success', `${m.name} gelöscht.`);
+  flash(req, 'success', `${m.name} gelöscht.${login}`);
   res.redirect('/mitgliederbereich/mitglieder');
 });
 

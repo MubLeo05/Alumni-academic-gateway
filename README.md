@@ -14,7 +14,7 @@ Website des Alumni-Vereins: eine **öffentliche Vereinswebsite** (`/`) und der *
 | `/kontakt` | Kontaktformular; Nachrichten erscheinen im Mitgliederbereich unter «Nachrichten» |
 | `/mitgliederbereich/wahlen` | Geheime Wahlen und Abstimmungen der Mitglieder nach den Statuten (Art. 14, 15, 17), mit Login |
 | `/mitglied-werden` | Anmeldeformular; Anmeldungen erscheinen im Mitgliederbereich unter Mitglieder und können übernommen oder abgelehnt werden |
-| `/kontakt`, `/datenschutz` | Kontaktangaben und Datenschutzerklärung |
+| `/kontakt`, `/impressum`, `/datenschutz` | Kontaktangaben, Impressum und Datenschutzerklärung |
 
 Alle Texte bearbeitet der Admin unter **Admin → Öffentliche Website**.
 
@@ -134,7 +134,10 @@ auf eine Antwort von der Website beziehen. Anhänge und der Spam-Ordner bleiben 
 
 Alles liegt im Ordner `data/`: Datenbank `gateway.db`, hochgeladene Belege und Event-Dateien in `data/uploads/`
 und der Schlüssel des Passwort-Speichers `vault.key`. **Ohne `vault.key` (oder `VAULT_KEY`) lassen sich die gespeicherten Passwörter nicht mehr öffnen.**
-Diesen Ordner regelmässig sichern. Er ist absichtlich nicht im Git-Repository.
+Er ist absichtlich nicht im Git-Repository.
+
+Die Website sichert Datenbank, Belege und Fotos einmal pro Tag nach `data/sicherungen` (oder `BACKUP_DIR`) und behält 14 Tage. `vault.key` ist nicht dabei und muss getrennt aufbewahrt werden.
+**Nie nur `gateway.db` kopieren:** Neue Einträge stehen zuerst in `gateway.db-wal` und würden fehlen. Von Hand sichern: `npm run backup`. Zurückspielen und umziehen: [`docs/ONLINE.md`](docs/ONLINE.md).
 
 ## Testphase: eigener Laptop als Server (Tunnel)
 
@@ -164,16 +167,19 @@ Unter **Admin → Öffentliche Website → Im Internet (GitHub Pages)** lassen s
 ## Online stellen
 
 Die App ist ein normaler Node.js-Server und läuft z.B. auf einem kleinen VPS, bei Render, Railway oder Fly.io.
-Wichtig:
+Schritt für Schritt: [`docs/ONLINE.md`](docs/ONLINE.md). Das Wichtigste:
 
-- nur über **HTTPS** betreiben und `COOKIE_SECURE=true` sowie `TRUST_PROXY=1` setzen,
-- einen **persistenten Speicher** für `DATA_DIR` verwenden, sonst gehen Daten und Belege bei einem Neustart verloren.
+- `PUBLIC_URL=https://…` setzen. Damit sind sichere Cookies, HTTPS und die Einstellungen für den Betrieb eingeschaltet,
+- einen **persistenten Speicher** für `DATA_DIR` verwenden, sonst gehen Daten und Belege bei einem Neustart verloren,
+- `npm run online-check` zeigt, was noch fehlt.
 
 Weitere Einstellungen: siehe [`.env.example`](.env.example).
 
 ## Sicherheit
 
-- Passwörter mit bcrypt gehasht, mind. 10 Zeichen, Startpasswort muss geändert werden
+- Passwörter mit bcrypt gehasht, mind. 10 Zeichen und nicht leicht zu erraten, Startpasswort muss geändert werden
+- Zweiter Schritt beim Login mit einer Code-App, freiwillig unter «Mein Konto». Handy verloren: `npm run user -- code-app-aus <benutzername>`
+- «Passwort vergessen» per E-Mail, sobald `PUBLIC_URL` gesetzt und das Postfach eingerichtet ist
 - Schutz vor Passwort-Raten (Sperre für 15 Minuten nach 8 Fehlversuchen pro Benutzername oder 40 pro Internetanschluss)
 - Nach einem Passwortwechsel sind alle anderen Logins dieser Person beendet
 - Seiten hinter dem Login werden nicht im Browser gespeichert. Läuft die Anmeldung während des Schreibens ab, geht es nach dem Login zurück zum Formular, und der getippte Text ist wieder da (nicht aber Passwörter und Dateien)
@@ -190,7 +196,7 @@ Weitere Einstellungen: siehe [`.env.example`](.env.example).
 npm test
 ```
 
-Prüft in wenigen Sekunden die wichtigsten Regeln: Quittungen und Event-Abrechnung (`test/geld.test.js`), Wahlen nach den Statuten (`test/wahlen.test.js`), Anmeldungen, Zugriffsrechte und die Kopie für GitHub Pages (`test/oeffentlich.test.js`). Die Tests arbeiten mit erfundenen Daten in einem temporären Ordner und berühren `data/` nie. GitHub führt sie bei jeder Änderung automatisch aus.
+Prüft in wenigen Sekunden die wichtigsten Regeln: Quittungen und Event-Abrechnung (`test/geld.test.js`), Wahlen nach den Statuten (`test/wahlen.test.js`), Anmeldungen, Zugriffsrechte und die Kopie für GitHub Pages (`test/oeffentlich.test.js`), Betrieb im Internet, Datensicherung und Login (`test/betrieb.test.js`). Die Tests arbeiten mit erfundenen Daten in einem temporären Ordner und berühren `data/` nie. GitHub führt sie bei jeder Änderung automatisch aus.
 
 ## Aufbau
 
