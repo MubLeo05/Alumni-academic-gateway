@@ -1,0 +1,56 @@
+/* Bewegung: leuchtender Rand beim Laden, federnde Knöpfe, wechselnde Beschriftungen und Symbole (motion.js) */
+
+/* ---------- Leuchtender Rand: Ein Licht in den Farben der Website läuft um das Fenster, solange etwas lädt ---------- */
+@property --glow-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+html::before {
+  --edge: clamp(16px, 2.4vw, 34px);
+  content: ''; position: fixed; inset: 0; z-index: 1000; pointer-events: none; opacity: 0; visibility: hidden;
+  background: conic-gradient(from var(--glow-angle), #4a6da6, #8db8ff 14%, #4a6da6 30%, #2f6fe0 48%, #a9c8ff 62%, #4a6da6 78%, #2f6fe0 90%, #4a6da6);
+  /* Vom Rand nach innen auslaufend. Die vier Verläufe zählen zusammen. */
+  --fade: linear-gradient(to right, #000, rgba(0, 0, 0, .35) calc(var(--edge) * .35), transparent var(--edge)), linear-gradient(to left, #000, rgba(0, 0, 0, .35) calc(var(--edge) * .35), transparent var(--edge)),
+    linear-gradient(to bottom, #000, rgba(0, 0, 0, .35) calc(var(--edge) * .35), transparent var(--edge)), linear-gradient(to top, #000, rgba(0, 0, 0, .35) calc(var(--edge) * .35), transparent var(--edge));
+  -webkit-mask-image: var(--fade); mask-image: var(--fade);
+  transition: opacity .7s ease-out, visibility 0s .7s;
+}
+html.is-loading::before { opacity: 1; visibility: visible; transition: opacity .25s ease-out; }
+@media (prefers-reduced-motion: no-preference) {
+  html::before { animation: glow-turn 2.4s linear infinite paused; }
+  html.is-glowing::before { animation-play-state: running; }
+}
+@keyframes glow-turn { to { --glow-angle: 360deg; } }
+
+/* ---------- Knöpfe: Drücken und Loslassen macht motion.js, beim Darüberfahren ein kleiner Hüpfer ---------- */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(.btn, .pay-btn):not(:disabled):hover { animation: button-hop .55s ease-in-out; }
+}
+@keyframes button-hop {
+  /* Nur strecken: Würde der Knopf flacher, läge die Maus am Rand plötzlich daneben und er würde flackern */
+  35% { scale: .985 1.06; }
+  70% { scale: 1.01 1; }
+}
+.is-pressed:is(.btn, .pay-btn, .btn-icon, .tab) { position: relative; }
+.is-pressed::after { content: ''; position: absolute; inset: -8px; }
+.btn.is-busy:disabled { opacity: .8; cursor: progress; }
+
+/* ---------- Beschriftungen ---------- */
+.is-morphing { position: relative; }
+.is-morphing > .morph-text { opacity: 0; }
+.morph-layer { position: absolute; left: 0; top: 50%; width: 0; height: 0; pointer-events: none; }
+.morph-layer.is-centered { left: 50%; }
+.morph-layer span { position: absolute; }
+.morph-layer span::before { content: attr(data-char); display: block; white-space: pre; transform: translate(-50%, -50%); }
+
+/* ---------- Symbole ---------- */
+.icon { display: inline-grid; flex: none; width: 1.15em; height: 1.15em; vertical-align: -.2em; }
+.icon svg { grid-area: 1 / 1; display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: no-preference) {
+  .icon-busy path { transform-origin: 12px 12px; animation: icon-turn .9s linear infinite; }
+}
+@keyframes icon-turn { to { transform: rotate(360deg); } }
+
+/* Menüknopf am Handy: Die Striche federn zum Kreuz und zurück */
+@media (max-width: 860px) and (prefers-reduced-motion: no-preference) {
+  .pub-menu-btn span { transition: transform .55s cubic-bezier(.34, 1.56, .64, 1), opacity .25s, scale .35s ease-out; }
+  .menu-open .pub-menu-btn span:nth-child(2) { scale: 0 1; }
+}
+@media print { html::before { display: none; } }
