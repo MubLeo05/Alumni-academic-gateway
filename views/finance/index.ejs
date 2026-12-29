@@ -13,21 +13,10 @@
     <section class="card club-money">
       <h2>Der Verein</h2>
       <ul class="money-lines">
-        <li>
-          <span class="money-what"><strong>Kontostand</strong>
-            <span class="muted small">Anfangsbestand <%= fmtCHF(summary.opening) %><% if (summary.openingDate) { %> am <%= fmtDate(summary.openingDate) %><% } %>, seither <%= fmtCHF(summary.income) %> eingenommen und <%= fmtCHF(summary.expenses) %> ausgegeben<% if (summary.schoolPaid) { %>. Nicht dabei: <%= fmtCHF(summary.schoolPaid) %>, die die Schule übernimmt<% } %></span></span>
-          <strong class="money-amount <%= summary.balance < 0 ? 'neg' : '' %>"><%= fmtCHF(summary.balance) %></strong>
-        </li>
-        <li>
-          <span class="money-what"><strong><% if (isFinance) { %><a href="/mitgliederbereich/finanzen/rueckerstattungen?ansicht=alle">Alle bekommen noch zurück</a><% } else { %>Alle bekommen noch zurück<% } %></strong>
-            <span class="muted small"><% if (openMoney.count) { %><%= openMoney.persons %> <%= openMoney.persons === 1 ? 'Person' : 'Personen' %>. Schule <%= fmtCHF(openMoney.school) %>, Verein <%= fmtCHF(openMoney.club) %><% } else { %>Alles zurückbezahlt<% } %><% if (openMoney.bills) { %>. Dazu bezahlt die Schule Rechnungen von <%= fmtCHF(openMoney.bills) %><% } %></span></span>
-          <strong class="money-amount"><%= fmtCHF(openMoney.total) %></strong>
-        </li>
-        <li>
-          <span class="money-what"><strong>In Prüfung</strong>
-            <span class="muted small"><%= summary.pendingCount === 0 ? 'Keine Quittung wartet' : summary.pendingCount === 1 ? '1 Quittung wartet' : summary.pendingCount + ' Quittungen warten' %> auf die Prüfung<% if (summary.feesPendingCount) { %>. Dazu <%= fmtCHF(summary.feesPending) %> Teilnahmebeiträge, die das Präsidium noch genehmigen muss<% } %></span></span>
-          <strong class="money-amount"><%= fmtCHF(summary.pending) %></strong>
-        </li>
+        <li><strong class="money-what">Kontostand</strong><strong class="money-amount <%= summary.balance < 0 ? 'neg' : '' %>"><%= fmtCHF(summary.balance) %></strong></li>
+        <li><strong class="money-what"><% if (isFinance) { %><a href="/mitgliederbereich/finanzen/rueckerstattungen?ansicht=alle">Alle bekommen noch zurück</a><% } else { %>Alle bekommen noch zurück<% } %></strong><strong class="money-amount"><%= fmtCHF(openMoney.total) %></strong></li>
+        <li><strong class="money-what">Quittungen in Prüfung</strong><strong class="money-amount"><%= fmtCHF(summary.pending) %></strong></li>
+        <% if (summary.feesPendingCount) { %><li><strong class="money-what">Beiträge noch nicht genehmigt</strong><strong class="money-amount"><%= fmtCHF(summary.feesPending) %></strong></li><% } %>
       </ul>
     </section>
   </div>

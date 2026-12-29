@@ -135,6 +135,8 @@ a.stat:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .club-money { display: flex; flex: 1; flex-direction: column; }
 .club-money .money-lines { display: flex; flex: 1; flex-direction: column; margin-bottom: 0; }
 .club-money .money-lines li { flex: 1 0 auto; }
+.club-money .money-amount { font-size: 1.25rem; }
+.club-money .money-what { flex-basis: 120px; }
 .my-money h2, .event-money h2, .club-money h2 { margin: 0; }
 .event-money .tabs { margin: 12px 0 20px; }
 @media (max-width: 640px) { .event-money .tab { padding: 5px 12px; font-size: .84rem; } }
