@@ -304,13 +304,14 @@ router.post('/:id/abrechnung/:uid/bestaetigen', (req, res) => {
   const s = loadSettlement(req, res, e);
   if (!s) return;
   if (s.user_id !== req.user.id) return forbidden(res); // nur die Person selbst
+  const back = { start: '/mitgliederbereich', finanzen: '/mitgliederbereich/finanzen' }[String(req.body.back)] || `/mitgliederbereich/events/${e.id}#abrechnung`;
   if (!s.paid_out_at) {
     flash(req, 'error', 'Der Betrag wurde noch nicht als überwiesen markiert.');
-    return res.redirect(req.body.back === 'start' ? '/mitgliederbereich' : `/mitgliederbereich/events/${e.id}#abrechnung`);
+    return res.redirect(back);
   }
   db.prepare("UPDATE event_settlements SET confirmed_at = datetime('now') WHERE event_id = ? AND user_id = ?").run(e.id, s.user_id);
   flash(req, 'success', 'Danke! Du hast den Erhalt bestätigt.');
-  res.redirect(req.body.back === 'start' ? '/mitgliederbereich' : `/mitgliederbereich/events/${e.id}#abrechnung`);
+  res.redirect(back);
 });
 
 // ---------- Dateiablage ----------

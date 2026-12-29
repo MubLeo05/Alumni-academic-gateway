@@ -12,6 +12,7 @@ const isEventFees = (t) => /^eventfees:\d+$/.test(t.source || '');
 
 const { directPayoutBlocker, GROUPS: REFUND_GROUPS, settleGroup, undoLast, ownOnly, allOpenRefunds, settleIds } = require('../refunds');
 const { budgetStats } = require('../budgets');
+const { myMoney, openMoney, eventMoney } = require('../money-overview');
 const { sourceInfo } = require('../fees');
 const { pendingSettlements, isSettled } = require('../settlement');
 const { openReceipts, countToReview } = require('../receipts');
@@ -98,6 +99,7 @@ router.get('/', (req, res) => {
     .all(...(filters.jahr ? [filters.jahr] : []));
   res.render('finance/index', {
     title: 'Finanzen', summary: financeSummary(), transactions, years, filters, byCategory, budgets: budgetStats(),
+    mine: myMoney(req.user.id), ev: eventMoney(Number(req.query.event) || null), openMoney: openMoney(),
     settlementsPending: pendingSettlements(),
     toReview: countToReview(req.user),
   });
@@ -218,6 +220,8 @@ router.post('/rueckerstattungen', (req, res) => {
   flash(req, r.count ? 'success' : 'error', r.count
     ? `${r.count} ${r.count === 1 ? 'Beleg' : 'Belege'} (${fmtCHF(r.total)}) als erledigt markiert.`
     : 'Es wurde nichts markiert: nichts ausgewählt, schon erledigt oder nicht deine Rückerstattung.');
+  if (req.body.back === 'start') return res.redirect('/mitgliederbereich');
+  if (req.body.back === 'finanzen') return res.redirect('/mitgliederbereich/finanzen');
   res.redirect(`/mitgliederbereich/finanzen/rueckerstattungen${req.body.ansicht === 'alle' ? '?ansicht=alle' : ''}`);
 });
 

@@ -21,7 +21,7 @@
     <div>
       <span class="stat-label">Noch offen</span>
       <span class="stat-value"><%= fmtCHF(open.total) %></span>
-      <span class="stat-sub"><%= open.count %> <%= open.count === 1 ? 'Beleg' : 'Belege' %></span>
+      <span class="stat-sub"><%= open.count %> <%= open.count === 1 ? 'Beleg' : 'Belege' %><% if (open.viaSettlement.count) { %>, dazu <%= fmtCHF(open.viaSettlement.total) %> über die Event-Abrechnung<% } %></span>
     </div>
     <% if (all && open.count > 1) { %>
       <form method="post" action="/mitgliederbereich/finanzen/rueckerstattungen" data-confirm="Wirklich ALLE <%= open.count %> Belege (<%= fmtCHF(open.total) %>) als erledigt markieren?">

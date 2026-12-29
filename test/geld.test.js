@@ -249,3 +249,46 @@ test('was über die Event-Abrechnung überwiesen wurde, gilt nicht als direkt ü
   await as.quaestor.post(`${EVENTS}/${eid}/abrechnung/${id.board}/ueberwiesen`);
   assert.doesNotMatch((await as.praes.get(`${EVENTS}/${eid}`)).text, /schon direkt überwiesen/);
 });
+
+test('Finanzen zeigen, was man selbst noch zurückbekommt, von Schule und Verein', async () => {
+  const { myMoney } = require('../src/money-overview');
+  const before = myMoney(id.vize);
+  const eid = addEvent('Eigenes Geld');
+  const school = receipt(eid, 12600, { by: id.vize });
+  await approve('quaestor', school, 'schule');
+  await approve('quaestor', receipt(eid, 4000, { by: id.vize }), 'verein');
+  receipt(eid, 999, { by: id.vize });
+  // Rechnung an die Schule, vom Vize erfasst: Dieses Geld bekommt nicht er
+  db.prepare(`INSERT INTO transactions (kind, amount_cents, date, description, event_id, status, reimburse, paid_by, submitted_by, created_by)
+    VALUES ('ausgabe', 175000, '2026-01-15', 'Catering', ?, 'genehmigt', 0, 'schule', ?, ?)`).run(eid, id.vize, id.vize);
+  const mine = myMoney(id.vize);
+  assert.equal(mine.total - before.total, 16600);
+  assert.equal(mine.pending - before.pending, 999);
+  assert.match((await as.vize.get(FIN)).text, /Du bekommst noch zurück/);
+  assert.doesNotMatch((await as.vize.get(`${FIN}/rueckerstattungen`)).text, /Catering/);
+
+  const res = await as.vize.post(`${FIN}/rueckerstattungen`, { ids: school, back: 'finanzen' });
+  assert.equal(res.location, FIN);
+  assert.equal(myMoney(id.vize).total - before.total, 4000);
+});
+
+test('Stand des Events: Budget, Ausgaben und Quittungen in Prüfung', async () => {
+  const { eventMoney } = require('../src/money-overview');
+  const eid = addEvent('Stand');
+  db.prepare("INSERT INTO budgets (title, scope, event_id, amount_cents) VALUES ('Budget', 'event', ?, 100000)").run(eid);
+  await approve('quaestor', receipt(eid, 30000), 'schule');
+  receipt(eid, 5000);
+  const ev = eventMoney(eid);
+  assert.deepEqual([ev.income, ev.spent, ev.pending, ev.left, ev.openTotal], [100000, 30000, 5000, 65000, 30000]);
+  assert.match((await as.board.get(`${FIN}?event=${eid}`)).text, /noch übrig von/);
+});
+
+test('aktuell ist das letzte Event, bis für das nächste Geld im Spiel ist', () => {
+  const { eventMoney } = require('../src/money-overview');
+  const past = addEvent('Gerade vorbei', '2026-12-01');
+  const next = addEvent('Kommt noch', '2999-01-01');
+  assert.notEqual(eventMoney(null).event.id, next);
+  assert.ok(past);
+  db.prepare("INSERT INTO budgets (title, scope, event_id, amount_cents) VALUES ('Budget', 'event', ?, 100000)").run(next);
+  assert.equal(eventMoney(null).event.id, next);
+});

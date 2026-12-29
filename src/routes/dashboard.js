@@ -6,6 +6,7 @@ const { today } = require('../helpers');
 const { POSITIONS, positionsOf, canApproveEventFees, canManageMembers } = require('../permissions');
 const S = require('../settlement');
 const { countToReview } = require('../receipts');
+const { myMoney, openMoney } = require('../money-overview');
 const { myEvents, answerMatch } = require('../identity');
 const { flash } = require('../helpers');
 
@@ -36,8 +37,7 @@ router.get('/', (req, res) => {
       clubName: getSetting('club_name', 'Alumni Academic Gateway'),
       receipts,
       my: myEvents(req.user),
-      mySettlements: S.settlementsForUser(req.user.id),
-      openSum: receipts.filter((t) => t.status === 'genehmigt' && !t.reimbursed_at).reduce((s, t) => s + t.amount_cents, 0),
+      mine: myMoney(req.user.id),
     });
   }
 
@@ -82,7 +82,8 @@ router.get('/', (req, res) => {
     myReceipts,
     activeUsers,
     board,
-    mySettlements: S.settlementsForUser(req.user.id),
+    mine: myMoney(req.user.id),
+    openMoney: openMoney(),
     toReview: countToReview(req.user),
     my: myEvents(req.user),
     newApplications: canManageMembers(req.user)

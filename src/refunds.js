@@ -114,13 +114,13 @@ const OPEN_SQL = `SELECT t.*, s.display_name AS submitter, r.role AS reviewer_ro
 
 /**
  * Offene Rückerstattungen, gruppiert wie auf der Event-Seite und darin pro Person.
- * onlyOf: nur die eigenen Beträge dieser Person (null = alle, nur für Finanzen).
+ * onlyOf: nur was diese Person selbst zurückbekommt, also ohne Rechnungen, die die Schule direkt bezahlt (null = alles, nur für Finanzen).
  * finance: darf alles markieren; sonst nur eigene Rückzahlungen durch die Schule (g.mayMark).
  * viaSettlement: Beträge, die über die Event-Abrechnung laufen (dort freigeben und überweisen).
  */
 function allOpenRefunds(onlyOf = null, finance = false) {
   let all = db.prepare(OPEN_SQL).all();
-  if (onlyOf !== null) all = all.filter((t) => t.submitted_by === onlyOf);
+  if (onlyOf !== null) all = all.filter((t) => t.submitted_by === onlyOf && t.paid_by === 'privat');
   const ready = all.filter((t) => directPayoutBlocker(t) === null);
   const viaSettlement = all.filter((t) => directPayoutBlocker(t) !== null);
   const groups = Object.entries(GROUPS).map(([key, g]) => {

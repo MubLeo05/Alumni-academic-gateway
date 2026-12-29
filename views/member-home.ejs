@@ -15,37 +15,13 @@
 </section>
 <% } %>
 
-<% if (mySettlements.length) { %>
-<section class="card highlight-card">
-  <p class="eyebrow">Deine Rückerstattungen aus Events</p>
-  <div class="settle-grid">
-    <% mySettlements.forEach(function (s) { %>
-      <div class="settle-box is-mine <%= s.paid_out_at ? 'is-paid' : '' %>">
-        <span class="settle-amount"><%= fmtCHF(s.amount_cents) %></span>
-        <span class="settle-name"><%= s.event_name %></span>
-        <% if (s.paid_out_at) { %>
-          <span class="settle-state">Überwiesen am <%= fmtDateTime(s.paid_out_at) %></span>
-          <form method="post" action="/mitgliederbereich/events/<%= s.event_id %>/abrechnung/<%= s.user_id %>/bestaetigen">
-            <input type="hidden" name="_csrf" value="<%= csrf %>">
-            <input type="hidden" name="back" value="start">
-            <label class="check confirm-check"><input type="checkbox" required> Ich habe das Geld erhalten</label>
-            <button class="btn btn-small btn-primary" type="submit">Erhalt bestätigen</button>
-          </form>
-        <% } else { %>
-          <span class="settle-state warn"><%= s.approved ? 'Freigegeben, Überweisung folgt' : 'Wird noch geprüft' %></span>
-        <% } %>
-      </div>
-    <% }) %>
-  </div>
-</section>
-<% } %>
+<% if (mine.count || mine.pendingCount || mine.transferred.length) { %><%- include('finance/_my-money', { back: 'start' }) %><% } %>
 
 <%- include('partials/my-events') %>
 
 <section class="card">
   <div class="card-head">
     <h2>Meine Quittungen</h2>
-    <% if (openSum) { %><span class="badge badge-warn"><%= fmtCHF(openSum) %> noch nicht zurückbezahlt</span><% } %>
   </div>
   <% if (!receipts.length) { %>
     <p class="muted">Du hast noch keine Quittungen eingereicht.</p>

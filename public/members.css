@@ -127,3 +127,31 @@ a.stat:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 }
 @media (max-width: 374px) { html:not(.is-scrolled) .members .pub-actions .btn:not(.to-website) { padding: 7px 9px; } }
 @media (max-width: 640px) { .member-footer-links { flex-basis: 100%; margin-left: 0; } }
+
+/* ---------- Finanzen: zuoberst das eigene Geld und das aktuelle Event ---------- */
+.money-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 22px; align-items: start; }
+.my-money h2, .event-money h2 { margin: 0; }
+.event-money .tabs { margin: 12px 0 20px; }
+@media (max-width: 640px) { .event-money .tab { padding: 5px 12px; font-size: .84rem; } }
+.event-money h3 { margin: 22px 0 0; }
+.money-big { margin: 10px 0 0; color: var(--ink); font-size: clamp(2rem, 4vw, 2.6rem); font-weight: 600; line-height: 1.2; letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.money-big.neg { color: var(--red); }
+.money-of { margin: 2px 0 14px; }
+.money-lines { list-style: none; margin: 10px 0; padding: 0; }
+.money-lines li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 0; border-top: 1px solid var(--border); }
+.money-what { display: flex; flex: 1 1 180px; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.money-what strong { color: var(--ink); font-weight: 500; }
+.money-amount { white-space: nowrap; font-variant-numeric: tabular-nums; }
+strong.money-amount { color: var(--ink); }
+.money-bar { display: block; width: 100%; height: 14px; border-radius: 999px; }
+.money-bar .is-spent { fill: var(--strong); }
+.money-bar .is-pending { fill: #e2b04a; }
+.money-bar .is-left { fill: #dbe4f0; }
+.money-key { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 12px 0 0; }
+.money-key dt { color: var(--muted); font-size: .84rem; }
+.money-key dt::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 50%; background: var(--strong); }
+.money-key .is-pending dt::before { background: #e2b04a; }
+.money-key .is-left dt::before { background: #dbe4f0; }
+.money-key dd { margin: 0; color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+.money-heading { margin: 34px 0 14px; }
+@media (max-width: 860px) { .money-top { grid-template-columns: minmax(0, 1fr); } }

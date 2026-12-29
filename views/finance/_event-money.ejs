@@ -1,0 +1,54 @@
+<%# Stand des aktuellen (oder ausgewählten) Events %>
+<section class="card event-money" id="event">
+  <p class="eyebrow"><%= ev.isCurrent ? 'Aktuelles Event' : 'Event' %></p>
+  <h2><a href="/mitgliederbereich/events/<%= ev.event.id %>"><%= ev.event.name %></a> <span class="muted small"><%= fmtDate(ev.event.date) %></span></h2>
+  <% if (ev.others.length > 1) { %>
+  <nav class="tabs" aria-label="Event wählen">
+    <% ev.others.forEach(function (o) { %>
+      <a class="tab <%= o.id === ev.event.id ? 'active' : '' %>" <%- o.id === ev.event.id ? 'aria-current="true"' : '' %> href="/mitgliederbereich/finanzen?event=<%= o.id %>#event"><%= o.name %></a>
+    <% }) %>
+  </nav>
+  <% } %>
+  <% if (ev.empty) { %>
+    <p class="muted">Für dieses Event sind noch kein Budget und keine Quittungen erfasst.</p>
+  <% } else { %>
+    <% if (ev.income) { %>
+      <p class="money-big <%= ev.left < 0 ? 'neg' : '' %>"><%= fmtCHF(Math.abs(ev.left)) %></p>
+      <p class="money-of"><%= ev.left < 0 ? 'über dem Budget von' : 'noch übrig von' %> <%= fmtCHF(ev.income) %></p>
+      <% const full = Math.max(ev.income, ev.spent + ev.pending); %>
+      <svg class="money-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+        <rect class="is-left" width="100" height="10"/>
+        <rect class="is-pending" width="<%= (ev.spent + ev.pending) / full * 100 %>" height="10"/>
+        <rect class="is-spent" width="<%= ev.spent / full * 100 %>" height="10"/>
+      </svg>
+    <% } else { %>
+      <p class="muted">Kein Budget erfasst.</p>
+    <% } %>
+    <dl class="money-key">
+      <div class="is-spent"><dt>Ausgegeben</dt><dd><%= fmtCHF(ev.spent) %></dd></div>
+      <% if (ev.pending) { %><div class="is-pending"><dt>In Prüfung</dt><dd><%= fmtCHF(ev.pending) %></dd></div><% } %>
+      <% if (ev.income && ev.left >= 0) { %><div class="is-left"><dt>Übrig</dt><dd><%= fmtCHF(ev.left) %></dd></div><% } %>
+    </dl>
+    <% if (ev.pendingIncome) { %><p class="muted small">Dazu kommen <%= fmtCHF(ev.pendingIncome) %> Einnahmen, die noch genehmigt werden müssen.</p><% } %>
+
+    <h3>Wer bekommt noch Geld?</h3>
+    <% if (!ev.persons.length && !ev.bills.length) { %>
+      <p class="muted">Von den genehmigten Ausgaben ist alles bezahlt.</p>
+    <% } else { %>
+      <ul class="money-lines">
+        <% ev.persons.forEach(function (p) { %>
+          <li>
+            <span class="money-what"><strong><%= p.id === currentUser.id ? 'Du' : p.name %></strong><span class="muted small"><%= p.school ? 'von der Schule' : 'vom Verein' %></span></span>
+            <strong class="money-amount"><%= fmtCHF(p.total) %></strong>
+          </li>
+        <% }) %>
+        <% ev.bills.forEach(function (t) { %>
+          <li>
+            <span class="money-what"><a href="/mitgliederbereich/finanzen/<%= t.id %>"><%= t.description %></a><span class="muted small">Rechnung, die Schule bezahlt sie direkt</span></span>
+            <strong class="money-amount"><%= fmtCHF(t.amount_cents) %></strong>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  <% } %>
+</section>
