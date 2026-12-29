@@ -31,7 +31,7 @@ HTTPS übernimmt ein vorgeschalteter Server, beim Hosting meistens der des Anbie
 4. Den Ordner verschlüsselt übertragen (z.B. SFTP) und auf dem Server als `DATA_DIR` verwenden. Kopien unterwegs löschen.
 5. Auf dem Server `npm ci --omit=dev` und `npm start`. Fehlt der Schlüssel oder passt er nicht, startet die Website nicht und sagt, was zu tun ist.
 6. `npm run online-check` ausführen. Login, ein Formular und einen gespeicherten Eintrag im Passwort-Speicher ausprobieren.
-7. Gibt es noch eine Kopie auf GitHub Pages: auf dem alten Computer die Website nochmals starten, `npm run pages -- umleiten https://www.beispiel.ch` ausführen, danach endgültig beenden. Sonst gibt es zwei Datenstände.
+7. Gibt es noch eine Kopie auf GitHub Pages: auf dem alten Computer die Website einmal mit `PAGES_MOVED_TO=https://www.beispiel.ch` starten, warten, bis die Kopie weiterleitet, danach endgültig beenden. Sonst gibt es zwei Datenstände.
 
 ## Datensicherung
 

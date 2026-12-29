@@ -15,7 +15,6 @@ const { passwordProblem } = require('../src/password-rules');
 const { reviewStamp } = require('../src/helpers');
 const { encrypt } = require('../src/vault');
 const { stripJpeg } = require('../src/photos');
-const { redirectFiles } = require('../src/pages');
 const Totp = require('../src/totp');
 const Reset = require('../src/password-reset');
 const Backup = require('../src/backup');
@@ -286,10 +285,4 @@ test('Fotos: Angaben im Hauptbild und angehängte Bilder verschwinden', () => {
   assert.ok(!clean.includes('ORT'));
   assert.deepEqual(clean, Buffer.concat([image('').subarray(0, 2), image('').subarray(6)]));
   assert.equal(stripJpeg(Buffer.from('kein Bild')), null);
-});
-
-test('die Kopie auf GitHub kann auf die neue Adresse weiterleiten', () => {
-  const files = redirectFiles(['index.html', '404.html', 'verein.html', 'anlaesse/3-anmelden.html', 'fotos/a.jpg'], 'https://www.beispiel.ch');
-  assert.deepEqual([...files.keys()].sort(), ['.nojekyll', '404.html', 'anlaesse/3-anmelden.html', 'index.html', 'verein.html']);
-  assert.match(files.get('anlaesse/3-anmelden.html').toString(), /url=https:\/\/www\.beispiel\.ch\/anlaesse\/3\/anmelden"/);
 });

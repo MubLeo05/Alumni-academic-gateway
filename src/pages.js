@@ -55,10 +55,30 @@ function rewriteLinks(body, pathname, prefix, found = () => {}) {
   }));
 }
 
+/** Nach dem Umzug: Jede Seite der Kopie leitet nur noch auf dieselbe Seite der neuen Adresse weiter (PAGES_MOVED_TO). */
+function movedTo() {
+  const url = (process.env.PAGES_MOVED_TO || '').replace(/\/+$/, '');
+  if (url && !/^https:\/\/[\w.-]+(\/[\w.-]+)*$/.test(url)) throw new Error('PAGES_MOVED_TO muss eine Adresse mit https:// sein');
+  return url;
+}
+const redirectPage = (url) => Buffer.from(`<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alumni Academic Gateway</title>
+  <link rel="canonical" href="${url}">
+  <meta http-equiv="refresh" content="0; url=${url}">
+</head>
+<body><p>Unsere Website ist umgezogen: <a href="${url}">${url}</a></p></body>
+</html>
+`);
+
 /** Alle öffentlichen Seiten samt Bildern: Map Dateiname -> Inhalt. Folgt den Links ab der Startseite. */
 async function collect() {
   publicUrl = await findPublicUrl();
   const files = new Map([['.nojekyll', Buffer.alloc(0)]]);
+  const pages = new Map(); // Datei -> Adresse, nur HTML-Seiten
   const queue = ['/'];
   while (queue.length) {
     const pathname = queue.shift();
@@ -66,6 +86,7 @@ async function collect() {
     if (files.has(file)) continue;
     let body = await load(pathname);
     if (file.endsWith('.html')) {
+      pages.set(file, pathname);
       // Links relativ machen: Die Kopie liegt unter …github.io/<Repository>/, später evtl. unter einer eigenen Adresse
       body = rewriteLinks(body, pathname, file.includes('/') ? '../' : '', (link) => queue.push(link));
     }
@@ -73,7 +94,11 @@ async function collect() {
   }
   // Fehlerseite: GitHub zeigt sie unter jeder falschen Adresse an, deshalb brauchen ihre Links die ganze Adresse
   if (publicUrl) files.set('404.html', rewriteLinks(await load('/404', 404), '/404', `${publicUrl}/`));
-  return files;
+  const target = movedTo();
+  if (!target) return files;
+  const moved = new Map([['.nojekyll', Buffer.alloc(0)], ['404.html', redirectPage(`${target}/`)]]);
+  for (const [file, pathname] of pages) moved.set(file, redirectPage(target + pathname));
+  return moved;
 }
 
 function writeFiles(files, dir) {
@@ -179,30 +204,6 @@ async function exportTo(dir, from) {
   return [...files.keys()];
 }
 
-/** Nach dem Umzug auf einen eigenen Server: Jede Seite der Kopie leitet auf dieselbe Seite der neuen Adresse weiter, Fotos verschwinden. */
-function redirectFiles(names, target) {
-  const page = (url) => Buffer.from(`<!DOCTYPE html>
-<html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Alumni Academic Gateway</title>
-<meta http-equiv="refresh" content="0; url=${url}"><link rel="canonical" href="${url}"></head>
-<body><p>Unsere Website ist umgezogen: <a href="${url}">${url}</a></p></body></html>
-`);
-  const files = new Map([['.nojekyll', Buffer.alloc(0)], ['404.html', page(`${target}/`)]]);
-  for (const name of names) {
-    if (!name.endsWith('.html') || name === '404.html') continue;
-    const pathname = name === 'index.html' ? '/' : `/${name.slice(0, -5).replace(/^(anlaesse\/\d+)-anmelden$/, '$1/anmelden')}`;
-    files.set(name, page(target + pathname));
-  }
-  return files;
-}
-
-/** Ersetzt die Kopie auf GitHub durch Weiterleitungen und schaltet das automatische Hochladen aus. Die alte Website muss noch laufen. */
-async function publishRedirect(target, from) {
-  origin = from;
-  const files = redirectFiles([...(await collect()).keys()], target);
-  setPagesEnabled(false);
-  await upload(files);
-}
-
 const pagesState = () => ({ enabled: pagesEnabled(), minutes: EVERY_MINUTES, error: state.error, publishedAt: getSetting('pages_published_at') });
 
-module.exports = { STATIC_HEADER, publishPages, startPages, exportTo, pagesState, pagesEnabled, setPagesEnabled, missing, pagesUrl, redirectFiles, publishRedirect };
+module.exports = { STATIC_HEADER, publishPages, startPages, exportTo, pagesState, pagesEnabled, setPagesEnabled, missing, pagesUrl };
