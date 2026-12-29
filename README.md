@@ -7,7 +7,7 @@ Website des Alumni-Vereins: eine **öffentliche Vereinswebsite** (`/`) und der *
 | Seite | Inhalt |
 |---|---|
 | `/` | Startseite mit Einleitung und den nächsten Anlässen |
-| `/verein` | Über den Verein, optional der Vorstand mit Ämtern |
+| `/verein` | Über den Verein, optional der Vorstand mit Ämtern, Abschluss und aktueller Tätigkeit |
 | `/anlaesse` | Anlässe, die beim Event als «öffentlich» markiert sind (eigener öffentlicher Text, die interne Beschreibung bleibt intern) |
 | `/anlaesse/:id` | Rückblick auf einen vergangenen Anlass (Text und Fotos), auf der Event-Seite im Mitgliederbereich erfasst |
 | `/anlaesse/:id/anmelden` | Verbindliche Anmeldung zu einem Anlass (Name, E-Mail und Zusage zum Teilnahmebeitrag); landet in der Gästeliste. Pro Event unter «Bearbeiten» einschaltbar, mit Anmeldefrist, eigene Zusatzfragen auf der Event-Seite |
@@ -18,7 +18,7 @@ Website des Alumni-Vereins: eine **öffentliche Vereinswebsite** (`/`) und der *
 
 Alle Texte bearbeitet der Admin unter **Admin → Öffentliche Website**.
 
-Dort lädt er auch die Fotos des Vorstands hoch und wählt den Ausschnitt (verschieben und vergrössern). Öffentlich ist nur der Ausschnitt; das ganze Foto bleibt in `data/fotos` und ist nur für den Vorstand abrufbar, damit der Ausschnitt später änderbar bleibt.
+Dort trägt er auch Abschluss, Jahr und aktuelle Tätigkeit des Vorstands ein, lädt die Fotos hoch und wählt den Ausschnitt (verschieben und vergrössern). Öffentlich ist nur der Ausschnitt; das ganze Foto bleibt in `data/fotos` und ist nur für den Vorstand abrufbar, damit der Ausschnitt später änderbar bleibt.
 
 ## Mitgliederbereich
 

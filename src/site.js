@@ -108,7 +108,7 @@ const FIELDS = {
 };
 
 const FLAGS = {
-  show_board: { label: 'Vorstand (Namen und Ämter) auf der Seite «Verein» zeigen', default: '0' },
+  show_board: { label: 'Vorstand (Namen, Ämter, Abschluss und Tätigkeit) auf der Seite «Verein» zeigen', default: '0' },
   show_fee: { label: 'Mitgliederbeitrag der aktuellen Periode bei «Mitglied werden» zeigen', default: '1' },
 };
 

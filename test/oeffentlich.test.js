@@ -145,3 +145,28 @@ test('Beträge und Daten werden streng gelesen', () => {
   assert.deepEqual(['80', '12,5', "1'234.50", '0', '-5', '1.234', 'abc'].map(parseAmount), [8000, 1250, 123450, null, null, null, null]);
   assert.deepEqual(['2026-12-28', '2028-02-29', '2026-02-29', '2026-02-31', '2026-13-01', '28.12.2026'].map(isIsoDate), [true, true, false, false, false, false]);
 });
+
+test('Abschluss und Tätigkeit des Vorstands stehen auf der Seite «Verein», leere Angaben fehlen', async () => {
+  const { id } = db.prepare("SELECT id FROM users WHERE username = 'quaestor'").get();
+  const url = '/mitgliederbereich/admin/website/vorstand';
+  const fields = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [`${k}_${id}`, v]));
+  db.prepare("INSERT INTO settings (key, value) VALUES ('site_show_board', '1') ON CONFLICT(key) DO UPDATE SET value = '1'").run();
+  assert.doesNotMatch((await visit().get('/verein')).text, /<dt>(Abschluss|Aktuell)<\/dt>/);
+
+  db.prepare("UPDATE users SET must_change_password = 0, password_hash = (SELECT password_hash FROM users WHERE id = ?) WHERE username = 'test.admin'").run(id);
+  const admin = await visit().login('test.admin');
+  await admin.post(url, fields({ degree: 'Matura', degree_year: '2021', occupation: 'Studium <Physik>' }));
+  const { text } = await visit().get('/verein');
+  assert.match(text, /<dt>Abschluss<\/dt><dd>Matura 2021<\/dd>/);
+  assert.match(text, /<dt>Aktuell<\/dt><dd>Studium &lt;Physik&gt;<\/dd>/);
+
+  for (const wrong of [{ degree: 'Matura', degree_year: String(YEAR + 1) }, { degree: 'Matura', degree_year: 'abcd' }, { degree: '', degree_year: '2020' }]) await admin.post(url, fields(wrong));
+  const member = await visit().login('mitglied');
+  assert.equal((await member.post(url, fields({ degree: 'Falsch' }))).status, 403);
+  assert.match((await visit().get('/verein')).text, /Matura 2021/);
+
+  await admin.post(url, fields({ degree: 'Matura', degree_year: '', occupation: '' }));
+  const after = (await visit().get('/verein')).text;
+  assert.match(after, /<dd>Matura<\/dd>/);
+  assert.doesNotMatch(after, /<dt>Aktuell<\/dt>/);
+});
