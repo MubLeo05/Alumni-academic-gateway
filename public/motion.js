@@ -1,53 +1,12 @@
 'use strict';
 // Bewegung auf allen Seiten (Aussehen in motion.css), auch auf der Kopie bei GitHub Pages:
-// 1. leuchtender Rand, solange die Website lädt  2. Knöpfe geben beim Drücken nach und federn zurück
-// 3. Beschriftungen wechseln Buchstabe für Buchstabe  4. Symbole wechseln weich
-// Steht ohne «defer» im Kopf der Seite, damit der Rand schon beim Laden leuchtet. app.js benutzt window.aagMotion.
+// 1. Knöpfe geben beim Drücken nach und federn zurück  2. Symbole wechseln weich
+// 3. Beschriftungen wechseln Buchstabe für Buchstabe. app.js benutzt window.aagMotion und muss danach geladen werden.
 window.aagMotion = (() => {
-  const root = document.documentElement;
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
   const SPRING = 'cubic-bezier(.34, 1.56, .64, 1)';
 
-  // ---------- 1. Leuchtender Rand ----------
-  const MIN_GLOW = 500; // so lange mindestens, sonst wäre es bei schnellen Seiten nur ein Flackern
-  const MAX_GLOW = 25000; // falls nie eine neue Seite kommt, z.B. bei einem Download oder ohne Internet
-  let glowTimer = 0;
-  let turnTimer = 0;
-  const glow = (on) => {
-    clearTimeout(glowTimer);
-    clearTimeout(turnTimer);
-    root.classList.toggle('is-loading', on);
-    // Das Licht dreht weiter, bis der Rand ganz ausgeblendet ist. Danach steht es still und braucht keine Rechenleistung.
-    if (on) root.classList.add('is-glowing');
-    else turnTimer = setTimeout(() => root.classList.remove('is-glowing'), 750);
-    if (on) glowTimer = setTimeout(glow, MAX_GLOW, false);
-  };
-  glow(true);
-  const started = performance.now();
-  window.addEventListener('load', () => {
-    clearTimeout(glowTimer);
-    glowTimer = setTimeout(glow, Math.max(0, MIN_GLOW - (performance.now() - started)), false);
-  });
-  // Mit «Zurück» kommt die Seite so aus dem Speicher, wie sie verlassen wurde
-  window.addEventListener('pageshow', (ev) => { if (ev.persisted) glow(false); });
-  window.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') glow(false); }); // Laden abgebrochen
-  // Am Fenster hören: Dann ist schon klar, ob ein anderes Skript den Klick oder das Absenden abgebrochen hat
-  window.addEventListener('click', (ev) => {
-    const a = ev.target.closest?.('a[href]');
-    if (!a || ev.defaultPrevented || ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
-    if (a.origin !== window.location.origin || (a.target && a.target !== '_self') || a.hasAttribute('download') || a.pathname.endsWith('.csv')) return;
-    if (a.hash && a.pathname + a.search === window.location.pathname + window.location.search) return; // Sprung auf derselben Seite
-    glow(true);
-  });
-  window.addEventListener('submit', (ev) => { if (!ev.defaultPrevented && ev.target.target !== '_blank') glow(true); });
-
-  /** Rand für einen Abruf im Hintergrund, aber nur, wenn er spürbar dauert. */
-  const glowWhile = async (promise) => {
-    const wait = setTimeout(glow, 250, true);
-    try { return await promise; } finally { clearTimeout(wait); glow(false); }
-  };
-
-  // ---------- 2. Knöpfe: drücken macht sie breit und flach, beim Loslassen strecken sie sich und federn aus ----------
+  // ---------- 1. Knöpfe: drücken macht sie breit und flach, beim Loslassen strecken sie sich und federn aus ----------
   const BUTTONS = '.btn, .pay-btn, .btn-icon, .tab, .pub-menu-btn';
   let pressed = null;
   const press = (el) => {
@@ -89,7 +48,7 @@ window.aagMotion = (() => {
     if (el && ev.isTrusted) { release(); press(el); release(); }
   });
 
-  // ---------- 4. Symbole ----------
+  // ---------- 2. Symbole ----------
   const ICONS = {
     copy: 'M9 9h11v11H9zM15 9V4H4v11h5',
     check: 'M4.5 12.5l5 5L19.5 7',
@@ -247,5 +206,5 @@ window.aagMotion = (() => {
     });
   });
 
-  return { glow, glowWhile, morph, swapIcon, pop, busy };
+  return { morph, swapIcon, pop, busy };
 })();

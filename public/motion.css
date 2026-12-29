@@ -1,23 +1,4 @@
-/* Bewegung: leuchtender Rand beim Laden, federnde Knöpfe, wechselnde Beschriftungen und Symbole (motion.js) */
-
-/* ---------- Leuchtender Rand: Ein Licht in den Farben der Website läuft um das Fenster, solange etwas lädt ---------- */
-@property --glow-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-html::before {
-  --edge: clamp(16px, 2.4vw, 34px);
-  content: ''; position: fixed; inset: 0; z-index: 1000; pointer-events: none; opacity: 0; visibility: hidden;
-  background: conic-gradient(from var(--glow-angle), #4a6da6, #8db8ff 14%, #4a6da6 30%, #2f6fe0 48%, #a9c8ff 62%, #4a6da6 78%, #2f6fe0 90%, #4a6da6);
-  /* Vom Rand nach innen auslaufend. Die vier Verläufe zählen zusammen. */
-  --fade: linear-gradient(to right, #000, rgba(0, 0, 0, .35) calc(var(--edge) * .35), transparent var(--edge)), linear-gradient(to left, #000, rgba(0, 0, 0, .35) calc(var(--edge) * .35), transparent var(--edge)),
-    linear-gradient(to bottom, #000, rgba(0, 0, 0, .35) calc(var(--edge) * .35), transparent var(--edge)), linear-gradient(to top, #000, rgba(0, 0, 0, .35) calc(var(--edge) * .35), transparent var(--edge));
-  -webkit-mask-image: var(--fade); mask-image: var(--fade);
-  transition: opacity .7s ease-out, visibility 0s .7s;
-}
-html.is-loading::before { opacity: 1; visibility: visible; transition: opacity .25s ease-out; }
-@media (prefers-reduced-motion: no-preference) {
-  html::before { animation: glow-turn 2.4s linear infinite paused; }
-  html.is-glowing::before { animation-play-state: running; }
-}
-@keyframes glow-turn { to { --glow-angle: 360deg; } }
+/* Bewegung: federnde Knöpfe, wechselnde Beschriftungen und Symbole (motion.js) */
 
 /* ---------- Knöpfe: Drücken und Loslassen macht motion.js, beim Darüberfahren ein kleiner Hüpfer ---------- */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
@@ -53,4 +34,3 @@ html.is-loading::before { opacity: 1; visibility: visible; transition: opacity .
   .pub-menu-btn span { transition: transform .55s cubic-bezier(.34, 1.56, .64, 1), opacity .25s, scale .35s ease-out; }
   .menu-open .pub-menu-btn span:nth-child(2) { scale: 0 1; }
 }
-@media print { html::before { display: none; } }

@@ -177,7 +177,7 @@ test('Animationen sind auf allen Seiten eingebunden, auch auf der Kopie für Git
   for (const url of ['/', '/kontakt', '/mitgliederbereich/login']) {
     const { text } = await visitor.get(url);
     assert.match(text, /motion\.css/);
-    // Ohne defer und vor app.js, weil app.js window.aagMotion braucht
+    // Vor app.js, weil app.js window.aagMotion braucht
     assert.match(text, /<script src="\/static\/motion\.js[^>]*"><\/script>[\s\S]*app\.js/);
   }
   const { text } = await visitor.request('/kontakt', { headers: { 'X-Static-Site': '1' } });
