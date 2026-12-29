@@ -85,7 +85,8 @@ function today() {
 }
 
 function str(v, max = 2000) {
-  return typeof v === 'string' ? v.trim().slice(0, max) : '';
+  // Browser schicken Zeilenumbrüche als zwei Zeichen, zählen sie bei maxlength aber als eines
+  return typeof v === 'string' ? v.replace(/\r\n/g, '\n').trim().slice(0, max) : '';
 }
 
 function flash(req, type, message) {
@@ -195,5 +196,5 @@ function locals(req, res, next) {
 module.exports = {
   POSITIONS, STATUS_LABELS, CHOICE_LABELS, PAID_BY, paidByLabel, settledLabel,
   fmtCHF, fmtDate, fmtDateLong, fmtDateTime, parseAmount, centsToInput, isIsoDate, today, str, stamp, isStale, staleMessage, nextPath, loginUrl, refererPath, pollResult,
-  flash, randomPassword, removeFile, toCsv, locals,
+  flash, randomPassword, removeFile, toCsv, locals, assetVersion,
 };

@@ -6,6 +6,7 @@ const { db, UPLOAD_DIR } = require('./db');
 const { removeFile, flash, nextPath, loginUrl, refererPath } = require('./helpers');
 const { missingVotes } = require('./elections');
 const { isTestPhase } = require('./testphase');
+const { once } = require('./once');
 
 const USER_SQL = 'SELECT id, username, display_name, email, role, position, account_type, active, must_change_password FROM users WHERE id = ?';
 
@@ -82,17 +83,17 @@ function readOnlyWhileImpersonating(req, res, next) {
  * Startseite, eigenes Konto, Dokumente (Statuten, Protokolle), Quittung einreichen, eigene Quittungen (inkl. Beleg) und das Bestätigen
  * der eigenen Rückerstattung. Alles andere (Finanzen, Abstimmungen, Events, Mitglieder, Passwörter, Admin) ist gesperrt.
  */
-// Seiten der öffentlichen Vereinswebsite (für alle erreichbar, auch ohne Login)
-const PUBLIC_PATHS = ['/', '/verein', '/anlaesse', '/mitglied-werden', '/kontakt', '/datenschutz'];
-
-// Express behandelt «/finanzen/neu/» wie «/finanzen/neu», die Prüfungen hier also auch
-const cleanPath = (req) => req.path.replace(/(.)\/+$/, '$1');
+// Alles ausserhalb von /mitgliederbereich gehört zur öffentlichen Vereinswebsite (für alle erreichbar, auch ohne Login).
+// Unbekannte Adressen erhalten dort die normale Fehlerseite.
+const isPublic = (req) => !/^\/+mitgliederbereich(\/|$)/i.test(req.path);
+/** Adresse ohne Schrägstrich am Ende: /wahlen/ ist dieselbe Seite wie /wahlen. */
+const cleanPath = (req) => req.path.replace(/\/+$/, '') || '/';
 
 function memberAccessGuard(req, res, next) {
   if (!req.user || req.user.account_type !== 'mitglied') return next();
+  if (isPublic(req)) return next();
   const p = cleanPath(req);
-  if (/^\/anlaesse\/\d+(\/anmelden)?$/.test(p) || /^\/fotos\/[\w.-]+$/.test(p)) return next();
-  if (PUBLIC_PATHS.includes(p) || p === '/mitgliederbereich' || p === '/mitgliederbereich/login' || p === '/mitgliederbereich/logout'
+  if (p === '/mitgliederbereich' || p === '/mitgliederbereich/login' || p === '/mitgliederbereich/logout'
     || p.startsWith('/mitgliederbereich/konto') || p === '/mitgliederbereich/ansicht/beenden') return next();
   if (/^\/mitgliederbereich\/anmeldung\/\d+\/(ja|nein)$/.test(p)) return next();
   if (/^\/mitgliederbereich\/wahlen(\/\d+(\/(stimme|kandidatur|kandidatur-zurueck))?)?$/.test(p)) return next();
@@ -123,9 +124,9 @@ function schoolAccessGuard(req, res, next) {
   const reading = req.method === 'GET' || req.method === 'HEAD';
   // Eigenes Konto, An- und Abmelden, «Ansicht als …»
   if (['/mitgliederbereich/login', '/mitgliederbereich/logout', '/mitgliederbereich/konto', '/mitgliederbereich/konto/profil', '/mitgliederbereich/konto/passwort', '/mitgliederbereich/ansicht/beenden'].includes(p)) return next();
-  if (p === '/kontakt') return next(); // öffentliches Formular
-  if (reading && (PUBLIC_PATHS.includes(p) || p === '/mitgliederbereich' || p === '/mitgliederbereich/schule'
-    || /^\/mitgliederbereich\/schule\/abrechnung\/\d+(\/quittung\/\d+)?$/.test(p) || /^\/anlaesse\/\d+$/.test(p) || /^\/fotos\/[\w.-]+$/.test(p))) return next();
+  if (p === '/kontakt' || p === '/mitglied-werden') return next(); // öffentliche Formulare
+  if (reading && ((isPublic(req) && !/^\/anlaesse\/[^/]+\/anmelden$/i.test(p)) || p === '/mitgliederbereich' || p === '/mitgliederbereich/schule'
+    || /^\/mitgliederbereich\/schule\/abrechnung\/\d+(\/quittung\/\d+)?$/.test(p))) return next();
   return res.status(403).render('error', {
     title: 'Kein Zugriff',
     message: 'Das Login der Schule ist nur zum Lesen: geplante Events, Budgets und Schlussabrechnungen mit den Quittungen.',
@@ -179,9 +180,26 @@ const UPLOAD_PATHS = [
   /^\/mitgliederbereich\/events\/\d+\/(dateien|titelbild|rueckblick\/fotos)$/,
 ];
 
+// Der Schlüssel im Formular ist bei jedem Aufbau einer Seite ein anderer: Zufallszahl und Prüfsumme mit dem Geheimnis der Sitzung.
+// So lässt sich ein mehrfach abgeschicktes Formular erkennen (siehe src/once.js).
+const signToken = (nonce, secret) => `${nonce}.${crypto.createHmac('sha256', secret).update(nonce).digest('hex')}`;
+
+function validToken(req) {
+  const token = req.body && req.body._csrf;
+  if (typeof token !== 'string' || !req.session.csrf) return false;
+  const expected = Buffer.from(signToken(token.split('.')[0], req.session.csrf));
+  const given = Buffer.from(token);
+  return given.length === expected.length && crypto.timingSafeEqual(given, expected);
+}
+
+// Diese Formulare zeigen bei einem abgelaufenen Schlüssel selbst eine Meldung und behalten die Eingaben (req.formExpired).
+// Ihre Routen dürfen dann nichts speichern!
+const KEEPS_INPUT = /^\/(kontakt|mitglied-werden|anlaesse\/[^/]+\/anmelden|mitgliederbereich\/login)$/;
+const EXPIRED = 'Die Seite war zu lange offen oder du hast dich inzwischen an- oder abgemeldet. Deine Eingaben sind noch da. Bitte prüfe sie und schick das Formular nochmals ab.';
+
 function csrf(req, res, next) {
   if (!req.session.csrf) req.session.csrf = crypto.randomBytes(24).toString('hex');
-  res.locals.csrf = req.session.csrf;
+  res.locals.csrf = signToken(crypto.randomBytes(12).toString('hex'), req.session.csrf);
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
   // Formulare mit Datei werden erst nach dem Upload-Parser geprüft (siehe withUpload). Das gilt nur für diese Adressen:
   // Überall sonst würde niemand mehr nachprüfen.
@@ -190,31 +208,16 @@ function csrf(req, res, next) {
 }
 
 function verifyCsrf(req, res, next) {
-  const token = req.body && req.body._csrf;
-  const expected = req.session.csrf || '';
-  if (
-    typeof token === 'string' &&
-    token.length === expected.length &&
-    crypto.timingSafeEqual(Buffer.from(token), Buffer.from(expected))
-  ) {
-    return next();
-  }
+  if (validToken(req)) return next();
+  if (req.body && KEEPS_INPUT.test(cleanPath(req))) { req.formExpired = EXPIRED; return next(); }
+  if (!req.user && cleanPath(req) === '/mitgliederbereich/logout') return res.redirect('/mitgliederbereich/login'); // schon abgemeldet
   if (req.file) removeFile(req.file.path);
   (req.files || []).forEach((f) => removeFile(f.path));
-  const inside = /^\/mitgliederbereich\//.test(req.originalUrl);
-  if (/^\/mitgliederbereich\/login\/?$/.test(req.path)) {
-    // z.B. Login-Seite lange offen, oder zweimal getippt: Beim zweiten Mal ist man schon angemeldet
-    if (req.user) return res.redirect(nextPath(req.body && req.body.weiter) || '/mitgliederbereich');
-    flash(req, 'error', 'Die Login-Seite war zu lange offen. Bitte melde dich nochmals an.');
-    return res.redirect(loginUrl(req.body && req.body.weiter));
-  }
-  if (inside && !req.user) return askLogin(req, res);
-  // Zweimal auf «Ansicht als …» oder «Zurück zu …» getippt: Der erste Klick hat schon gewechselt
-  if (/^\/mitgliederbereich\/(admin\/benutzer\/\d+\/ansicht|ansicht\/beenden)$/.test(req.path)) return res.redirect('/mitgliederbereich');
+  if (!isPublic(req) && !req.user) return askLogin(req, res);
   const back = nextPath(refererPath(req));
   res.status(403).render('error', {
     title: 'Ungültige Anfrage',
-    message: 'Das Formular ist abgelaufen, es wurde nichts gespeichert. Das passiert, wenn du dich inzwischen neu angemeldet oder das Konto gewechselt hast. Bitte lade die Seite neu und versuche es nochmals.',
+    message: 'Das Formular ist abgelaufen, es wurde nichts gespeichert. Das passiert, wenn du dich inzwischen neu angemeldet oder das Konto gewechselt hast. Öffne das Formular nochmals und versuche es erneut.',
     formExpired: true, back,
   });
 }
@@ -226,7 +229,8 @@ function fixName(file) {
   if (!fixed.includes('\uFFFD')) file.originalname = fixed;
 }
 
-const ALLOWED_EXT = new Set(['.pdf', '.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif']);
+// Ohne HEIC (Fotoformat des iPhones): Das können viele Computer nicht anzeigen. Der Browser wandelt solche Fotos vorher in JPG um (app.js).
+const ALLOWED_EXT = new Set(['.pdf', '.jpg', '.jpeg', '.png', '.webp']);
 const MAX_MB = 10;
 
 const upload = multer({
@@ -242,7 +246,9 @@ const upload = multer({
     fixName(file);
     const ext = path.extname(file.originalname).toLowerCase();
     if (ALLOWED_EXT.has(ext)) return cb(null, true);
-    const err = new Error('Nur PDF- oder Bilddateien (JPG, PNG, WEBP, HEIC) sind erlaubt.');
+    const err = new Error(['.heic', '.heif'].includes(ext)
+      ? 'HEIC-Fotos können nicht alle Computer anzeigen. Speichere das Foto als JPG oder mach davon einen Screenshot, und lade das hoch.'
+      : 'Nur PDF- oder Bilddateien (JPG, PNG, WEBP) sind erlaubt.');
     err.code = 'BAD_TYPE';
     cb(err);
   },
@@ -263,13 +269,14 @@ function withUpload(field) {
         next();
       }),
     verifyCsrf,
+    once,
   ];
 }
 
 // ---------- Mehrere Dateien (Ordner pro Event) ----------
 // Keine HTML-, SVG- oder Programmdateien: die könnten im Browser Code ausführen.
 const DOC_EXT = new Set([
-  ...ALLOWED_EXT, '.gif', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.odt', '.ods', '.odp',
+  ...ALLOWED_EXT, '.heic', '.heif', '.gif', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.odt', '.ods', '.odp',
   '.txt', '.csv', '.zip', '.mp4', '.mov', '.mp3', '.key', '.pages', '.numbers', '.ai', '.psd', '.indd',
 ]);
 const DOCS_MAX_MB = 50;
@@ -308,6 +315,7 @@ function withUploads(field) {
         next();
       }),
     verifyCsrf,
+    once,
   ];
 }
 

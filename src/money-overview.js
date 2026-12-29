@@ -24,12 +24,12 @@ const ORDER = 'ORDER BY e.date DESC, s.display_name COLLATE NOCASE, t.date, t.id
 
 /** Wie weit ist eine offene Rückzahlung? Bei der Schule bestätigt die Person den Erhalt selbst. */
 function refundState(t) {
-  if (bySchool(t)) return 'Die Schule zahlt zurück.';
+  if (bySchool(t)) return 'zahlt die Schule';
   if (t.event_closed_at) {
-    return t.approved_praes_at && t.approved_quaestor_at ? 'Der Verein zahlt zurück. Freigegeben, die Überweisung folgt.'
-      : 'Der Verein zahlt zurück. Präsidium und Quästor müssen die Abrechnung noch freigeben.';
+    return t.approved_praes_at && t.approved_quaestor_at ? 'zahlt der Verein, Überweisung folgt'
+      : 'zahlt der Verein, Freigabe fehlt noch';
   }
-  return directPayoutBlocker(t) ? 'Der Verein zahlt zurück, sobald das Event abgerechnet ist.' : 'Der Verein zahlt zurück. Der Quästor überweist.';
+  return directPayoutBlocker(t) ? 'zahlt der Verein, nach der Abrechnung' : 'zahlt der Verein';
 }
 
 /** Alles, was eine Person privat ausgelegt und noch nicht zurückbekommen hat, pro Event und Zahler zusammengefasst. */

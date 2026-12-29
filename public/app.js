@@ -70,14 +70,35 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Nur einmal absenden: Knopf sperren und Text wechseln
-  document.querySelectorAll('form[data-once]').forEach((form) => {
-    const button = form.querySelector('button[type="submit"]');
-    const label = button.textContent;
-    form.addEventListener('submit', () => { button.disabled = true; button.textContent = form.dataset.once; });
-    // Mit «Zurück» wieder auf der Seite: Knopf freigeben
-    window.addEventListener('pageshow', () => { button.disabled = false; button.textContent = label; });
+  // Alle Formulare nur einmal absenden: Knöpfe sperren, bei data-once="…" auch den Text wechseln.
+  // Der Server erkennt Doppelte zusätzlich selbst (src/once.js).
+  const sent = new Map(); // Formular -> freigeben
+  document.addEventListener('submit', (ev) => {
+    const form = ev.target;
+    // Abgebrochen (Sicherheitsabfrage) oder von einem Skript unten übernommen
+    if (ev.defaultPrevented || form.method !== 'post') return;
+    if (sent.has(form)) { ev.preventDefault(); return; }
+    const buttons = [...form.elements].filter((el) => el.type === 'submit' && !el.disabled);
+    const labelled = form.dataset.once ? buttons[0] : null;
+    const label = labelled && labelled.textContent;
+    let timer = 0;
+    sent.set(form, () => {
+      clearTimeout(timer);
+      sent.delete(form);
+      buttons.forEach((b) => { b.disabled = false; });
+      if (labelled) labelled.textContent = label;
+    });
+    // Erst nach dem Absenden sperren: Ein gesperrter Knopf würde seinen Wert nicht mitschicken
+    setTimeout(() => {
+      if (!sent.has(form)) return;
+      buttons.forEach((b) => { b.disabled = true; });
+      if (labelled) labelled.textContent = form.dataset.once;
+    });
+    // Falls nie eine Antwort kommt, z.B. ohne Internet
+    timer = setTimeout(() => sent.get(form)?.(), 20000);
   });
+  // Mit «Zurück» wieder auf der Seite: Knöpfe freigeben
+  window.addEventListener('pageshow', () => [...sent.values()].forEach((release) => release()));
 
   // Gästeliste durchsuchen
   const search = document.getElementById('guest-search');
@@ -120,7 +141,7 @@ document.addEventListener('DOMContentLoaded', () => {
           if (el.tagName === 'METER') el.value = value;
           else el.textContent = value;
         });
-        if (search && search.value) { search.value = ''; search.dispatchEvent(new Event('input')); search.focus(); }
+        if (search && search.value) { search.value = ''; search.dispatchEvent(new Event('input')); if (window.matchMedia('(hover: hover)').matches) search.focus(); else search.blur(); }
       } catch (err) {
         // Fallback: normales Absenden (zeigt auch Fehlermeldungen an)
         form.submit();
@@ -251,6 +272,33 @@ document.addEventListener('DOMContentLoaded', () => {
     accountRadios.forEach((r) => r.addEventListener('change', updateAccount));
     updateAccount();
   }
+
+  // Quittungen und Dokumente: HEIC-Fotos vom iPhone in JPG umwandeln, sonst sehen andere sie nicht
+  document.querySelectorAll('input[data-photo-jpg]').forEach((input) => {
+    input.addEventListener('change', async () => {
+      const file = input.files[0];
+      if (!file || !(/\.hei[cf]$/i.test(file.name) || /^image\/hei[cf]/.test(file.type))) return;
+      const button = input.form.querySelector('button[type="submit"]');
+      button.disabled = true;
+      try {
+        const img = await createImageBitmap(file);
+        const f = Math.min(1, 2400 / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * f);
+        canvas.height = Math.round(img.height * f);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        img.close();
+        const blob = await new Promise((resolve, reject) => { canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Kein Bild'))), 'image/jpeg', 0.88); });
+        const dt = new DataTransfer();
+        dt.items.add(new File([blob], file.name.replace(/\.[^.]*$/, '') + '.jpg', { type: 'image/jpeg' }));
+        input.files = dt.files;
+      } catch {
+        input.value = '';
+        window.alert(`Dein Browser kann «${file.name}» nicht umwandeln. Speichere das Foto als JPG oder mach davon einen Screenshot, und lade das hoch.`);
+      }
+      button.disabled = false;
+    });
+  });
 
   // Fotos vor dem Hochladen im Browser verkleinern (spart Zeit und entfernt den Aufnahmeort)
   document.querySelectorAll('form[data-resize-photos]').forEach((form) => {

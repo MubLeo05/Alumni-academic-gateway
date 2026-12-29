@@ -48,6 +48,11 @@ router.post('/login', async (req, res, next) => {
   const ipKey = `ip|${req.ip}`;
   const key = `${req.ip}|${username.toLowerCase()}`;
   const target = nextPath(req.body.weiter);
+  if (req.formExpired && req.user) return res.redirect(target || '/mitgliederbereich'); // in einem anderen Fenster schon angemeldet
+  if (req.formExpired) {
+    res.locals.flash = [{ type: 'error', message: 'Die Seite war zu lange offen. Bitte melde dich nochmals an.' }];
+    return res.status(403).render('login', { title: 'Login', username, next: target });
+  }
 
   if (isLocked(key, MAX_ATTEMPTS) || isLocked(ipKey, MAX_ATTEMPTS_IP)) {
     flash(req, 'error', 'Zu viele Fehlversuche. Bitte warte 15 Minuten.');

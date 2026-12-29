@@ -158,6 +158,7 @@ Unter **Admin → Öffentliche Website → Im Internet (GitHub Pages)** lassen s
 - Login und Mitgliederbereich gibt es dort nicht. Statt der Formulare (Kontakt, Mitglied werden, Anmeldung zu Anlässen) öffnet sich eine vorbereitete E-Mail an die Kontakt-E-Mail.
 - Die Kopie holt verlinkte Seiten und ihre ersten Bilder im Voraus (`public/preload.js`), damit der Seitenwechsel schnell geht. Die laufende Website tut das nicht.
 - Beim Teilen eines Links (z.B. WhatsApp) erscheint eine Vorschau mit Titel, Text und Foto. Falsche Adressen zeigen eine eigene Fehlerseite (`404.html`).
+- Nach dem Umzug auf eine eigene Adresse: Website mit `PAGES_MOVED_TO=https://…` starten. Dann leitet jede Seite der Kopie auf dieselbe Seite der neuen Adresse weiter.
 - Nur anschauen, ohne etwas hochzuladen (die Website muss laufen): `npm run pages -- <Ordner>`
 
 ## Online stellen
@@ -178,6 +179,7 @@ Weitere Einstellungen: siehe [`.env.example`](.env.example).
 - Seiten hinter dem Login werden nicht im Browser gespeichert. Läuft die Anmeldung während des Schreibens ab, geht es nach dem Login zurück zum Formular, und der getippte Text ist wieder da (nicht aber Passwörter und Dateien)
 - Formulare schicken mit, welchen Stand man gesehen hat (Feld `seen`, siehe `stamp` in `src/helpers.js`): Hat jemand inzwischen etwas geändert, wird nichts still überschrieben, genehmigt oder unterschrieben
 - Ein Event lässt sich erst abschliessen, wenn Quittungen geprüft und Teilnahmebeiträge genehmigt sind. Ein abgeschlossenes Event muss man vor dem Löschen wieder öffnen
+- Mehrfach abgeschickte Formulare (Doppelklick) werden nur einmal ausgeführt (`src/once.js`)
 - CSRF-Schutz für alle Formulare, Session-Cookies `HttpOnly` + `SameSite`
 - Belege sind nur für eingeloggte Personen abrufbar; nur PDF und Bilder bis 10 MB
 - Deaktivierte Konten werden sofort abgemeldet

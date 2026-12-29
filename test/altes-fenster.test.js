@@ -169,9 +169,10 @@ test('abgelaufene Anmeldung: klare Meldung und danach zurück zum Formular', asy
   assert.equal((await new Visitor(origin).request(`${BASE}/passwoerter/1/anzeigen`, { method: 'POST', body: new URLSearchParams(), headers: { Accept: 'application/json' } })).status, 401);
 });
 
-test('Login mit abgelaufenem Formular führt nochmals zum Login statt auf eine Fehlerseite', async () => {
+test('Login mit abgelaufenem Formular zeigt nochmals das Login statt eine Fehlerseite', async () => {
   const res = await new Visitor(origin).post(`${BASE}/login`, { _csrf: 'alt', username: 'board', password: 'x' });
-  assert.deepEqual([res.status, res.location], [302, `${BASE}/login`]);
+  assert.equal(res.status, 403);
+  assert.match(res.text, /war zu lange offen[\s\S]*name="username"/);
   assert.equal((await as.board.post(`${BASE}/login`, { _csrf: 'alt', username: 'board', password: 'x' })).location, BASE);
 });
 
@@ -200,9 +201,7 @@ test('«Ansicht als …»: keine Stimme für andere, und alte Fenster gelten nac
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM votes WHERE poll_id = ?').get(pid).n, 0);
   assert.equal((await as.admin.post(`${EVENTS}/neu`, { _csrf: old, name: 'Altes Fenster', date: '2026-01-01' })).status, 403);
   await as.admin.get(`${BASE}/konto`);
-  const { csrf } = as.admin;
   await as.admin.post(`${BASE}/ansicht/beenden`);
-  assert.equal((await as.admin.post(`${BASE}/ansicht/beenden`, { _csrf: csrf })).location, BASE, 'zweimal getippt');
   await as.admin.get(`${BASE}/konto`);
   await as.admin.post(`${BASE}/abstimmungen/${pid}/stimme`, { choice: 'ja' });
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM votes WHERE poll_id = ?').get(pid).n, 1);
@@ -225,4 +224,19 @@ test('Schule: sieht keinen Knopf zum Anmelden, die Adresse mit Schrägstrich am 
   assert.match((await as.board.get('/anlaesse')).text, new RegExp(`/anlaesse/${eid}/anmelden`));
   assert.doesNotMatch((await as.school.get('/anlaesse')).text, /Jetzt anmelden/);
   assert.equal((await as.school.get(`${BASE}/schule/`)).status, 200);
+});
+
+test('Nachricht beantworten: Hat inzwischen jemand geantwortet, geht die E-Mail nicht gleich raus', async () => {
+  const set = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value');
+  // Kein echter Server: Port 9 auf diesem Computer nimmt keine E-Mails an
+  Object.entries({ mail_address: 'verein@example.com', mail_host: '127.0.0.1', mail_port: '9', mail_username: 'x', mail_password_enc: 'x' }).forEach(([k, v]) => set.run(k, v));
+  const mid = Number(db.prepare("INSERT INTO messages (name, email, message) VALUES ('Gast', 'gast@example.com', 'Frage')").run().lastInsertRowid);
+  const url = `${BASE}/nachrichten/${mid}/antworten`;
+  const page = (await as.board.get(url)).text;
+  db.prepare("INSERT INTO message_replies (message_id, token, subject, body, status) VALUES (?, 'andere', 'Re', 'Schon beantwortet', 'gesendet')").run(mid);
+  const send = (html) => as.board.post(url, { subject: 'Re', body: 'Meine Antwort', token: seenIn(html, 'token'), seen: seenIn(html) });
+  const res = await send(page);
+  assert.equal(res.status, 409);
+  assert.match(res.text, /Schon beantwortet[\s\S]*Meine Antwort/);
+  assert.notEqual((await send(res.text)).status, 409); // beim zweiten Mal wird verschickt (hier scheitert erst der Versand)
 });

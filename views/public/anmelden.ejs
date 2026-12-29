@@ -78,7 +78,7 @@
       <%# Lockvogel-Feld gegen Spam – für Menschen unsichtbar %>
       <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
       <label class="check">
-        <input type="checkbox" name="commit" value="1" required>
+        <input type="checkbox" name="commit" value="1" required <%= f.commit ? 'checked' : '' %>>
         <span><% if (ev.fee_cents) { %>Ich melde mich <strong>verbindlich</strong> an und verpflichte mich, den Teilnahmebeitrag von <strong><%= fmtCHF(ev.fee_cents) %></strong> zu bezahlen.<% } else { %>Ich melde mich <strong>verbindlich</strong> an.<% } %></span>
       </label>
       <button class="btn btn-primary" type="submit">Verbindlich anmelden<%= ev.fee_cents ? ' (' + fmtCHF(ev.fee_cents) + ')' : '' %></button>
