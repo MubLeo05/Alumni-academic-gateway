@@ -11,22 +11,22 @@
   <div class="card empty">Noch keine Abstimmungen. <a href="/mitgliederbereich/abstimmungen/neu">Erste eröffnen</a></div>
 <% } else { %>
   <div class="table-wrap card">
-  <table class="table">
+  <table class="table rows-table">
     <thead><tr><th>Titel</th><th>Event</th><th>Status</th><th>Stand</th><th>Deine Stimme</th></tr></thead>
     <tbody>
     <% polls.forEach(function (p) { %>
       <tr>
         <td><a href="/mitgliederbereich/abstimmungen/<%= p.id %>"><strong><%= p.title %></strong></a><br><span class="muted small">von <%= p.creator || '-' %>, <%= fmtDateTime(p.created_at) %></span></td>
-        <td><%= p.event_name || '-' %></td>
-        <td>
+        <td data-label="Event"><%= p.event_name || '-' %></td>
+        <td data-label="Status">
           <% if (p.closed_at) { %>
             <span class="badge <%= p.yes > p.no ? 'badge-ok' : 'badge-bad' %>"><%= p.yes > p.no ? 'angenommen' : 'abgelehnt' %></span>
           <% } else { %>
             <span class="badge badge-info">offen</span>
           <% } %>
         </td>
-        <td class="nowrap"><%= p.yes %> Ja · <%= p.no %> Nein · <%= p.vote_count - p.yes - p.no %> Enth.</td>
-        <td>
+        <td class="nowrap" data-label="Stand"><%= p.yes %> Ja · <%= p.no %> Nein · <%= p.vote_count - p.yes - p.no %> Enth.</td>
+        <td data-label="Deine Stimme">
           <% if (p.my_choice) { %><%= CHOICE_LABELS[p.my_choice] %>
           <% } else if (!p.closed_at) { %><a class="badge badge-warn" href="/mitgliederbereich/abstimmungen/<%= p.id %>">jetzt abstimmen</a>
           <% } else { %><span class="muted">-</span><% } %>

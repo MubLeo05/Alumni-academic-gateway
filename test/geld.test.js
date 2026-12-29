@@ -292,3 +292,18 @@ test('aktuell ist das letzte Event, bis für das nächste Geld im Spiel ist', ()
   db.prepare("INSERT INTO budgets (title, scope, event_id, amount_cents) VALUES ('Budget', 'event', ?, 100000)").run(next);
   assert.equal(eventMoney(null).event.id, next);
 });
+
+test('Quittung: JPG geht, HEIC (Fotoformat des iPhones) wird mit einem Hinweis abgelehnt', async () => {
+  const send = (name) => {
+    const body = new FormData();
+    for (const [k, v] of Object.entries({ _csrf: as.board.csrf, amount: '12.50', date: '2026-01-15', description: name, paid_by: 'privat' })) body.set(k, v);
+    body.set('receipt', new Blob(['Foto']), name);
+    return as.board.request(`${FIN}/neu`, { method: 'POST', body });
+  };
+  await as.board.get(`${FIN}/neu`);
+  assert.equal((await send('beleg.jpg')).status, 302);
+  const res = await send('beleg.HEIC');
+  assert.equal(res.status, 400);
+  assert.match(res.text, /als JPG/);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM transactions WHERE description = 'beleg.HEIC'").get().n, 0);
+});

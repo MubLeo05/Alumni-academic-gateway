@@ -253,15 +253,15 @@ meter.bar { height: 16px; }
 @media (max-width: 640px) {
   .event-list .col-place { display: none; }
   .event-list .place-under { display: block; margin-top: 2px; }
-  .event-list th, .event-list td { padding: 10px 10px; }
+  .event-list th, .event-list td { padding: 10px 6px; }
   .event-list td.attendance meter { display: none; }
   .event-list { table-layout: fixed; }
   .event-list th { letter-spacing: .04em; font-size: .66rem; }
-  .event-list th:first-child { width: 96px; }
-  .event-list .col-att { width: 78px; }
+  .event-list th:first-child { width: 86px; }
+  .event-list .col-att { width: 72px; }
   .event-list .att-long { display: none; }
   .event-list .att-short { display: inline; }
-  .event-list td { overflow-wrap: anywhere; }
+  .event-list td { overflow-wrap: anywhere; hyphens: auto; }
 }
 details summary { cursor: pointer; color: var(--accent-dark); margin: 10px 0 6px; }
 
@@ -296,7 +296,7 @@ details summary { cursor: pointer; color: var(--accent-dark); margin: 10px 0 6px
 .pay-meta { white-space: nowrap; min-width: 0; }
 .member-name { color: var(--ink); }
 .checkin-btn .member-name { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
-.member-contact { flex-basis: 100%; padding-left: 40px; margin-top: -6px; }
+.member-contact { overflow-wrap: anywhere; flex-basis: 100%; padding-left: 40px; margin-top: -6px; }
 .guest-answers { margin-top: 0; overflow-wrap: anywhere; }
 .question { border-bottom: 1px solid var(--border); padding: 12px 0; }
 .question p { margin: 0 0 6px; }
@@ -431,7 +431,7 @@ details summary { cursor: pointer; color: var(--accent-dark); margin: 10px 0 6px
 .upload-row input[type="file"] { width: auto; flex: 1; min-width: 220px; }
 
 /* ---------- Passwort-Speicher ---------- */
-.vault-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; margin-bottom: 22px; }
+.vault-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 18px; margin-bottom: 22px; }
 .vault-grid .card { margin: 0; }
 .vault-card dl.details { margin-bottom: 8px; align-items: center; }
 .secret { letter-spacing: .05em; }
@@ -588,7 +588,7 @@ main > .pub-hero:first-child, main > .pub-event-head:first-child, main > .pub-po
 .pub-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
 .pub-gallery img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; object-position: 50% 35%; border-radius: 16px; background: var(--soft); }
 .pub-photos { padding-top: 0; }
-.pub-posts { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 22px; margin-bottom: 26px; }
+.pub-posts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 22px; margin-bottom: 26px; }
 .pub-post-card { display: flex; flex-direction: column; padding: 0; margin: 0; overflow: hidden; color: inherit; transition: transform .15s; }
 .pub-post-card:hover { text-decoration: none; transform: translateY(-3px); }
 .pub-post-card img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: 50% 35%; }
@@ -698,7 +698,7 @@ main > .pub-hero:first-child, main > .pub-event-head:first-child, main > .pub-po
 .pub-cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 40px; align-items: center; }
 .pub-cta { margin: 0; text-align: center; padding: 32px; }
 
-.pub-events { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; margin-bottom: 18px; }
+.pub-events { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 18px; margin-bottom: 18px; }
 .pub-event { display: flex; gap: 18px; align-items: flex-start; margin: 0; }
 .pub-section > h1 + .pub-events { margin-top: 26px; }
 .pub-event.has-image { --card-pad: 24px; flex-wrap: wrap; overflow: hidden; padding-top: 0; }
@@ -787,7 +787,7 @@ main > .pub-hero:first-child, main > .pub-event-head:first-child, main > .pub-po
 .login-head h1 { font-size: 1.6rem; }
 
 @media (max-width: 860px) {
-  .grid-2, .grid-2.wide-left { grid-template-columns: 1fr; }
+  .grid-2, .grid-2.wide-left { grid-template-columns: minmax(0, 1fr); }
   .person-facts { grid-template-columns: minmax(0, 1fr) 110px; }
   .person-facts label:nth-of-type(3) { grid-column: 1 / -1; }
   .guest-meta, .pay-meta { display: none; }
@@ -848,3 +848,65 @@ html:has(body.public) { scroll-padding-top: 110px; }
 }
 
 @media (max-width: 359px) { html:not(.is-scrolled) .pub-nav-link { font-size: .82rem; } .pub-actions .btn { font-size: .72rem; } }
+
+/* ---------- Handy: Tippflächen, Eingabefelder, Tabellen und Querformat ---------- */
+/* Unter 16px vergrössert das iPhone die ganze Seite, sobald man ein Feld antippt */
+@media (max-width: 860px), (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"]), select, textarea { font-size: 16px !important; }
+}
+/* Mindestens 44px hoch, damit man mit dem Finger trifft */
+@media (max-width: 860px) {
+  main .btn, .pay-btn, .btn-icon { min-height: 44px; }
+  .pay-btn, .btn-icon { min-width: 44px; }
+  .guest { gap: 4px; }
+  .btn-icon { display: inline-flex; align-items: center; justify-content: center; }
+  main details > summary:not(.btn) { padding: 10px 0; margin: 0; }
+  main label.check { padding: 10px 0; margin: -4px 0; }
+  .tab { padding-top: 10px; padding-bottom: 10px; }
+  .list li > a:not(.btn, .badge) { padding: 10px 0; margin: -10px 0; }
+  main .table td a:not(.btn, .badge), main a.small, .card-head > a:not(.btn) { display: inline-block; padding: 10px 0; margin: -10px 0; }
+  .accept-form, .application .actions { min-width: 0; max-width: 100%; }
+  .accept-form select { max-width: 100%; }
+  .pub-footer a { display: inline-block; padding: 9px 0; }
+  /* In der Leiste oben bleibt die Form, nur die Fläche zum Antippen ist grösser */
+  .pub-actions .btn { position: relative; }
+  .pub-actions .btn::after { content: ''; position: absolute; inset: -6px 0; }
+}
+/* Tabellen am Handy: jede Zeile als Block, damit man nicht seitlich schieben muss */
+@media (max-width: 860px) {
+  :is(.rows-table, .tx-table), :is(.rows-table, .tx-table) tbody { display: block; }
+  :is(.rows-table, .tx-table) thead { display: none; }
+  .rows-table tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .tx-table tr { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 2px 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  :is(.rows-table, .tx-table) tr:last-child { border-bottom: 0; }
+  .table:is(.rows-table, .tx-table) td { display: block; padding: 0; border: 0; overflow-wrap: anywhere; }
+  .card > .table.compact.rows-table { width: 100%; margin: 0; }
+  .table.rows-table td[data-label] { padding: 4px 0; text-align: right; white-space: normal; }
+  .rows-table td[data-label]::before { content: attr(data-label); float: left; margin-right: 14px; color: var(--eyebrow); font-size: .86rem; }
+  .rows-table td:first-child { font-weight: 500; }
+  .rows-table td > meter { display: block; margin-top: 6px; }
+  /* Buchung: links Beschreibung, rechts der Betrag, darunter Datum, Kategorie, Person und Status */
+  .tx-table tr::before { content: ''; order: 2; flex-basis: 100%; }
+  .tx-table td:nth-child(2) { order: 1; flex: 1 1 50%; min-width: 0; }
+  .tx-table td:last-child { order: 1; flex: none; font-weight: 500; }
+  .tx-table td:not(:nth-child(2), :last-child) { order: 3; color: var(--muted); font-size: .84rem; }
+  .tx-table .is-empty { display: none !important; }
+}
+/* Handy im Querformat: Die Höhe ist knapp */
+@media (max-width: 860px) and (max-height: 480px) and (orientation: landscape) {
+  main > .pub-hero:first-child { padding-top: var(--bar); }
+  .pub-hero.has-photo .pub-hero-inner { min-height: 0; }
+  .pub-hero-inner { padding-top: 24px; padding-bottom: 28px; }
+  .pub-hero h1 { font-size: 2rem; margin-bottom: 6px; }
+  .pub-lead { margin-bottom: 14px; }
+  .crop-dialog { width: min(620px, calc(100vw - 24px)); padding: 16px 20px; }
+  .crop-dialog form { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; gap: 0 22px; }
+  .crop-dialog canvas { grid-area: 1 / 1 / 5 / 2; width: min(250px, calc(100vh - 80px)); min-width: 0; max-width: none; margin: 0; }
+  .crop-dialog :is(h2, p, label, .actions) { grid-column: 2; }
+}
+/* Offenes Menü im Querformat: Punkte in zwei Spalten, dann hat alles ohne Scrollen Platz */
+@media (min-width: 560px) and (max-width: 860px) and (max-height: 480px) {
+  .is-scrolled .pub-nav { display: grid; grid-template-columns: 1fr 1fr; width: 396px; }
+  .is-scrolled .pub-actions { top: 164px; width: 396px; }
+  .is-scrolled.menu-open .pub-topbar .topbar-inner { width: 420px; height: 218px; }
+}
