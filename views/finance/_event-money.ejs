@@ -29,11 +29,11 @@
       <% if (ev.pending) { %><div class="is-pending"><dt>In Prüfung</dt><dd><%= fmtCHF(ev.pending) %></dd></div><% } %>
       <% if (ev.income && ev.left >= 0) { %><div class="is-left"><dt>Übrig</dt><dd><%= fmtCHF(ev.left) %></dd></div><% } %>
     </dl>
-    <% if (ev.pendingIncome) { %><p class="muted small">Dazu kommen <%= fmtCHF(ev.pendingIncome) %> Einnahmen, die noch genehmigt werden müssen.</p><% } %>
+    <% if (ev.pendingIncome) { %><p class="muted small"><%= fmtCHF(ev.pendingIncome) %> Einnahmen noch nicht genehmigt</p><% } %>
 
     <h3>Wer bekommt noch Geld?</h3>
     <% if (!ev.persons.length && !ev.bills.length) { %>
-      <p class="muted">Von den genehmigten Ausgaben ist alles bezahlt.</p>
+      <p class="muted">Niemand, alles ist bezahlt.</p>
     <% } else { %>
       <ul class="money-lines">
         <% ev.persons.forEach(function (p) { %>
@@ -44,7 +44,7 @@
         <% }) %>
         <% ev.bills.forEach(function (t) { %>
           <li>
-            <span class="money-what"><a href="/mitgliederbereich/finanzen/<%= t.id %>"><%= t.description %></a><span class="muted small">Rechnung, die Schule bezahlt sie direkt</span></span>
+            <span class="money-what"><a href="/mitgliederbereich/finanzen/<%= t.id %>"><%= t.description %></a><span class="muted small">Rechnung, zahlt die Schule</span></span>
             <strong class="money-amount"><%= fmtCHF(t.amount_cents) %></strong>
           </li>
         <% }) %>

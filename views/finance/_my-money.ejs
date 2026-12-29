@@ -4,7 +4,6 @@
   <p class="eyebrow">Dein Geld</p>
   <h2>Du bekommst noch zurück</h2>
   <p class="money-big"><%= fmtCHF(mine.total) %></p>
-  <% if (!mine.count) { %><p class="muted"><%= mine.pendingCount || mine.transferred.length ? 'Sonst ist nichts offen.' : 'Für dich ist nichts offen.' %></p><% } %>
   <ul class="money-lines">
     <% mine.lines.forEach(function (l) { %>
       <li>
@@ -21,7 +20,7 @@
     <% }) %>
     <% mine.transferred.forEach(function (s) { %>
       <li>
-        <span class="money-what"><strong><%= s.event_name %></strong><span class="muted small">Der Verein hat am <%= fmtDateTime(s.paid_out_at) %> überwiesen. Ist es angekommen?</span></span>
+        <span class="money-what"><strong><%= s.event_name %></strong><span class="muted small">vom Verein überwiesen am <%= fmtDate(s.paid_out_at) %></span></span>
         <strong class="money-amount"><%= fmtCHF(s.amount_cents) %></strong>
         <form method="post" action="/mitgliederbereich/events/<%= s.event_id %>/abrechnung/<%= s.user_id %>/bestaetigen" data-confirm="Hast du <%= fmtCHF(s.amount_cents) %> vom Verein erhalten?">
           <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="<%= back %>">
@@ -31,10 +30,10 @@
     <% }) %>
     <% if (mine.pendingCount) { %>
       <li>
-        <span class="money-what"><strong>Noch in Prüfung</strong><span class="muted small"><%= mine.pendingCount %> <%= mine.pendingCount === 1 ? 'Quittung' : 'Quittungen' %>, oben nicht mitgezählt</span></span>
+        <span class="money-what"><strong>Noch in Prüfung</strong><span class="muted small"><%= mine.pendingCount %> <%= mine.pendingCount === 1 ? 'Quittung' : 'Quittungen' %></span></span>
         <span class="money-amount muted"><%= fmtCHF(mine.pending) %></span>
       </li>
     <% } %>
   </ul>
-  <% if (mine.count) { %><a class="small" href="/mitgliederbereich/finanzen/rueckerstattungen">Alle Belege einzeln ansehen</a><% } %>
+  <% if (mine.count) { %><a class="small" href="/mitgliederbereich/finanzen/rueckerstattungen">Alle Belege ansehen</a><% } %>
 </section>
