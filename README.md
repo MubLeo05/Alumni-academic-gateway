@@ -158,6 +158,7 @@ Unter **Admin → Öffentliche Website → Im Internet (GitHub Pages)** lassen s
 - Login und Mitgliederbereich gibt es dort nicht. Statt der Formulare (Kontakt, Mitglied werden, Anmeldung zu Anlässen) öffnet sich eine vorbereitete E-Mail an die Kontakt-E-Mail.
 - Die Kopie holt verlinkte Seiten und ihre ersten Bilder im Voraus (`public/preload.js`), damit der Seitenwechsel schnell geht. Die laufende Website tut das nicht.
 - Beim Teilen eines Links (z.B. WhatsApp) erscheint eine Vorschau mit Titel, Text und Foto. Falsche Adressen zeigen eine eigene Fehlerseite (`404.html`).
+- Nach dem Umzug auf eine eigene Adresse: Website mit `PAGES_MOVED_TO=https://…` starten. Dann leitet jede Seite der Kopie auf dieselbe Seite der neuen Adresse weiter.
 - Nur anschauen, ohne etwas hochzuladen (die Website muss laufen): `npm run pages -- <Ordner>`
 
 ## Online stellen
@@ -175,6 +176,7 @@ Weitere Einstellungen: siehe [`.env.example`](.env.example).
 - Passwörter mit bcrypt gehasht, mind. 10 Zeichen, Startpasswort muss geändert werden
 - Schutz vor Passwort-Raten (Sperre für 15 Minuten nach 8 Fehlversuchen pro Benutzername oder 40 pro Internetanschluss)
 - Nach einem Passwortwechsel sind alle anderen Logins dieser Person beendet
+- Mehrfach abgeschickte Formulare (Doppelklick) werden nur einmal ausgeführt (`src/once.js`)
 - CSRF-Schutz für alle Formulare, Session-Cookies `HttpOnly` + `SameSite`
 - Belege sind nur für eingeloggte Personen abrufbar; nur PDF und Bilder bis 10 MB
 - Deaktivierte Konten werden sofort abgemeldet

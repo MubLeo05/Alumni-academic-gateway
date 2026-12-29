@@ -6,6 +6,7 @@ const { db, UPLOAD_DIR } = require('./db');
 const { removeFile } = require('./helpers');
 const { missingVotes } = require('./elections');
 const { isTestPhase } = require('./testphase');
+const { once } = require('./once');
 
 const USER_SQL = 'SELECT id, username, display_name, email, role, position, account_type, active, must_change_password FROM users WHERE id = ?';
 
@@ -82,14 +83,17 @@ function readOnlyWhileImpersonating(req, res, next) {
  * Startseite, eigenes Konto, Dokumente (Statuten, Protokolle), Quittung einreichen, eigene Quittungen (inkl. Beleg) und das Bestätigen
  * der eigenen Rückerstattung. Alles andere (Finanzen, Abstimmungen, Events, Mitglieder, Passwörter, Admin) ist gesperrt.
  */
-// Seiten der öffentlichen Vereinswebsite (für alle erreichbar, auch ohne Login)
-const PUBLIC_PATHS = ['/', '/verein', '/anlaesse', '/mitglied-werden', '/kontakt', '/datenschutz'];
+// Alles ausserhalb von /mitgliederbereich gehört zur öffentlichen Vereinswebsite (für alle erreichbar, auch ohne Login).
+// Unbekannte Adressen erhalten dort die normale Fehlerseite.
+const isPublic = (req) => !/^\/+mitgliederbereich(\/|$)/i.test(req.path);
+/** Adresse ohne Schrägstrich am Ende: /wahlen/ ist dieselbe Seite wie /wahlen. */
+const cleanPath = (req) => req.path.replace(/\/+$/, '') || '/';
 
 function memberAccessGuard(req, res, next) {
   if (!req.user || req.user.account_type !== 'mitglied') return next();
-  const p = req.path;
-  if (/^\/anlaesse\/\d+(\/anmelden)?$/.test(p) || /^\/fotos\/[\w.-]+$/.test(p)) return next();
-  if (PUBLIC_PATHS.includes(p) || p === '/mitgliederbereich' || p === '/mitgliederbereich/login' || p === '/mitgliederbereich/logout'
+  if (isPublic(req)) return next();
+  const p = cleanPath(req);
+  if (p === '/mitgliederbereich' || p === '/mitgliederbereich/login' || p === '/mitgliederbereich/logout'
     || p.startsWith('/mitgliederbereich/konto') || p === '/mitgliederbereich/ansicht/beenden') return next();
   if (/^\/mitgliederbereich\/anmeldung\/\d+\/(ja|nein)$/.test(p)) return next();
   if (/^\/mitgliederbereich\/wahlen(\/\d+(\/(stimme|kandidatur|kandidatur-zurueck))?)?$/.test(p)) return next();
@@ -116,13 +120,13 @@ function memberAccessGuard(req, res, next) {
  */
 function schoolAccessGuard(req, res, next) {
   if (!req.user || req.user.account_type !== 'schule') return next();
-  const p = req.path;
+  const p = cleanPath(req);
   const reading = req.method === 'GET' || req.method === 'HEAD';
   // Eigenes Konto, An- und Abmelden, «Ansicht als …»
   if (['/mitgliederbereich/login', '/mitgliederbereich/logout', '/mitgliederbereich/konto', '/mitgliederbereich/konto/profil', '/mitgliederbereich/konto/passwort', '/mitgliederbereich/ansicht/beenden'].includes(p)) return next();
-  if (p === '/kontakt') return next(); // öffentliches Formular
-  if (reading && (PUBLIC_PATHS.includes(p) || p === '/mitgliederbereich' || p === '/mitgliederbereich/schule'
-    || /^\/mitgliederbereich\/schule\/abrechnung\/\d+(\/quittung\/\d+)?$/.test(p) || /^\/anlaesse\/\d+$/.test(p) || /^\/fotos\/[\w.-]+$/.test(p))) return next();
+  if (p === '/kontakt' || p === '/mitglied-werden') return next(); // öffentliche Formulare
+  if (reading && ((isPublic(req) && !/^\/anlaesse\/[^/]+\/anmelden$/i.test(p)) || p === '/mitgliederbereich' || p === '/mitgliederbereich/schule'
+    || /^\/mitgliederbereich\/schule\/abrechnung\/\d+(\/quittung\/\d+)?$/.test(p))) return next();
   return res.status(403).render('error', {
     title: 'Kein Zugriff',
     message: 'Das Login der Schule ist nur zum Lesen: geplante Events, Budgets und Schlussabrechnungen mit den Quittungen.',
@@ -163,9 +167,26 @@ const UPLOAD_PATHS = [
   /^\/mitgliederbereich\/events\/\d+\/(dateien|titelbild|rueckblick\/fotos)$/,
 ];
 
+// Der Schlüssel im Formular ist bei jedem Aufbau einer Seite ein anderer: Zufallszahl und Prüfsumme mit dem Geheimnis der Sitzung.
+// So lässt sich ein mehrfach abgeschicktes Formular erkennen (siehe src/once.js).
+const signToken = (nonce, secret) => `${nonce}.${crypto.createHmac('sha256', secret).update(nonce).digest('hex')}`;
+
+function validToken(req) {
+  const token = req.body && req.body._csrf;
+  if (typeof token !== 'string' || !req.session.csrf) return false;
+  const expected = Buffer.from(signToken(token.split('.')[0], req.session.csrf));
+  const given = Buffer.from(token);
+  return given.length === expected.length && crypto.timingSafeEqual(given, expected);
+}
+
+// Diese Formulare zeigen bei einem abgelaufenen Schlüssel selbst eine Meldung und behalten die Eingaben (req.formExpired).
+// Ihre Routen dürfen dann nichts speichern!
+const KEEPS_INPUT = /^\/(kontakt|mitglied-werden|anlaesse\/[^/]+\/anmelden|mitgliederbereich\/login)$/;
+const EXPIRED = 'Die Seite war zu lange offen oder du hast dich inzwischen an- oder abgemeldet. Deine Eingaben sind noch da. Bitte prüfe sie und schick das Formular nochmals ab.';
+
 function csrf(req, res, next) {
   if (!req.session.csrf) req.session.csrf = crypto.randomBytes(24).toString('hex');
-  res.locals.csrf = req.session.csrf;
+  res.locals.csrf = signToken(crypto.randomBytes(12).toString('hex'), req.session.csrf);
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
   // Formulare mit Datei werden erst nach dem Upload-Parser geprüft (siehe withUpload). Das gilt nur für diese Adressen:
   // Überall sonst würde niemand mehr nachprüfen.
@@ -174,20 +195,14 @@ function csrf(req, res, next) {
 }
 
 function verifyCsrf(req, res, next) {
-  const token = req.body && req.body._csrf;
-  const expected = req.session.csrf || '';
-  if (
-    typeof token === 'string' &&
-    token.length === expected.length &&
-    crypto.timingSafeEqual(Buffer.from(token), Buffer.from(expected))
-  ) {
-    return next();
-  }
+  if (validToken(req)) return next();
+  if (req.body && KEEPS_INPUT.test(cleanPath(req))) { req.formExpired = EXPIRED; return next(); }
+  if (!req.user && cleanPath(req) === '/mitgliederbereich/logout') return res.redirect('/mitgliederbereich/login'); // schon abgemeldet
   if (req.file) removeFile(req.file.path);
   (req.files || []).forEach((f) => removeFile(f.path));
   res.status(403).render('error', {
     title: 'Ungültige Anfrage',
-    message: 'Das Formular ist abgelaufen. Bitte lade die Seite neu und versuche es nochmals.',
+    message: 'Das Formular ist abgelaufen, es wurde nichts gespeichert. Geh mit der Zurück-Taste zurück, kopiere längere Texte, lade die Seite neu und versuche es nochmals.',
   });
 }
 
@@ -235,6 +250,7 @@ function withUpload(field) {
         next();
       }),
     verifyCsrf,
+    once,
   ];
 }
 
@@ -280,6 +296,7 @@ function withUploads(field) {
         next();
       }),
     verifyCsrf,
+    once,
   ];
 }
 

@@ -1,5 +1,6 @@
 'use strict';
 // Öffentliche Vereinswebsite: für alle sichtbar, ohne Login.
+const crypto = require('node:crypto');
 const express = require('express');
 const { db, tx } = require('../db');
 const { questionsFor, readAnswers, saveAnswers } = require('../questions');
@@ -32,6 +33,14 @@ function excerpt(text, max = 160) {
   const line = String(text || '').replace(/\s+/g, ' ').trim();
   return line.length > max ? `${line.slice(0, max).replace(/\s+\S*$/, '')} …` : line;
 }
+
+/** Bestätigung nach dem Absenden: Nur wer die Nummer aus der eigenen Sitzung hat, sieht «Danke», auch nach dem Neuladen. */
+function thank(req, res, page, data = {}) {
+  const id = crypto.randomBytes(8).toString('hex');
+  req.session.receipts = [...(req.session.receipts || []), { id, page, ...data }].slice(-5);
+  res.redirect(`${page}?danke=${id}`);
+}
+const thanks = (req, page) => (req.session.receipts || []).find((r) => r.id === req.query.danke && r.page === page) || null;
 
 const EVENT_COLS = 'id, name, date, location, public_text, fee_cents, signup_open, signup_until, closed_at, recap_text, recap_published, share_with_school';
 
@@ -131,9 +140,7 @@ router.get('/anlaesse/:id', (req, res) => {
 });
 
 router.get('/kontakt', (req, res) => {
-  const sent = !!req.session.contactSent;
-  delete req.session.contactSent;
-  res.render('public/kontakt', { title: 'Kontakt', page: 'kontakt', f: {}, sent });
+  res.render('public/kontakt', { title: 'Kontakt', page: 'kontakt', f: {}, sent: !!thanks(req, '/kontakt') });
 });
 
 router.post('/kontakt', (req, res) => {
@@ -143,19 +150,19 @@ router.post('/kontakt', (req, res) => {
   };
   let error = null;
   if (!str(req.body.website, 200)) { // Lockvogel-Feld ausgefüllt: so tun, als ob, aber nichts speichern
-    if (!f.name) error = 'Bitte gib deinen Namen an.';
+    if (req.formExpired) error = req.formExpired;
+    else if (!f.name) error = 'Bitte gib deinen Namen an.';
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) error = 'Bitte gib eine gültige E-Mail-Adresse an.';
     else if (!f.message) error = 'Bitte schreib eine Nachricht.';
-    else if (tooMany('contact:' + req.ip, 10)) error = 'Es kamen gerade sehr viele Nachrichten. Bitte versuche es später nochmals.';
+    else if (tooMany('contact:' + req.ip, MAX_MESSAGES_PER_HOUR)) error = 'Es kamen gerade sehr viele Nachrichten. Bitte versuche es später nochmals.';
     if (error) {
       res.locals.flash = [{ type: 'error', message: error }];
-      return res.status(400).render('public/kontakt', { title: 'Kontakt', page: 'kontakt', f, sent: false });
+      return res.status(req.formExpired ? 403 : 400).render('public/kontakt', { title: 'Kontakt', page: 'kontakt', f, sent: false });
     }
     recent.get('contact:' + req.ip).push(Date.now());
     db.prepare('INSERT INTO messages (name, email, subject, message) VALUES (?, ?, ?, ?)').run(f.name, f.email, f.subject || null, f.message);
   }
-  req.session.contactSent = true;
-  res.redirect('/kontakt');
+  thank(req, res, '/kontakt');
 });
 
 router.get('/datenschutz', (req, res) => {
@@ -163,8 +170,14 @@ router.get('/datenschutz', (req, res) => {
 });
 
 // ---------- Verbindliche Anmeldung zu einem Anlass ----------
-// Höhere Grenze als bei «Mitglied werden»: In der Schule teilen sich viele Personen eine IP-Adresse.
+// Grenzen pro IP-Adresse. Eher hoch, weil sich in der Schule viele Personen eine IP-Adresse teilen.
 const MAX_SIGNUPS_PER_HOUR = 60;
+
+/** Gross- und Kleinschreibung sowie mehrfache Leerzeichen spielen keine Rolle. */
+function isRegistered(eventId, name, email) {
+  const same = (s) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  return db.prepare('SELECT name, email FROM guests WHERE event_id = ?').all(eventId).some((g) => same(g.name) === same(name) && same(g.email) === same(email));
+}
 
 function loadPublicEvent(req, res) {
   const ev = db.prepare(
@@ -185,16 +198,13 @@ function signupIdentity(req, ev, asGuest) {
 router.get('/anlaesse/:id/anmelden', (req, res) => {
   const ev = loadPublicEvent(req, res);
   if (!ev) return;
-  // Bestätigung nur direkt nach der eigenen Anmeldung zeigen
-  const done = req.session.signupDone;
-  delete req.session.signupDone;
   const teaser = teaserPhoto(ev.id);
   res.render('public/anmelden', {
     title: `Anmeldung ${ev.name}`, page: 'anlaesse', ev, f: {}, open: signupOpen(ev),
     summary: excerpt(ev.public_text) || res.locals.summary, shareImage: teaser || res.locals.shareImage,
     expired: !!ev.signup_open && deadlinePassed(ev),
     questions: questionsFor(ev.id), answers: {}, teaser, ...signupIdentity(req, ev, req.query.als === 'gast'),
-    sent: done && done.event_id === ev.id ? done : null,
+    sent: thanks(req, `/anlaesse/${ev.id}/anmelden`),
   });
 });
 
@@ -215,22 +225,25 @@ router.post('/anlaesse/:id/anmelden', (req, res) => {
   // Teilnehmerliste an die Schule nur, wenn der Hinweis im Formular stand und nicht widersprochen wurde (Art. 34 Abs. 4)
   f.no_school = req.body.no_school === '1';
   const schoolOk = ev.share_with_school && req.body.school_notice === '1' ? (f.no_school ? 0 : 1) : null;
-  const done = { event_id: ev.id, committed_cents: ev.fee_cents };
+  const done = { committed_cents: ev.fee_cents };
   if (str(req.body.website, 200)) { // Lockvogel-Feld: nichts speichern
-    req.session.signupDone = done;
-    return res.redirect(back);
+    return thank(req, res, back, done);
   }
+  const feeOk = Number(req.body.fee_cents) === ev.fee_cents;
+  f.commit = feeOk && req.body.commit === '1'; // Bei geändertem Beitrag muss neu zugesagt werden
   let error = null;
-  if (!who.me && (!f.first_name || !f.last_name)) error = 'Bitte gib deinen Vor- und Nachnamen an.';
+  if (req.formExpired) error = req.formExpired;
+  else if (!who.me && (!f.first_name || !f.last_name)) error = 'Bitte gib deinen Vor- und Nachnamen an.';
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) error = 'Bitte gib eine gültige E-Mail-Adresse an.';
   else if (answerError) error = answerError;
   // Zugesagt wird genau der Betrag, der auf der Seite stand
-  else if (Number(req.body.fee_cents) !== ev.fee_cents) error = `Der Teilnahmebeitrag wurde inzwischen geändert${ev.fee_cents ? ` und beträgt jetzt ${fmtCHF(ev.fee_cents)}` : ''}. Bitte bestätige deine Anmeldung nochmals.`;
+  else if (!feeOk) error = `Der Teilnahmebeitrag wurde inzwischen geändert${ev.fee_cents ? ` und beträgt jetzt ${fmtCHF(ev.fee_cents)}` : ''}. Bitte bestätige deine Anmeldung nochmals.`;
   else if (req.body.commit !== '1') error = 'Bitte bestätige, dass du dich verbindlich anmeldest.';
+  else if (!who.me && isRegistered(ev.id, `${f.first_name} ${f.last_name}`, f.email)) error = 'Mit diesem Namen und dieser E-Mail gibt es schon eine Anmeldung für diesen Anlass. Möchtest du etwas ändern, schreib uns über die Seite «Kontakt».';
   else if (tooMany('event:' + req.ip, MAX_SIGNUPS_PER_HOUR)) error = 'Es kamen gerade sehr viele Anmeldungen. Bitte versuche es später nochmals.';
   if (error) {
     res.locals.flash = [{ type: 'error', message: error }];
-    return res.status(400).render('public/anmelden', { title: `Anmeldung ${ev.name}`, page: 'anlaesse', ev, f, open: true, expired: false, sent: null, questions, answers, teaser: teaserPhoto(ev.id), ...who });
+    return res.status(req.formExpired ? 403 : 400).render('public/anmelden', { title: `Anmeldung ${ev.name}`, page: 'anlaesse', ev, f, open: true, expired: false, sent: null, questions, answers, teaser: teaserPhoto(ev.id), ...who });
   }
   recent.get('event:' + req.ip).push(Date.now());
   tx(() => {
@@ -239,14 +252,15 @@ router.post('/anlaesse/:id/anmelden', (req, res) => {
     saveAnswers(info.lastInsertRowid, answers);
     if (who.me) rememberEmail(req.user, f.email);
   });
-  req.session.signupDone = done;
-  res.redirect(back);
+  thank(req, res, back, done);
 });
 
 // ---------- Mitglied werden ----------
-// Schutz gegen Spam: unsichtbares Lockvogel-Feld und max. 5 Anmeldungen pro Stunde und IP
+// Schutz gegen Spam: unsichtbares Lockvogel-Feld und eine Grenze pro Stunde und IP-Adresse
+const MAX_APPLICATIONS_PER_HOUR = 60;
+const MAX_MESSAGES_PER_HOUR = 30;
 const recent = new Map();
-function tooMany(ip, max = 5) {
+function tooMany(ip, max) {
   const now = Date.now();
   const list = (recent.get(ip) || []).filter((t) => now - t < 60 * 60 * 1000);
   recent.set(ip, list);
@@ -254,7 +268,7 @@ function tooMany(ip, max = 5) {
 }
 
 router.get('/mitglied-werden', (req, res) => {
-  res.render('public/mitglied', { title: 'Mitglied werden', page: 'mitglied', summary: excerpt(res.locals.site.membership_text), fee: currentFee(), categories: parsePillars(res.locals.site.categories), f: {}, sent: req.query.danke === '1' });
+  res.render('public/mitglied', { title: 'Mitglied werden', page: 'mitglied', summary: excerpt(res.locals.site.membership_text), fee: currentFee(), categories: parsePillars(res.locals.site.categories), f: {}, sent: !!thanks(req, '/mitglied-werden') });
 });
 
 router.post('/mitglied-werden', (req, res) => {
@@ -266,25 +280,27 @@ router.post('/mitglied-werden', (req, res) => {
     background: str(req.body.background, 200),
     age: ['16', '18'].includes(req.body.age) ? req.body.age : '',
     message: str(req.body.message, 3000),
+    consent: req.body.consent === '1',
   };
   // Lockvogel-Feld: Menschen sehen es nicht, Spam-Programme füllen es aus
-  if (str(req.body.website, 200)) return res.redirect('/mitglied-werden?danke=1');
+  if (str(req.body.website, 200)) return thank(req, res, '/mitglied-werden');
   let error = null;
-  if (!f.first_name || !f.last_name) error = 'Bitte gib deinen Vor- und Nachnamen an.';
+  if (req.formExpired) error = req.formExpired;
+  else if (!f.first_name || !f.last_name) error = 'Bitte gib deinen Vor- und Nachnamen an.';
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) error = 'Bitte gib eine gültige E-Mail-Adresse an.';
   else if (f.phone && !(/^\+?[\d\s/().-]+$/.test(f.phone) && (f.phone.match(/\d/g) || []).length >= 7)) error = 'Die Telefonnummer sieht ungültig aus.';
   else if (!f.age) error = 'Bitte gib an, ob du schon 18 bist. Mitglied werden kannst du ab 16 Jahren.';
-  else if (req.body.consent !== '1') error = 'Bitte bestätige, dass wir deine Angaben dafür speichern dürfen.';
-  else if (tooMany(req.ip)) error = 'Es kamen gerade sehr viele Anmeldungen. Bitte versuche es später nochmals.';
+  else if (!f.consent) error = 'Bitte bestätige, dass wir deine Angaben dafür speichern dürfen.';
+  else if (tooMany('member:' + req.ip, MAX_APPLICATIONS_PER_HOUR)) error = 'Es kamen gerade sehr viele Anmeldungen. Bitte versuche es später nochmals.';
   if (error) {
     res.locals.flash = [{ type: 'error', message: error }];
-    return res.status(400).render('public/mitglied', { title: 'Mitglied werden', page: 'mitglied', summary: excerpt(res.locals.site.membership_text), fee: currentFee(), categories: parsePillars(res.locals.site.categories), f, sent: false });
+    return res.status(req.formExpired ? 403 : 400).render('public/mitglied', { title: 'Mitglied werden', page: 'mitglied', summary: excerpt(res.locals.site.membership_text), fee: currentFee(), categories: parsePillars(res.locals.site.categories), f, sent: false });
   }
-  recent.get(req.ip).push(Date.now());
+  recent.get('member:' + req.ip).push(Date.now());
   db.prepare(
     'INSERT INTO applications (first_name, last_name, email, phone, background, message, is_minor) VALUES (?, ?, ?, ?, ?, ?, ?)'
   ).run(f.first_name, f.last_name, f.email, f.phone || null, f.background || null, f.message || null, f.age === '16' ? 1 : 0);
-  res.redirect('/mitglied-werden?danke=1');
+  thank(req, res, '/mitglied-werden');
 });
 
 module.exports = router;

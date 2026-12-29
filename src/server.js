@@ -8,7 +8,8 @@ const bcrypt = require('bcryptjs');
 const { db, getSetting, setSetting, UPLOAD_DIR } = require('./db');
 const SqliteStore = require('./session-store')(session);
 const { loadUser, readOnlyWhileImpersonating, memberAccessGuard, schoolAccessGuard, requireLogin, csrf } = require('./middleware');
-const { locals, randomPassword } = require('./helpers');
+const { locals, randomPassword, assetVersion } = require('./helpers');
+const { once } = require('./once');
 const { startInbox } = require('./inbox');
 const { startPages } = require('./pages');
 
@@ -53,6 +54,7 @@ const app = express();
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '..', 'views'));
 app.disable('x-powered-by');
+app.set('env', 'production'); // Express zeigt sonst bei Fehlern Programmcode und Ordnerpfade
 // Weiterleitungen (HTTPS, echte IP-Adresse) nur von diesem Computer selbst glauben, z.B. vom Tunnel (npm run tunnel).
 // Bei einem Hosting-Anbieter mit eigenem Proxy: TRUST_PROXY=1 setzen.
 app.set('trust proxy', process.env.TRUST_PROXY ? 1 : 'loopback');
@@ -75,7 +77,11 @@ app.get(
   (req, res) => res.redirect('/mitgliederbereich' + req.originalUrl)
 );
 app.get('/vorstand', (req, res) => res.redirect('/mitgliederbereich'));
+// Adressen der Kopie auf GitHub Pages (src/pages.js), falls jemand sie mit der neuen Adresse davor öffnet
+app.get(/^\/(index|verein|anlaesse|mitglied-werden|kontakt|datenschutz)\.html$/, (req, res) => res.redirect(301, req.params[0] === 'index' ? '/' : `/${req.params[0]}`));
+app.get(/^\/anlaesse\/(\d+)(-anmelden)?\.html$/, (req, res) => res.redirect(301, `/anlaesse/${req.params[0]}${req.params[1] ? '/anmelden' : ''}`));
 app.use(express.urlencoded({ extended: false, limit: '500kb' }));
+app.use(once); // vor der Sitzung, damit die Wiederholung den Stand nach der ersten Anfrage sieht
 app.use(
   session({
     store: new SqliteStore(),
@@ -140,10 +146,19 @@ app.use((req, res) => {
   res.status(404).render('error', { title: 'Nicht gefunden', message: 'Diese Seite gibt es nicht.' });
 });
 
-// eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
-  console.error(err);
-  res.status(500).render('error', { title: 'Fehler', message: 'Da ist etwas schiefgelaufen. Bitte versuche es nochmals.' });
+  if (res.headersSent) return next(err);
+  const status = err.status >= 400 && err.status < 500 ? err.status : 500;
+  if (status === 500) console.error(err);
+  // Der Fehler kann auftreten, bevor die Angaben für die Seiten bereitstehen
+  res.locals = { assetVersion: assetVersion(), currentUser: null, impersonator: null, siteTestPhase: false, flash: [], ...res.locals };
+  const message = status === 413 ? 'Das war zu viel Text auf einmal. Bitte kürze ihn und versuche es nochmals.'
+    : status === 500 ? 'Da ist etwas schiefgelaufen. Bitte versuche es nochmals.' : 'Diese Anfrage konnte nicht gelesen werden. Bitte lade die Seite neu und versuche es nochmals.';
+  res.status(status).render('error', { title: 'Fehler', message }, (renderError, html) => {
+    if (!renderError) return res.send(html);
+    console.error(renderError);
+    res.type('text').send(message);
+  });
 });
 
 app.listen(PORT, () => {
