@@ -1,7 +1,7 @@
 'use strict';
 // Kleine Verbesserungen im Browser. Die Seite funktioniert auch ohne JavaScript.
 
-const { glow, glowWhile, morph, swapIcon, pop, busy } = window.aagMotion; // motion.js
+const { morph, swapIcon, pop, busy } = window.aagMotion; // motion.js
 
 // Nach dem Abmelden zeigt «Zurück» manchmal noch die alte Seite aus dem Speicher des Browsers: neu laden, wenn die Anmeldung weg ist
 window.addEventListener('pageshow', async (ev) => {
@@ -96,7 +96,7 @@ document.addEventListener('DOMContentLoaded', () => {
       clearTimeout(timer);
       sent.delete(form);
       buttons.forEach((b) => { b.disabled = false; });
-      if (reset) { reset(); glow(false); }
+      if (reset) reset();
     });
     // Erst nach dem Absenden sperren: Ein gesperrter Knopf würde seinen Wert nicht mitschicken
     setTimeout(() => {
@@ -132,12 +132,12 @@ document.addEventListener('DOMContentLoaded', () => {
       const stateInput = form.querySelector('input[name="present"]');
       btn.disabled = true;
       try {
-        const res = await glowWhile(fetch(form.action, {
+        const res = await fetch(form.action, {
           method: 'POST',
           headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
           body: new URLSearchParams(new FormData(form)),
           credentials: 'same-origin',
-        }));
+        });
         if (!res.ok || !(res.headers.get('Content-Type') || '').includes('json')) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         li.classList.toggle(form.dataset.onClass, data.on);
@@ -181,12 +181,12 @@ document.addEventListener('DOMContentLoaded', () => {
       const mode = (ev.submitter && ev.submitter.dataset.mode) || 'show';
       ev.preventDefault();
       if (mode === 'show' && hideTimer) { hide(); return; }
-      const res = await glowWhile(fetch(form.action, {
+      const res = await fetch(form.action, {
         method: 'POST',
         headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams(new FormData(form)),
         credentials: 'same-origin',
-      })).catch(() => null);
+      }).catch(() => null);
       if (!res) { window.alert('Keine Verbindung zur Website. Versuche es nochmals.'); return; }
       if (res.status === 401) { window.location.reload(); return; } // Speicher wieder gesperrt
       if (!res.ok) return;
@@ -362,7 +362,6 @@ document.addEventListener('DOMContentLoaded', () => {
       button.disabled = true;
       morph(button, 'Lade hoch …');
       window.addEventListener('pageshow', () => { button.disabled = false; reset(); }, { once: true }); // mit «Zurück» wieder hier
-      glow(true);
       form.submit();
     });
   });
@@ -522,7 +521,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         form.elements.crop.value = [x / img.width, y / img.height, size / shorter()].map((v) => v.toFixed(5)).join(' ');
         form.elements.files.files = dt.files;
-        glow(true);
         form.submit();
       } catch {
         window.alert('Das Foto konnte nicht zugeschnitten werden. Versuche es mit einem anderen Foto.');
