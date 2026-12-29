@@ -44,13 +44,18 @@
 </section>
 
 <section class="card" id="vorstand">
-  <h2>Fotos des Vorstands</h2>
-  <p class="muted small">Sie erscheinen auf der Seite «Verein», wenn die Vorstandsliste oben eingeschaltet ist. Lade nur Fotos hoch, mit denen die Person einverstanden ist.</p>
+  <h2>Angaben und Fotos des Vorstands</h2>
+  <p class="muted small">Sie erscheinen auf der Seite «Verein», wenn die Vorstandsliste oben eingeschaltet ist. Trage nur ein, womit die Person einverstanden ist. Leere Felder werden auf der Website weggelassen.</p>
   <% board.forEach(function (u) { %>
     <div class="portrait-row">
       <% if (u.photo) { %><img class="pub-portrait" src="/fotos/<%= u.photo %>" alt=""><% } %>
       <div>
         <strong><%= u.display_name %></strong>
+        <div class="person-facts">
+          <label>Abschluss <input form="board-facts" name="degree_<%= u.id %>" value="<%= u.degree %>" maxlength="80" placeholder="z.B. Matura"></label>
+          <label>Jahr <input form="board-facts" name="degree_year_<%= u.id %>" value="<%= u.degree_year %>" type="number" min="1950" max="<%= today().slice(0, 4) %>"></label>
+          <label>Aktuelle Tätigkeit <input form="board-facts" name="occupation_<%= u.id %>" value="<%= u.occupation %>" maxlength="120" placeholder="z.B. Studium oder Beruf"></label>
+        </div>
         <form method="post" action="/mitgliederbereich/admin/website/vorstand/<%= u.id %>/foto" enctype="multipart/form-data" class="upload-row" data-portrait="<%= u.display_name %>">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <input type="file" name="files" accept="image/*" required aria-label="Foto von <%= u.display_name %> auswählen">
@@ -61,6 +66,10 @@
       </div>
     </div>
   <% }) %>
+  <form method="post" action="/mitgliederbereich/admin/website/vorstand" id="board-facts" class="actions">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button class="btn btn-primary" type="submit">Angaben speichern</button>
+  </form>
   <dialog class="crop-dialog" id="crop-dialog" aria-labelledby="crop-title">
     <form method="post" enctype="multipart/form-data">
       <input type="hidden" name="_csrf" value="<%= csrf %>">

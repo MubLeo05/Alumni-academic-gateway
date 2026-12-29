@@ -511,6 +511,10 @@ addColumn('users', 'photo', 'TEXT');
 // photo_crop der Ausschnitt als «links oben Seitenlänge» (Anteile von Breite, Höhe und kürzerer Seite).
 addColumn('users', 'photo_original', 'TEXT');
 addColumn('users', 'photo_crop', 'TEXT');
+// v29: Angaben zur Person für die Vorstandsliste der öffentlichen Website, alle freiwillig
+addColumn('users', 'degree', 'TEXT');
+addColumn('users', 'degree_year', 'INTEGER');
+addColumn('users', 'occupation', 'TEXT');
 
 /** Führt fn in einer Transaktion aus. */
 function tx(fn) {

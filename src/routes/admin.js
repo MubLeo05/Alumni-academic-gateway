@@ -3,7 +3,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const { db, getSetting, setSetting } = require('../db');
 const { requireRole, withUploads } = require('../middleware');
-const { flash, str, removeFile, randomPassword, parseAmount, centsToInput, isIsoDate } = require('../helpers');
+const { flash, str, removeFile, randomPassword, parseAmount, centsToInput, isIsoDate, today } = require('../helpers');
 const { POSITIONS, ACCOUNT_TYPES, positionsOf, positionsValue } = require('../permissions');
 const { FIELDS, FLAGS, siteContent, saveSiteContent } = require('../site');
 const Photos = require('../photos');
@@ -228,10 +228,28 @@ router.get('/website', (req, res) => {
   res.render('admin/website', { title: 'Öffentliche Website', c: siteContent(), FIELDS, FLAGS, photos: Photos.allPhotos(), pages: pagesState(), board: boardUsers() });
 });
 
-// Porträts für die Vorstandsliste auf der Seite «Verein»
+// Angaben und Porträts für die Vorstandsliste auf der Seite «Verein»
 const boardUsers = () => db.prepare(
-  "SELECT id, display_name, photo, photo_original, photo_crop FROM users WHERE active = 1 AND account_type = 'vorstand' AND position IS NOT NULL ORDER BY display_name"
+  "SELECT id, display_name, degree, degree_year, occupation, photo, photo_original, photo_crop FROM users WHERE active = 1 AND account_type = 'vorstand' AND position IS NOT NULL ORDER BY display_name"
 ).all();
+
+// Ein Formular für alle, damit beim Speichern keine Eingabe bei einer anderen Person verloren geht
+router.post('/website/vorstand', (req, res) => {
+  const thisYear = Number(today().slice(0, 4));
+  const save = db.prepare('UPDATE users SET degree = ?, degree_year = ?, occupation = ? WHERE id = ?');
+  const errors = [];
+  for (const u of boardUsers()) {
+    if (req.body[`degree_${u.id}`] === undefined) continue;
+    const degree = str(req.body[`degree_${u.id}`], 80);
+    const year = str(req.body[`degree_year_${u.id}`], 10);
+    if (year && !degree) errors.push(`${u.display_name}: Trage zum Jahr auch den Abschluss ein.`);
+    else if (year && !(/^\d{4}$/.test(year) && year >= 1950 && year <= thisYear)) errors.push(`${u.display_name}: Das Jahr des Abschlusses muss zwischen 1950 und ${thisYear} liegen.`);
+    else save.run(degree || null, year ? Number(year) : null, str(req.body[`occupation_${u.id}`], 120) || null, u.id);
+  }
+  if (errors.length) flash(req, 'error', `Nicht gespeichert bei ${errors.join(' ')}`);
+  else flash(req, 'success', 'Angaben zum Vorstand gespeichert.');
+  res.redirect('/mitgliederbereich/admin/website#vorstand');
+});
 
 router.post('/website/vorstand/:id/foto', withUploads('files'), (req, res) => {
   const user = boardUsers().find((u) => u.id === Number(req.params.id));

@@ -69,13 +69,13 @@ function currentFee() {
 }
 
 function board() {
-  const users = db.prepare("SELECT display_name, position, photo FROM users WHERE active = 1 AND account_type = 'vorstand' AND position IS NOT NULL").all();
+  const users = db.prepare("SELECT display_name, position, photo, degree, degree_year, occupation FROM users WHERE active = 1 AND account_type = 'vorstand' AND position IS NOT NULL").all();
   // Eine Karte pro Person, auch bei mehreren Ämtern
   const people = new Map();
   for (const key of Object.keys(POSITIONS)) {
     const u = users.find((x) => positionsOf(x).includes(key));
     if (!u) continue;
-    if (!people.has(u)) people.set(u, { name: u.display_name, photo: u.photo, labels: [] });
+    if (!people.has(u)) people.set(u, { name: u.display_name, photo: u.photo, degree: [u.degree, u.degree_year].filter(Boolean).join(' '), occupation: u.occupation, labels: [] });
     people.get(u).labels.push(POSITIONS[key]);
   }
   return [...people.values()].map((p) => ({ ...p, label: p.labels.join(', ') }));
