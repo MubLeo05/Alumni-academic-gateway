@@ -73,14 +73,26 @@
   window.addEventListener('scroll', update, { passive: true });
   update();
 
-  // Startseite am Handy: Antippen wählt einen der drei Punkte, sein Zusatztext steht dann darunter
+  // Startseite am Handy: Antippen zeigt den Zusatztext eines Punkts darunter, nochmals antippen schliesst ihn wieder
   const list = document.querySelector('.pub-pillars.is-row');
   if (!list) return;
-  const open = (e) => {
-    const item = e.target.closest('li');
-    if (!item || !item.querySelector('.pub-pillar-detail')) return;
-    for (const li of list.children) li.classList.toggle('is-open', li === item);
+  const items = [...list.children].filter((li) => li.querySelector('.pub-pillar-detail'));
+  const choose = (item) => {
+    for (const li of items) {
+      const isOpen = li === item && !li.classList.contains('is-open');
+      li.classList.toggle('is-open', isOpen);
+      li.querySelector('.pub-pillar-head').setAttribute('aria-expanded', String(isOpen));
+    }
   };
-  list.addEventListener('click', open);
-  list.addEventListener('focusin', open);
+  for (const li of items) {
+    const head = li.querySelector('.pub-pillar-head');
+    head.setAttribute('role', 'button');
+    head.setAttribute('aria-expanded', 'false');
+    head.addEventListener('click', () => choose(li));
+    head.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      choose(li);
+    });
+  }
 })();
