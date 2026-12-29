@@ -7,7 +7,7 @@
   </div>
   <form method="post" action="/mitgliederbereich/login" class="stack">
     <input type="hidden" name="_csrf" value="<%= csrf %>">
-    <% if (next) { %><input type="hidden" name="weiter" value="<%= next %>"><p class="muted small center">Nach dem Login geht es direkt weiter zur Anmeldung.</p><% } %>
+    <% if (next) { %><input type="hidden" name="weiter" value="<%= next %>"><p class="muted small center">Nach dem Login geht es direkt weiter<%= next.startsWith('/anlaesse/') ? ' zur Anmeldung' : ' zur gewünschten Seite' %>.</p><% } %>
     <label>Benutzername
       <input name="username" value="<%= username %>" autocomplete="username" required autofocus>
     </label>

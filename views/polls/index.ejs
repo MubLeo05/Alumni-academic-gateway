@@ -20,9 +20,9 @@
         <td><%= p.event_name || '-' %></td>
         <td>
           <% if (p.closed_at) { %>
-            <span class="badge <%= p.yes > p.no ? 'badge-ok' : 'badge-bad' %>"><%= p.yes > p.no ? 'angenommen' : 'abgelehnt' %></span>
+            <span class="badge <%= pollResult(p.yes, p.no).badge %>"><%= pollResult(p.yes, p.no).label %></span>
           <% } else { %>
-            <span class="badge badge-info">offen</span>
+            <span class="badge badge-info">Offen</span>
           <% } %>
         </td>
         <td class="nowrap"><%= p.yes %> Ja · <%= p.no %> Nein · <%= p.vote_count - p.yes - p.no %> Enth.</td>

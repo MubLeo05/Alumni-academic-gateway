@@ -11,6 +11,7 @@ const crypto = require('node:crypto');
 const { db } = require('./db');
 const { POSITIONS, positionsOf } = require('./permissions');
 const { officialName } = require('./identity');
+const { stamp } = require('./helpers');
 
 // Zeichenfläche: Koordinaten der Linie liegen immer in diesem Feld (gleiche Werte im viewBox der Seiten und in app.js)
 const WIDTH = 600;
@@ -50,6 +51,10 @@ function fingerprint(e, s) {
   return crypto.createHash('sha256').update(JSON.stringify(content)).digest('hex');
 }
 
+/** Kennung von allem, was man vor der Freigabe sieht: die Abrechnung und die Beträge, die der Verein überweist. */
+const releaseStamp = (e, s) => stamp(fingerprint(e, s), e.closed_at,
+  db.prepare('SELECT user_id, amount_cents FROM event_settlements WHERE event_id = ? ORDER BY user_id').all(e.id));
+
 /** Hat diese Person die Abrechnung freigegeben (und gilt die Freigabe noch)? */
 const isApprover = (e, userId) => (!!e.approved_praes_at && e.approved_praes_by === userId) || (!!e.approved_quaestor_at && e.approved_quaestor_by === userId);
 
@@ -71,4 +76,4 @@ function saveSignature(e, statement, user, drawing) {
 const removeSignature = (eventId, userId) => db.prepare('DELETE FROM statement_signatures WHERE event_id = ? AND user_id = ?').run(eventId, userId);
 const clearSignatures = (eventId) => db.prepare('DELETE FROM statement_signatures WHERE event_id = ?').run(eventId);
 
-module.exports = { WIDTH, HEIGHT, isApprover, parseDrawing, signaturesFor, saveSignature, removeSignature, clearSignatures };
+module.exports = { WIDTH, HEIGHT, releaseStamp, isApprover, parseDrawing, signaturesFor, saveSignature, removeSignature, clearSignatures };

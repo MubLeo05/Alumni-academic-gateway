@@ -59,6 +59,11 @@ function openReceiptsCount(eventId) {
   return db.prepare("SELECT COUNT(*) AS n FROM transactions WHERE event_id = ? AND kind = 'ausgabe' AND status = 'offen'").get(eventId).n;
 }
 
+/** Einnahmen, die noch niemand genehmigt hat (Teilnahmebeiträge): Sie würden in der Abrechnung fehlen. */
+function openIncome(eventId) {
+  return db.prepare("SELECT COALESCE(SUM(amount_cents), 0) AS s FROM transactions WHERE event_id = ? AND kind = 'einnahme' AND status = 'offen'").get(eventId).s;
+}
+
 function settlementRows(eventId) {
   return db
     .prepare(
@@ -103,17 +108,20 @@ function reopenEvent(eventId) {
   });
 }
 
-/** Überweisung an eine Person: Abrechnung + zugehörige Belege als erledigt markieren. */
+/** Überweisung an eine Person: Abrechnung + zugehörige Belege als erledigt markieren. Liefert false, wenn sie schon markiert war. */
 function markPaidOut(eventId, userId, byUserId) {
-  tx(() => {
-    db.prepare("UPDATE event_settlements SET paid_out_at = datetime('now'), paid_out_by = ? WHERE event_id = ? AND user_id = ?")
+  return tx(() => {
+    const r = db.prepare("UPDATE event_settlements SET paid_out_at = datetime('now'), paid_out_by = ? WHERE event_id = ? AND user_id = ? AND paid_out_at IS NULL")
       .run(byUserId, eventId, userId);
+    // Nicht nochmals: Abrechnung und Belege müssen denselben Zeitpunkt haben, sonst findet «zurücksetzen» die Belege nicht mehr
+    if (!r.changes) return false;
     const at = db.prepare('SELECT paid_out_at FROM event_settlements WHERE event_id = ? AND user_id = ?').get(eventId, userId).paid_out_at;
     db.prepare(
       `UPDATE transactions SET reimbursed_at = ?
        WHERE event_id = ? AND submitted_by = ? AND kind = 'ausgabe' AND status = 'genehmigt'
          AND paid_by = 'privat' AND COALESCE(refund_by, 'verein') = 'verein' AND reimbursed_at IS NULL`
     ).run(at, eventId, userId);
+    return true;
   });
 }
 
@@ -159,6 +167,6 @@ function pendingSettlements() {
 
 module.exports = {
   canCloseEvent, canApprovePraesidium, canApproveQuaestor, canFinance,
-  previewSettlement, outsideSettlement, isSettled, openReceiptsCount, settlementRows, approvalState,
+  previewSettlement, outsideSettlement, isSettled, openReceiptsCount, openIncome, settlementRows, approvalState,
   closeEvent, reopenEvent, markPaidOut, undoPaidOut, settlementsForUser, pendingSettlements,
 };

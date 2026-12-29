@@ -106,6 +106,8 @@ app.use('/', require('./routes/public'));
 
 // Mitgliederbereich: alles unter /mitgliederbereich/, z.B. /mitgliederbereich/events
 const members = express.Router();
+// Nichts davon im Browser aufbewahren: Sonst zeigt «Zurück» nach dem Abmelden wieder Finanzen und Mitglieder
+members.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 members.use(require('./routes/auth')); // Login und eigenes Konto
 members.use(requireLogin); // ab hier nur noch mit Login
 members.use('/', require('./routes/dashboard'));

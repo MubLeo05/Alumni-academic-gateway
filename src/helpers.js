@@ -57,13 +57,16 @@ function fmtDateTime(ts) {
   return d.toLocaleString('de-CH', { timeZone: 'Europe/Zurich', dateStyle: 'short', timeStyle: 'short' });
 }
 
-/** '1’234.50', '12,5', '80' -> Rappen als Integer, sonst null */
+// Höchster Betrag, den man eingeben kann: CHF 1'000'000. Viel grössere Zahlen könnte die Datenbank nicht mehr als Rappen liefern.
+const MAX_CENTS = 100000000;
+
+/** '1’234.50', '12,5', '80' -> Rappen als Integer, sonst null (auch bei Beträgen über MAX_CENTS) */
 function parseAmount(input) {
   if (typeof input !== 'string') return null;
   const s = input.trim().replace(/['’\s]/g, '').replace(',', '.');
   if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
   const cents = Math.round(parseFloat(s) * 100);
-  return cents > 0 ? cents : null;
+  return cents > 0 && cents <= MAX_CENTS ? cents : null;
 }
 
 function centsToInput(cents) {
@@ -96,6 +99,44 @@ function randomPassword(length = 14) {
   let out = '';
   for (let i = 0; i < length; i++) out += alphabet[crypto.randomInt(alphabet.length)];
   return out;
+}
+
+/**
+ * Kennung eines Stands. Formulare schicken sie mit (Feld «seen»), damit niemand aus einem alten Fenster etwas
+ * genehmigt oder überschreibt, das sich inzwischen geändert hat.
+ */
+const stamp = (...values) => crypto.createHash('sha256').update(JSON.stringify(values)).digest('hex').slice(0, 24);
+
+/**
+ * Wohin es nach dem Login weitergeht: zur Event-Anmeldung oder zu einer Seite des Mitgliederbereichs.
+ * Nur Adressen dieser Website (keine fremden), sonst ''.
+ */
+const nextPath = (v) => (typeof v === 'string' && v.length <= 300
+  && (/^\/anlaesse\/\d{1,9}\/anmelden$/.test(v)
+    || /^\/mitgliederbereich(?!\/(?:login|logout|ansicht)(?:[/?]|$))(?:\/[\w.-]+)+(?:\?[\w=&%.+~-]*)?$/.test(v)) ? v : '');
+const loginUrl = (target) => `/mitgliederbereich/login${nextPath(target) ? `?weiter=${encodeURIComponent(target)}` : ''}`;
+
+/** Seite dieser Website, von der ein Formular kam (oder '') */
+function refererPath(req) {
+  try { const u = new URL(req.get('Referer')); return u.host === req.get('host') ? u.pathname + u.search : ''; } catch { return ''; }
+}
+
+/** Resultat einer Abstimmung. Bei Stimmengleichheit entscheidet der Vorstand, nicht die Website. */
+function pollResult(yes, no) {
+  if (yes > no) return { label: 'Angenommen', badge: 'badge-ok' };
+  if (no > yes) return { label: 'Abgelehnt', badge: 'badge-bad' };
+  return { label: yes ? 'Stimmengleichheit' : 'Keine gültigen Stimmen', badge: 'badge-warn' };
+}
+
+/** Wurde das Formular mit einem älteren Stand geöffnet? Ohne Kennung (Seite von vor der Änderung) gilt es als aktuell. */
+const isStale = (req, current) => typeof req.body.seen === 'string' && req.body.seen !== current;
+
+/** Meldung beim Speichern aus einem alten Fenster. fields: { Bezeichnung: [gespeichert, eingegeben] } */
+function staleMessage(what, fields) {
+  const other = Object.entries(fields).filter(([, [saved, typed]]) => String(saved ?? '') !== String(typed ?? ''))
+    .map(([label, [saved]]) => `${label} «${String(saved ?? '').slice(0, 80) || 'leer'}»`);
+  return `${what} wurde geändert, während du es offen hattest. Es ist noch nichts gespeichert.${
+    other.length ? ` Gespeichert ist zurzeit: ${other.join(', ')}.` : ''} Mit nochmaligem Speichern gelten deine Angaben unten.`;
 }
 
 function removeFile(filePath) {
@@ -153,6 +194,6 @@ function locals(req, res, next) {
 
 module.exports = {
   POSITIONS, STATUS_LABELS, CHOICE_LABELS, PAID_BY, paidByLabel, settledLabel,
-  fmtCHF, fmtDate, fmtDateLong, fmtDateTime, parseAmount, centsToInput, isIsoDate, today, str,
+  fmtCHF, fmtDate, fmtDateLong, fmtDateTime, parseAmount, centsToInput, isIsoDate, today, str, stamp, isStale, staleMessage, nextPath, loginUrl, refererPath, pollResult,
   flash, randomPassword, removeFile, toCsv, locals,
 };

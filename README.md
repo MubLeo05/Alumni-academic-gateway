@@ -175,6 +175,9 @@ Weitere Einstellungen: siehe [`.env.example`](.env.example).
 - Passwörter mit bcrypt gehasht, mind. 10 Zeichen, Startpasswort muss geändert werden
 - Schutz vor Passwort-Raten (Sperre für 15 Minuten nach 8 Fehlversuchen pro Benutzername oder 40 pro Internetanschluss)
 - Nach einem Passwortwechsel sind alle anderen Logins dieser Person beendet
+- Seiten hinter dem Login werden nicht im Browser gespeichert. Läuft die Anmeldung während des Schreibens ab, geht es nach dem Login zurück zum Formular, und der getippte Text ist wieder da (nicht aber Passwörter und Dateien)
+- Formulare schicken mit, welchen Stand man gesehen hat (Feld `seen`, siehe `stamp` in `src/helpers.js`): Hat jemand inzwischen etwas geändert, wird nichts still überschrieben, genehmigt oder unterschrieben
+- Ein Event lässt sich erst abschliessen, wenn Quittungen geprüft und Teilnahmebeiträge genehmigt sind. Ein abgeschlossenes Event muss man vor dem Löschen wieder öffnen
 - CSRF-Schutz für alle Formulare, Session-Cookies `HttpOnly` + `SameSite`
 - Belege sind nur für eingeloggte Personen abrufbar; nur PDF und Bilder bis 10 MB
 - Deaktivierte Konten werden sofort abgemeldet

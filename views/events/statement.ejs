@@ -13,10 +13,11 @@
   <a href="<%= locals.backUrl || '/mitgliederbereich/events/' + e.id + '#abrechnung' %>">← <%= locals.backLabel || 'Zurück zum Event' %></a>
   <button type="button" data-print>Drucken / als PDF speichern</button>
 </div>
-<% if (!s.final || s.openReceipts) { %>
+<% if (!s.final || s.openReceipts || s.openIncome) { %>
   <div class="draft"><strong>Entwurf:</strong>
     <%= !s.final ? 'Das Event ist noch nicht abgeschlossen. Die Zahlen können sich noch ändern.' : '' %>
-    <%= s.openReceipts ? s.openReceipts + (s.openReceipts === 1 ? ' Quittung ist' : ' Quittungen sind') + ' noch nicht geprüft und fehlen hier.' : '' %></div>
+    <%= s.openReceipts ? (s.openReceipts === 1 ? '1 Quittung ist noch nicht geprüft und fehlt hier.' : s.openReceipts + ' Quittungen sind noch nicht geprüft und fehlen hier.') : '' %>
+    <%= s.openIncome ? 'Einnahmen von ' + fmtCHF(s.openIncome) + ' sind noch nicht genehmigt und fehlen hier.' : '' %></div>
 <% } %>
 <% var n = function (c) { return fmtCHF(c).replace('CHF ', ''); }; %>
 <main class="sheet">

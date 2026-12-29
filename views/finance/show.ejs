@@ -86,6 +86,7 @@
     <% } else if (canReview) { %>
     <form method="post" action="/mitgliederbereich/finanzen/<%= t.id %>/pruefen" class="stack">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="seen" value="<%= seen %>">
       <% if (fromList) { %><input type="hidden" name="back" value="liste"><% } %>
       <% if (t.kind === 'ausgabe' && t.paid_by === 'privat' && t.status !== 'genehmigt') { %>
         <fieldset class="segmented">

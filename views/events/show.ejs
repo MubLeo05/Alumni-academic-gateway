@@ -128,10 +128,14 @@
     </form>
     <% if (canManageAllEvents) { %>
       <hr>
-      <form method="post" action="/mitgliederbereich/events/<%= e.id %>/loeschen" data-confirm="Event «<%= e.name %>» inkl. Gästeliste und Teilnahmebeiträgen endgültig löschen?">
+      <% if (e.closed_at) { %>
+      <p class="muted small">Löschen geht erst, wenn das Event wieder geöffnet ist. Sonst gingen Abrechnung und Unterschriften verloren.</p>
+      <% } else { %>
+      <form method="post" action="/mitgliederbereich/events/<%= e.id %>/loeschen" data-confirm="Event «<%= e.name %>» inkl. Gästeliste, Teilnahmebeiträgen, Dateien und Fotos endgültig löschen? Die Buchungen bleiben, gehören dann aber zu keinem Event mehr.">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <button class="btn btn-danger" type="submit">Event löschen</button>
       </form>
+      <% } %>
     <% } %>
   </section>
 </div>
@@ -190,6 +194,9 @@
     <% if (openReceipts) { %>
       <div class="flash flash-info"><%= openReceipts %> Quittung(en) zu diesem Event sind noch nicht geprüft. Sie müssen zuerst genehmigt oder abgelehnt werden.</div>
     <% } %>
+    <% if (openIncome) { %>
+      <div class="flash flash-info">Einnahmen von <%= fmtCHF(openIncome) %> (Teilnahmebeiträge) sind noch nicht genehmigt. Das Präsidium muss sie vor dem Abschluss genehmigen.</div>
+    <% } %>
     <h3>Voraussichtliche Rückerstattungen durch den Verein</h3>
     <%- include('_outside-settlement') %>
     <% if (!preview.length) { %>
@@ -208,7 +215,7 @@
     <% if (canClose) { %>
       <form method="post" action="/mitgliederbereich/events/<%= e.id %>/abschliessen" class="top-gap" data-confirm="Event «<%= e.name %>» jetzt abschliessen? Danach werden keine neuen privaten Auslagen mehr angenommen.">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
-        <button class="btn btn-primary" type="submit" <%= openReceipts ? 'disabled' : '' %>>Event abschliessen</button>
+        <button class="btn btn-primary" type="submit" <%= openReceipts || openIncome ? 'disabled' : '' %>>Event abschliessen</button>
       </form>
     <% } else { %>
       <p class="muted small top-gap">Abschliessen können die Präsidentin und der Admin.</p>
@@ -235,6 +242,7 @@
             <form method="post" action="/mitgliederbereich/events/<%= e.id %>/freigeben" class="inline">
               <input type="hidden" name="_csrf" value="<%= csrf %>">
               <input type="hidden" name="rolle" value="praes">
+              <input type="hidden" name="seen" value="<%= releaseStamp %>">
               <% if (approval.praesidium) { %><input type="hidden" name="undo" value="1"><button class="btn btn-small btn-outline" type="submit">zurückziehen</button>
               <% } else { %><button class="btn btn-small btn-primary" type="submit">Freigeben (ohne Unterschrift)</button><% } %>
             </form>
@@ -254,6 +262,7 @@
             <form method="post" action="/mitgliederbereich/events/<%= e.id %>/freigeben" class="inline">
               <input type="hidden" name="_csrf" value="<%= csrf %>">
               <input type="hidden" name="rolle" value="quaestor">
+              <input type="hidden" name="seen" value="<%= releaseStamp %>">
               <% if (approval.quaestor) { %><input type="hidden" name="undo" value="1"><button class="btn btn-small btn-outline" type="submit">zurückziehen</button>
               <% } else { %><button class="btn btn-small btn-primary" type="submit">Freigeben (ohne Unterschrift)</button><% } %>
             </form>

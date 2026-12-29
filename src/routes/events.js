@@ -6,7 +6,7 @@ const { forbidden, withUploads } = require('../middleware');
 const S = require('../settlement');
 const { eventRefunds } = require('../refunds');
 const {
-  flash, str, isIsoDate, today, toCsv, fmtDate, fmtDateTime, fmtCHF, parseAmount, centsToInput, removeFile,
+  flash, str, isIsoDate, today, toCsv, fmtDate, fmtDateTime, fmtCHF, parseAmount, centsToInput, removeFile, stamp, isStale, staleMessage,
 } = require('../helpers');
 const { syncEventFees, eventFeeTx } = require('../fees');
 const { canApproveEventFees, isAdmin } = require('../permissions');
@@ -118,7 +118,8 @@ router.get('/:id', (req, res) => {
     )
     .get(e.id);
   const answers = Q.answersFor(e.id);
-  const signatures = e.closed_at ? Sig.signaturesFor(e, eventStatement(e)) : [];
+  const statement = eventStatement(e);
+  const signatures = e.closed_at ? Sig.signaturesFor(e, statement) : [];
   res.render('events/show', {
     answers, questions: Q.questionStats(e.id, answers), refunds: eventRefunds(e.id),
     isPast: e.date <= today(), recapPhotos: Photos.eventPhotos(e.id), teaser: Photos.teaserPhoto(e.id),
@@ -144,7 +145,7 @@ router.get('/:id', (req, res) => {
     // Abrechnung
     preview: e.closed_at ? [] : S.previewSettlement(e.id),
     outside: S.outsideSettlement(e.id),
-    openReceipts: S.openReceiptsCount(e.id),
+    openReceipts: S.openReceiptsCount(e.id), openIncome: S.openIncome(e.id), releaseStamp: Sig.releaseStamp(e, statement),
     settlements: e.closed_at ? S.settlementRows(e.id) : [],
     approval: S.approvalState(e),
     canClose: S.canCloseEvent(req.user),
@@ -174,6 +175,11 @@ router.post('/:id/abschliessen', (req, res) => {
     flash(req, 'error', `Es gibt noch ${open} ungeprüfte Quittung(en) zu diesem Event. Der Quästor muss sie zuerst genehmigen oder ablehnen.`);
     return res.redirect(`/mitgliederbereich/events/${e.id}#abrechnung`);
   }
+  const income = S.openIncome(e.id);
+  if (income) {
+    flash(req, 'error', `Teilnahmebeiträge oder andere Einnahmen von ${fmtCHF(income)} sind noch nicht genehmigt und würden in der Abrechnung fehlen. Bitte zuerst genehmigen.`);
+    return res.redirect(`/mitgliederbereich/events/${e.id}#abrechnung`);
+  }
   S.closeEvent(e.id, req.user.id);
   flash(req, 'success', 'Event abgeschlossen. Die Abrechnung ist erstellt (Knopf «Abrechnung (PDF)»). Jetzt müssen Präsidium und Quästor sie freigeben.');
   res.redirect(`/mitgliederbereich/events/${e.id}#abrechnung`);
@@ -198,6 +204,7 @@ router.post('/:id/oeffnen', (req, res) => {
   res.redirect(`/mitgliederbereich/events/${e.id}#abrechnung`);
 });
 
+const STALE_RELEASE = 'Die Abrechnung hat sich geändert, während du sie offen hattest. Bitte schau sie nochmals an und gib sie dann frei.';
 const NO_DRAWING = 'Bitte unterschreibe zuerst im Feld, mit dem Finger oder der Maus.';
 
 router.post('/:id/freigeben', (req, res) => {
@@ -226,13 +233,18 @@ router.post('/:id/freigeben', (req, res) => {
     flash(req, 'error', NO_DRAWING);
     return res.redirect(`/mitgliederbereich/events/${e.id}#abrechnung`);
   }
+  const statement = eventStatement(e);
+  if (!undo && isStale(req, Sig.releaseStamp(e, statement))) {
+    flash(req, 'error', STALE_RELEASE);
+    return res.redirect(`/mitgliederbereich/events/${e.id}#abrechnung`);
+  }
   const previous = e[`approved_${role}_by`];
   tx(() => {
     db.prepare(
       `UPDATE events SET approved_${role}_by = ?, approved_${role}_at = ${undo ? 'NULL' : "datetime('now')"} WHERE id = ?`
     ).run(undo ? null : req.user.id, e.id);
     if (previous && (undo || previous !== req.user.id)) Sig.removeSignature(e.id, previous);
-    if (drawing) Sig.saveSignature(e, eventStatement(e), req.user, drawing);
+    if (drawing) Sig.saveSignature(e, statement, req.user, drawing);
   });
   flash(req, 'success', undo ? 'Freigabe und Unterschrift zurückgezogen.'
     : `Freigabe ${role === 'quaestor' ? 'durch den Quästor' : 'durch das Präsidium'} erteilt${drawing ? ' und unterschrieben' : ' (ohne Unterschrift, weil du als andere Person unterwegs bist)'}.`);
@@ -245,9 +257,11 @@ router.post('/:id/unterschreiben', (req, res) => {
   if (!e) return;
   if (req.impersonator || !e.closed_at || !Sig.isApprover(e, req.user.id)) return forbidden(res);
   const drawing = Sig.parseDrawing(req.body.drawing);
+  const statement = eventStatement(e);
   if (!drawing) flash(req, 'error', NO_DRAWING);
+  else if (isStale(req, Sig.releaseStamp(e, statement))) flash(req, 'error', STALE_RELEASE);
   else {
-    Sig.saveSignature(e, eventStatement(e), req.user, drawing);
+    Sig.saveSignature(e, statement, req.user, drawing);
     flash(req, 'success', 'Danke, deine Unterschrift steht jetzt in der Abrechnung.');
   }
   res.redirect(`/mitgliederbereich/events/${e.id}#abrechnung`);
@@ -293,8 +307,8 @@ router.post('/:id/abrechnung/:uid/ueberwiesen', (req, res) => {
     flash(req, 'error', 'Die Abrechnung muss zuerst vom Präsidium und vom Quästor freigegeben werden.');
     return res.redirect(`/mitgliederbereich/events/${e.id}#abrechnung`);
   }
-  S.markPaidOut(e.id, s.user_id, req.user.id);
-  flash(req, 'success', 'Als überwiesen markiert. Die Person kann den Erhalt jetzt bestätigen.');
+  if (S.markPaidOut(e.id, s.user_id, req.user.id)) flash(req, 'success', 'Als überwiesen markiert. Die Person kann den Erhalt jetzt bestätigen.');
+  else flash(req, 'info', 'Diese Überweisung war schon markiert. Es wurde nichts geändert.');
   res.redirect(`/mitgliederbereich/events/${e.id}#abrechnung`);
 });
 
@@ -352,11 +366,14 @@ router.post('/:id/dateien/:fid/loeschen', (req, res) => {
   res.redirect(`/mitgliederbereich/events/${e.id}#dateien`);
 });
 
+const EVENT_FIELDS = ['name', 'date', 'location', 'description', 'fee_cents', 'is_public', 'public_text', 'signup_open', 'signup_until', 'share_with_school'];
+const eventStamp = (e) => stamp(EVENT_FIELDS.map((k) => e[k]));
+
 router.get('/:id/bearbeiten', (req, res) => {
   const e = loadEvent(req, res);
   if (!e) return;
   if (!canManage(req.user, e)) return forbidden(res);
-  res.render('events/form', { title: 'Event bearbeiten', e: { ...e, fee: e.fee_cents ? centsToInput(e.fee_cents) : '' }, isNew: false });
+  res.render('events/form', { title: 'Event bearbeiten', e: { ...e, fee: e.fee_cents ? centsToInput(e.fee_cents) : '' }, isNew: false, seen: eventStamp(e) });
 });
 
 router.post('/:id/bearbeiten', (req, res) => {
@@ -364,9 +381,19 @@ router.post('/:id/bearbeiten', (req, res) => {
   if (!existing) return;
   if (!canManage(req.user, existing)) return forbidden(res);
   const { e, error } = readEvent(req);
-  if (error) {
-    res.locals.flash = [{ type: 'error', message: error }];
-    return res.status(400).render('events/form', { title: 'Event bearbeiten', e: { ...existing, ...e }, isNew: false });
+  const yesNo = (v) => (v ? 'ja' : 'nein');
+  const stale = !error && isStale(req, eventStamp(existing)) ? staleMessage('Dieses Event', {
+    Name: [existing.name, e.name], Datum: [fmtDate(existing.date), fmtDate(e.date)], Ort: [existing.location, e.location],
+    Beitrag: [fmtCHF(existing.fee_cents), fmtCHF(e.fee_cents)], Beschreibung: [existing.description, e.description],
+    'Auf der Website': [yesNo(existing.is_public), yesNo(e.is_public)], 'Anmeldung offen': [yesNo(existing.signup_open), yesNo(e.signup_open)],
+    Anmeldefrist: [fmtDate(existing.signup_until), fmtDate(e.signup_until)], 'Öffentlicher Text': [existing.public_text, e.public_text],
+    'Namen an die Schule': [yesNo(existing.share_with_school), yesNo(e.share_with_school)],
+  }) : null;
+  if (error || stale) {
+    res.locals.flash = [{ type: 'error', message: error || stale }];
+    return res.status(error ? 400 : 409).render('events/form', {
+      title: 'Event bearbeiten', e: { ...existing, ...e }, isNew: false, seen: stale ? eventStamp(existing) : str(req.body.seen, 40) || eventStamp(existing),
+    });
   }
   db.prepare(
     'UPDATE events SET name = ?, date = ?, location = ?, description = ?, fee_cents = ?, is_public = ?, public_text = ?, signup_open = ?, signup_until = ?, share_with_school = ? WHERE id = ?'
@@ -380,6 +407,10 @@ router.post('/:id/loeschen', (req, res) => {
   const e = loadEvent(req, res);
   if (!e) return;
   if (!canManageAllEvents(req.user)) return forbidden(res);
+  if (e.closed_at) {
+    flash(req, 'error', 'Dieses Event ist abgeschlossen. Mit dem Löschen gingen Abrechnung, Freigaben und Unterschriften verloren. Die Präsidentin oder der Admin muss es zuerst wieder öffnen.');
+    return res.redirect(`/mitgliederbereich/events/${e.id}#abrechnung`);
+  }
   const files = db.prepare('SELECT filename FROM event_files WHERE event_id = ?').all(e.id);
   const photos = Photos.allEventPhotos(e.id);
   tx(() => {

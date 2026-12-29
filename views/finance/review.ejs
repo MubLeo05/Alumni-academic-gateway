@@ -26,6 +26,7 @@
       <ul class="review-list">
         <% g.items.forEach(function (t) { var isImg = /\.(jpe?g|png|webp)$/i.test(t.receipt_file || ''); %>
           <li class="review-item">
+            <input type="hidden" name="seen_<%= t.id %>" value="<%= receiptStamp(t) %>">
             <input type="checkbox" name="ids" value="<%= t.id %>" id="r<%= t.id %>" data-cents="<%= t.amount_cents %>" data-private="<%= t.paid_by === 'privat' ? '1' : '0' %>">
             <% if (t.receipt_file) { %>
               <a class="review-thumb" href="/mitgliederbereich/dateien/<%= t.receipt_file %>" target="_blank" rel="noopener" title="Beleg gross ansehen">

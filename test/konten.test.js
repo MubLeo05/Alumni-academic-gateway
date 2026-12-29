@@ -22,7 +22,10 @@ before(async () => {
   board = await new Visitor(origin).login('c.vorstand');
 });
 
-const switchTo = (who, uid) => who.post(`${USERS}/${uid}/ansicht`);
+const switchTo = async (who, uid) => {
+  await who.get('/mitgliederbereich/konto'); // jeder Kontowechsel macht alte Formulare ungültig
+  return who.post(`${USERS}/${uid}/ansicht`);
+};
 const viewing = async (who) => (await who.get('/mitgliederbereich/konto')).text.includes('impersonation-bar');
 const setTestPhase = (on) => db.prepare("INSERT INTO settings (key, value) VALUES ('test_phase', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value").run(on ? '1' : '0');
 

@@ -4,9 +4,9 @@ const express = require('express');
 const { db } = require('../db');
 const { forbidden } = require('../middleware');
 const { canFinance } = require('../permissions');
-const { budgetStats } = require('../budgets');
+const { budgetStats, assignEventExpenses } = require('../budgets');
 const { currentSemester, semesterSuggestions } = require('../fees');
-const { flash, str, parseAmount, centsToInput, today } = require('../helpers');
+const { flash, str, parseAmount, centsToInput, today, fmtCHF, stamp, isStale, staleMessage } = require('../helpers');
 
 const router = express.Router();
 
@@ -33,7 +33,7 @@ function readBudget(req) {
   };
   b.amount_cents = /^0+([.,]0+)?$/.test(b.amount) ? 0 : parseAmount(b.amount);
   let error = null;
-  if (b.amount_cents === null) error = 'Bitte gib einen gültigen Betrag ein (z.B. 1500).';
+  if (b.amount_cents === null) error = 'Bitte gib einen gültigen Betrag ein (z.B. 1500, höchstens 1’000’000).';
   else if (b.scope === 'event' && !(b.event_id && db.prepare('SELECT 1 FROM events WHERE id = ?').get(b.event_id)))
     error = 'Bitte wähle das Event, für das dieses Budget gilt.';
   else if (b.scope === 'semester' && !/^(HS|FS) \d{4}$/.test(b.semester))
@@ -73,7 +73,8 @@ router.post('/neu', requireFinance, (req, res) => {
        VALUES ('einnahme', ?, ?, ?, 'Budget Schule', ?, ?, 'genehmigt', ?, ?, datetime('now'))`
     ).run(b.amount_cents, today(), `Zahlung Schule: ${b.title}`, b.event_id, info.lastInsertRowid, req.user.id, req.user.id);
   }
-  flash(req, 'success', 'Budget erfasst.');
+  const assigned = assignEventExpenses(info.lastInsertRowid);
+  flash(req, 'success', `Budget erfasst.${assigned ? ` ${assigned === 1 ? 'Eine schon erfasste Ausgabe' : `${assigned} schon erfasste Ausgaben`} des Events ${assigned === 1 ? 'zählt' : 'zählen'} jetzt dazu.` : ''}`);
   res.redirect(`/mitgliederbereich/finanzen/budgets/${info.lastInsertRowid}`);
 });
 
@@ -95,11 +96,13 @@ router.get('/:id', (req, res) => {
   res.render('finance/budget-show', { title: b.title, b, transactions });
 });
 
+const budgetStamp = (b) => stamp(b.title, b.scope, b.event_id, b.semester, b.amount_cents, b.note);
+
 router.get('/:id/bearbeiten', requireFinance, (req, res) => {
   const b = loadBudget(req, res);
   if (!b) return;
   res.render('finance/budget-form', {
-    title: 'Budget bearbeiten', isNew: false, b: { ...b, amount: centsToInput(b.amount_cents) }, ...formData(),
+    title: 'Budget bearbeiten', isNew: false, seen: budgetStamp(b), b: { ...b, amount: centsToInput(b.amount_cents) }, ...formData(),
   });
 });
 
@@ -107,12 +110,19 @@ router.post('/:id/bearbeiten', requireFinance, (req, res) => {
   const existing = loadBudget(req, res);
   if (!existing) return;
   const { b, error } = readBudget(req);
-  if (error) {
-    res.locals.flash = [{ type: 'error', message: error }];
-    return res.status(400).render('finance/budget-form', { title: 'Budget bearbeiten', isNew: false, b: { ...existing, ...b }, ...formData() });
+  const stale = !error && isStale(req, budgetStamp(existing)) ? staleMessage('Dieses Budget', {
+    Betrag: [fmtCHF(existing.amount_cents), fmtCHF(b.amount_cents)], Bezeichnung: [existing.title, b.title], Notiz: [existing.note, b.note],
+    'Gilt für': [existing.event_name || existing.semester, b.event_id ? db.prepare('SELECT name FROM events WHERE id = ?').get(b.event_id).name : b.semester],
+  }) : null;
+  if (error || stale) {
+    res.locals.flash = [{ type: 'error', message: error || stale }];
+    return res.status(error ? 400 : 409).render('finance/budget-form', {
+      title: 'Budget bearbeiten', isNew: false, seen: stale ? budgetStamp(existing) : str(req.body.seen, 40) || budgetStamp(existing), b: { ...existing, ...b }, ...formData(),
+    });
   }
   db.prepare('UPDATE budgets SET title = ?, scope = ?, event_id = ?, semester = ?, amount_cents = ?, note = ? WHERE id = ?')
     .run(b.title, b.scope, b.event_id, b.semester, b.amount_cents, b.note || null, existing.id);
+  assignEventExpenses(existing.id);
   flash(req, 'success', 'Budget gespeichert.');
   res.redirect(`/mitgliederbereich/finanzen/budgets/${existing.id}`);
 });

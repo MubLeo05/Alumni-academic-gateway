@@ -3,6 +3,7 @@
 <h1><%= title %></h1>
 <form method="post" action="<%= isNew ? '/mitgliederbereich/passwoerter/neu' : '/mitgliederbereich/passwoerter/' + v.id + '/bearbeiten' %>" class="card stack narrow" autocomplete="off">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <% if (!isNew) { %><input type="hidden" name="seen" value="<%= seen %>"><% } %>
   <label>Dienst
     <input name="service" value="<%= v.service || '' %>" required maxlength="120" placeholder="z.B. Instagram">
   </label>

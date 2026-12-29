@@ -202,6 +202,7 @@ router.post('/benutzer/:id/ansicht', (req, res) => {
   req.session.impersonatorId = req.user.id;
   req.session.userId = u.id;
   delete req.session.vaultUntil; // Passwort-Speicher beim Wechsel immer sperren
+  delete req.session.csrf; // Formulare in noch offenen Fenstern würden sonst im Namen der anderen Person speichern
   console.log(`[Ansicht] ${req.user.username} sieht die Seite als «${u.display_name}» (${new Date().toISOString()})`);
   res.redirect('/mitgliederbereich'); // Wer man gerade ist, steht im gelben Balken (views/partials/header.ejs)
 });

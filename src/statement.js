@@ -43,14 +43,15 @@ function eventStatement(e) {
   const lines = persons.flatMap((p) => expenses.filter((t) => t.payer === p.name));
 
   const praesidentin = db.prepare("SELECT p.display_name FROM users u JOIN person_names p ON p.id = u.id WHERE u.active = 1 AND (',' || COALESCE(u.position, '') || ',') LIKE '%,praesidentin,%'").get();
-  const openReceipts = db.prepare("SELECT COUNT(*) n FROM transactions WHERE event_id = ? AND status = 'offen'").get(e.id).n;
+  const openReceipts = db.prepare("SELECT COUNT(*) n FROM transactions WHERE event_id = ? AND kind = 'ausgabe' AND status = 'offen'").get(e.id).n;
+  const openIncome = db.prepare("SELECT COALESCE(SUM(amount_cents), 0) AS s FROM transactions WHERE event_id = ? AND kind = 'einnahme' AND status = 'offen'").get(e.id).s;
   return {
     income, incomeTotal: sum(income), expenseTotal: sum(expenses), rest: sum(income) - sum(expenses),
     persons, lines, count: expenses.length,
     spentTotal: sum(persons, (p) => p.spent), transferTotal: sum(persons, (p) => p.transfer), doneTotal: sum(persons, (p) => p.done),
     hasSchool: persons.some((p) => p.name === SCHOOL), hasClub: persons.some((p) => p.name === CLUB),
     signer: praesidentin ? praesidentin.display_name : null,
-    openReceipts, final: !!e.closed_at,
+    openReceipts, openIncome, final: !!e.closed_at,
   };
 }
 

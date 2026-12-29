@@ -6,7 +6,7 @@ const express = require('express');
 const { db, getSetting } = require('../db');
 const { forbidden } = require('../middleware');
 const { canManageAllPolls } = require('../permissions');
-const { flash, str, fmtDateTime } = require('../helpers');
+const { flash, str, fmtDateTime, isStale } = require('../helpers');
 const { isEmail, mailSettings, mailReady, newMailId, sendMail, mailError } = require('../mail');
 const { checkInbox, inboxState, splitQuote } = require('../inbox');
 
@@ -85,9 +85,11 @@ function quote(m, last) {
   return `Am ${fmtDateTime(last ? last.received_at : m.created_at)} schrieb ${m.name}:\n${lines}`;
 }
 
-function renderReply(res, m, f) {
+// seen: wie viele Nachrichten der Verlauf hatte, als die Person ihn zuletzt vor sich hatte
+function renderReply(res, m, f, seen = null) {
+  const replies = conversation(m.id);
   res.render('messages/reply', {
-    title: 'Antworten', m, f, replies: conversation(m.id), from: mailSettings().address, token: crypto.randomUUID(),
+    title: 'Antworten', m, f, replies, seen: seen ?? String(replies.length), from: mailSettings().address, token: crypto.randomUUID(),
   });
 }
 
@@ -109,15 +111,22 @@ router.post('/:id/antworten', async (req, res) => {
     body: str(req.body.body, 10000).replace(/\r\n?/g, '\n'),
     done: req.body.done === '1',
   };
-  const fail = (status, message) => {
+  const seen = str(req.body.seen, 10);
+  const fail = (status, message, version = seen || null) => {
     res.locals.flash = [{ type: 'error', message }];
     res.status(status);
-    renderReply(res, m, f);
+    renderReply(res, m, f, version);
   };
   if (!f.subject) return fail(400, 'Bitte gib einen Betreff an.');
   if (!f.body || f.body === template(m, req.user).body) return fail(400, 'Bitte schreib zuerst eine Antwort.');
   const token = str(req.body.token, 60);
   if (!token) return fail(400, 'Das Formular ist abgelaufen. Bitte sende die Antwort nochmals.');
+
+  // Jemand anderes hat inzwischen geantwortet, oder die Person hat nochmals geschrieben: zuerst zeigen, erst beim zweiten Mal verschicken
+  const sent = db.prepare('SELECT 1 FROM message_replies WHERE message_id = ? AND token = ?').get(m.id, token);
+  if (!sent && isStale(req, String(conversation(m.id).length))) {
+    return fail(409, 'Zu dieser Nachricht gibt es inzwischen etwas Neues (siehe Verlauf). Deine E-Mail wurde noch nicht verschickt. Schau, ob sie noch passt, und verschicke sie dann nochmals.', String(conversation(m.id).length));
+  }
 
   const mailId = newMailId();
   const last = lastIncoming(m.id);

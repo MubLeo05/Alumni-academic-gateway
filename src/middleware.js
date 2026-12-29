@@ -3,7 +3,7 @@ const crypto = require('node:crypto');
 const path = require('node:path');
 const multer = require('multer');
 const { db, UPLOAD_DIR } = require('./db');
-const { removeFile } = require('./helpers');
+const { removeFile, flash, nextPath, loginUrl, refererPath } = require('./helpers');
 const { missingVotes } = require('./elections');
 const { isTestPhase } = require('./testphase');
 
@@ -85,9 +85,12 @@ function readOnlyWhileImpersonating(req, res, next) {
 // Seiten der öffentlichen Vereinswebsite (für alle erreichbar, auch ohne Login)
 const PUBLIC_PATHS = ['/', '/verein', '/anlaesse', '/mitglied-werden', '/kontakt', '/datenschutz'];
 
+// Express behandelt «/finanzen/neu/» wie «/finanzen/neu», die Prüfungen hier also auch
+const cleanPath = (req) => req.path.replace(/(.)\/+$/, '$1');
+
 function memberAccessGuard(req, res, next) {
   if (!req.user || req.user.account_type !== 'mitglied') return next();
-  const p = req.path;
+  const p = cleanPath(req);
   if (/^\/anlaesse\/\d+(\/anmelden)?$/.test(p) || /^\/fotos\/[\w.-]+$/.test(p)) return next();
   if (PUBLIC_PATHS.includes(p) || p === '/mitgliederbereich' || p === '/mitgliederbereich/login' || p === '/mitgliederbereich/logout'
     || p.startsWith('/mitgliederbereich/konto') || p === '/mitgliederbereich/ansicht/beenden') return next();
@@ -116,7 +119,7 @@ function memberAccessGuard(req, res, next) {
  */
 function schoolAccessGuard(req, res, next) {
   if (!req.user || req.user.account_type !== 'schule') return next();
-  const p = req.path;
+  const p = cleanPath(req);
   const reading = req.method === 'GET' || req.method === 'HEAD';
   // Eigenes Konto, An- und Abmelden, «Ansicht als …»
   if (['/mitgliederbereich/login', '/mitgliederbereich/logout', '/mitgliederbereich/konto', '/mitgliederbereich/konto/profil', '/mitgliederbereich/konto/passwort', '/mitgliederbereich/ansicht/beenden'].includes(p)) return next();
@@ -129,8 +132,21 @@ function schoolAccessGuard(req, res, next) {
   });
 }
 
+/**
+ * Nicht (mehr) angemeldet: zum Login und danach zurück auf die Seite, zu der man wollte. Wer gerade etwas gespeichert hat,
+ * muss wissen, dass es nicht angekommen ist (den Text stellt app.js nach dem Login wieder her).
+ */
+function askLogin(req, res) {
+  if (['GET', 'HEAD'].includes(req.method)) return res.redirect(loginUrl(req.originalUrl));
+  if (req.get('Accept') === 'application/json') return res.status(401).json({ error: 'abgemeldet' });
+  if (req.originalUrl !== '/mitgliederbereich/logout') {
+    flash(req, 'error', 'Deine Anmeldung ist abgelaufen. Es wurde nichts gespeichert. Bitte melde dich an und versuche es nochmals.');
+  }
+  return res.redirect(loginUrl(refererPath(req)));
+}
+
 function requireLogin(req, res, next) {
-  if (!req.user) return res.redirect('/mitgliederbereich/login');
+  if (!req.user) return askLogin(req, res);
   // Wer ein Startpasswort hat, muss es zuerst ändern (nicht im Ansichtsmodus des Admins).
   if (req.user.must_change_password && !req.impersonator && !req.originalUrl.startsWith('/mitgliederbereich/konto')) {
     return res.redirect('/mitgliederbereich/konto');
@@ -185,9 +201,21 @@ function verifyCsrf(req, res, next) {
   }
   if (req.file) removeFile(req.file.path);
   (req.files || []).forEach((f) => removeFile(f.path));
+  const inside = /^\/mitgliederbereich\//.test(req.originalUrl);
+  if (/^\/mitgliederbereich\/login\/?$/.test(req.path)) {
+    // z.B. Login-Seite lange offen, oder zweimal getippt: Beim zweiten Mal ist man schon angemeldet
+    if (req.user) return res.redirect(nextPath(req.body && req.body.weiter) || '/mitgliederbereich');
+    flash(req, 'error', 'Die Login-Seite war zu lange offen. Bitte melde dich nochmals an.');
+    return res.redirect(loginUrl(req.body && req.body.weiter));
+  }
+  if (inside && !req.user) return askLogin(req, res);
+  // Zweimal auf «Ansicht als …» oder «Zurück zu …» getippt: Der erste Klick hat schon gewechselt
+  if (/^\/mitgliederbereich\/(admin\/benutzer\/\d+\/ansicht|ansicht\/beenden)$/.test(req.path)) return res.redirect('/mitgliederbereich');
+  const back = nextPath(refererPath(req));
   res.status(403).render('error', {
     title: 'Ungültige Anfrage',
-    message: 'Das Formular ist abgelaufen. Bitte lade die Seite neu und versuche es nochmals.',
+    message: 'Das Formular ist abgelaufen, es wurde nichts gespeichert. Das passiert, wenn du dich inzwischen neu angemeldet oder das Konto gewechselt hast. Bitte lade die Seite neu und versuche es nochmals.',
+    formExpired: true, back,
   });
 }
 
@@ -283,4 +311,4 @@ function withUploads(field) {
   ];
 }
 
-module.exports = { loadUser, readOnlyWhileImpersonating, memberAccessGuard, schoolAccessGuard, requireLogin, requireRole, forbidden, csrf, verifyCsrf, withUpload, withUploads, DOC_EXT };
+module.exports = { askLogin, loadUser, readOnlyWhileImpersonating, memberAccessGuard, schoolAccessGuard, requireLogin, requireRole, forbidden, csrf, verifyCsrf, withUpload, withUploads, DOC_EXT };

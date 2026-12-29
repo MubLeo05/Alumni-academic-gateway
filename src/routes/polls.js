@@ -3,7 +3,7 @@ const express = require('express');
 const path = require('node:path');
 const { db, UPLOAD_DIR } = require('../db');
 const { withUpload, forbidden } = require('../middleware');
-const { flash, str, removeFile, CHOICE_LABELS } = require('../helpers');
+const { flash, str, removeFile, CHOICE_LABELS, pollResult } = require('../helpers');
 
 const { isTestPhase } = require('../testphase');
 
@@ -39,7 +39,7 @@ router.get('/', (req, res) => {
        ORDER BY (p.closed_at IS NULL) DESC, p.created_at DESC`
     )
     .all(req.user.id);
-  res.render('polls/index', { title: 'Abstimmungen', polls });
+  res.render('polls/index', { title: 'Abstimmungen', polls, pollResult });
 });
 
 router.get('/neu', (req, res) => {
@@ -95,13 +95,18 @@ router.get('/:id', (req, res) => {
     .all(poll.id);
   const eligible = db.prepare("SELECT COUNT(*) AS n FROM users WHERE active = 1 AND account_type = 'vorstand'").get().n;
   res.render('polls/show', {
-    title: poll.title, poll, votes, counts, myVote, notVoted, eligible, canManage: canManage(req.user, poll),
+    title: poll.title, poll, votes, counts, result: pollResult(counts.ja, counts.nein), myVote, notVoted, eligible, canManage: canManage(req.user, poll),
   });
 });
 
 router.post('/:id/stimme', (req, res) => {
   const poll = loadPoll(req, res);
   if (!poll) return;
+  // Eine Stimme gibt jede Person selbst ab, auch in der Testphase (wie bei Wahlen und Unterschriften)
+  if (req.impersonator) {
+    flash(req, 'error', 'In der «Ansicht als …» kannst du nicht abstimmen. Beende zuerst die Ansicht.');
+    return res.redirect(`/mitgliederbereich/abstimmungen/${poll.id}`);
+  }
   if (poll.closed_at) {
     flash(req, 'error', 'Diese Abstimmung ist bereits geschlossen.');
     return res.redirect(`/mitgliederbereich/abstimmungen/${poll.id}`);
