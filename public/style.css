@@ -561,12 +561,13 @@ main > .pub-hero:first-child, main > .pub-event-head:first-child, main > .pub-po
 }
 /* Schmal: zwei oder drei Punkte nebeneinander wie Reiter, der Zusatztext des gewählten Punkts steht darunter auf ganzer Breite */
 @media (max-width: 860px) {
-  .pub-pillars.is-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 8px; }
+  .pub-pillars.is-row { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto 0fr; gap: 0 8px; transition: grid-template-rows .35s cubic-bezier(.22, .8, .24, 1); }
+  .pub-pillars.is-row:has(> .is-open) { grid-template-rows: auto 1fr; }
   .pub-pillars.is-row:not(:has(> li:nth-child(3))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .is-row li { display: contents; }
   .is-row .pub-pillar-head {
     grid-row: 1; position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 4px; min-width: 0;
-    padding: 12px clamp(5px, 2.2vw, 16px) 14px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    padding: 12px clamp(5px, 1.5vw, 16px) 14px; cursor: pointer; -webkit-tap-highlight-color: transparent;
   }
   .is-row .pub-pillar-head::before {
     content: ''; position: absolute; inset: 0 0 -1px; z-index: -1; background: var(--strong);
@@ -574,16 +575,18 @@ main > .pub-hero:first-child, main > .pub-event-head:first-child, main > .pub-po
   }
   .is-row .is-open .pub-pillar-head::before { clip-path: inset(0 0 0 0 round 3px 3px 0 0); }
   .is-row .eyebrow { font-size: clamp(.58rem, 2.75vw, .78rem); letter-spacing: .03em; }
-  .is-row strong { font-size: clamp(.78rem, 3.7vw, 1.1rem); line-height: 1.3; }
+  /* So gross, dass «Generationen» auch in der breiten Schrift des iPhones in sein Feld passt */
+  .is-row strong { font-size: clamp(.76rem, 3.3vw, 1.1rem); overflow-wrap: break-word; line-height: 1.3; }
   .is-row :is(.eyebrow, strong) { transition: color .25s ease; }
   .is-row .is-open :is(.eyebrow, strong) { color: #fff; }
-  /* Alle Zusatztexte liegen in derselben Zelle: Die Höhe bleibt beim Wechseln gleich, nichts springt */
-  .is-row .pub-pillar-detail { grid-area: 2 / 1 / 3 / -1; padding: 16px 18px 18px; color: #fff; opacity: 0; transition: opacity .25s ease; pointer-events: none; }
+  /* Zuerst ist kein Punkt offen. Alle Zusatztexte liegen in derselben Zelle: Die Höhe bleibt beim Wechseln gleich, nichts springt */
+  .is-row .pub-pillar-detail { grid-area: 2 / 1 / 3 / -1; min-height: 0; overflow: hidden; padding: 0 18px; color: #fff; opacity: 0; transition: opacity .25s ease, padding .35s cubic-bezier(.22, .8, .24, 1); pointer-events: none; }
+  .is-row:has(> .is-open) .pub-pillar-detail { padding-top: 16px; padding-bottom: 18px; }
   .is-row .is-open .pub-pillar-detail { opacity: 1; }
   .is-row:has(.pub-pillar-detail)::after { content: ''; grid-area: 2 / 1 / 3 / -1; order: -1; background: linear-gradient(var(--strong), #3c5c92); border-radius: 0 0 18px 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pub-pillars li::before, .pub-pillars li::after, .pub-pillars li :is(.eyebrow, strong, .pub-pillar-detail), .pub-pillar-head::before { transition: none !important; }
+  .pub-pillars li::before, .pub-pillars li::after, .pub-pillars li :is(.eyebrow, strong, .pub-pillar-detail), .pub-pillar-head::before, .pub-pillars.is-row { transition: none !important; }
 }
 .pub-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
 .pub-gallery img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; object-position: 50% 35%; border-radius: 16px; background: var(--soft); }
@@ -910,3 +913,4 @@ html:has(body.public) { scroll-padding-top: 110px; }
   .is-scrolled .pub-actions { top: 164px; width: 396px; }
   .is-scrolled.menu-open .pub-topbar .topbar-inner { width: 420px; height: 218px; }
 }
+@media (max-width: 359px) { .is-row strong { hyphens: auto; } }
