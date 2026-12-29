@@ -65,8 +65,17 @@ class Visitor {
 
   get(url) { return this.request(url); }
 
+  /** Schickt ein Formular ab, jedes Mal wie von einer neu geöffneten Seite (_page), sonst gälte ein gleiches als Doppelklick. */
   post(url, fields = {}) {
-    return this.request(url, { method: 'POST', body: new URLSearchParams({ _csrf: this.csrf, ...fields }) });
+    this.pages = (this.pages || 0) + 1;
+    return this.request(url, { method: 'POST', body: new URLSearchParams({ _csrf: this.csrf, _page: this.pages, ...fields }) });
+  }
+
+  /** Klickt mehrmals auf denselben Knopf, ohne auf die Antwort zu warten. */
+  postTimes(times, url, fields = {}) {
+    const body = String(new URLSearchParams({ _csrf: this.csrf, ...fields }));
+    const cookie = this.cookie;
+    return Promise.all(Array.from({ length: times }, () => this.request(url, { method: 'POST', body, headers: { Cookie: cookie, 'Content-Type': 'application/x-www-form-urlencoded' } })));
   }
 
   async login(username) {

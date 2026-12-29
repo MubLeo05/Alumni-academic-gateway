@@ -9,14 +9,35 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Nur einmal absenden: Knopf sperren und Text wechseln
-  document.querySelectorAll('form[data-once]').forEach((form) => {
-    const button = form.querySelector('button[type="submit"]');
-    const label = button.textContent;
-    form.addEventListener('submit', () => { button.disabled = true; button.textContent = form.dataset.once; });
-    // Mit «Zurück» wieder auf der Seite: Knopf freigeben
-    window.addEventListener('pageshow', () => { button.disabled = false; button.textContent = label; });
+  // Alle Formulare nur einmal absenden: Knöpfe sperren, bei data-once="…" auch den Text wechseln.
+  // Der Server erkennt Doppelte zusätzlich selbst (src/once.js).
+  const sent = new Map(); // Formular -> freigeben
+  document.addEventListener('submit', (ev) => {
+    const form = ev.target;
+    // Abgebrochen (Sicherheitsabfrage) oder von einem Skript unten übernommen
+    if (ev.defaultPrevented || form.method !== 'post') return;
+    if (sent.has(form)) { ev.preventDefault(); return; }
+    const buttons = [...form.elements].filter((el) => el.type === 'submit' && !el.disabled);
+    const labelled = form.dataset.once ? buttons[0] : null;
+    const label = labelled && labelled.textContent;
+    let timer = 0;
+    sent.set(form, () => {
+      clearTimeout(timer);
+      sent.delete(form);
+      buttons.forEach((b) => { b.disabled = false; });
+      if (labelled) labelled.textContent = label;
+    });
+    // Erst nach dem Absenden sperren: Ein gesperrter Knopf würde seinen Wert nicht mitschicken
+    setTimeout(() => {
+      if (!sent.has(form)) return;
+      buttons.forEach((b) => { b.disabled = true; });
+      if (labelled) labelled.textContent = form.dataset.once;
+    });
+    // Falls nie eine Antwort kommt, z.B. ohne Internet
+    timer = setTimeout(() => sent.get(form)?.(), 20000);
   });
+  // Mit «Zurück» wieder auf der Seite: Knöpfe freigeben
+  window.addEventListener('pageshow', () => [...sent.values()].forEach((release) => release()));
 
   // Gästeliste durchsuchen
   const search = document.getElementById('guest-search');
