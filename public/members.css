@@ -129,8 +129,13 @@ a.stat:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 640px) { .member-footer-links { flex-basis: 100%; margin-left: 0; } }
 
 /* ---------- Finanzen: zuoberst das eigene Geld und das aktuelle Event ---------- */
-.money-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 22px; align-items: start; }
-.my-money h2, .event-money h2 { margin: 0; }
+.money-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 22px; }
+/* Beide Spalten enden gleich hoch: Die Karte des Vereins füllt, was links übrig bleibt */
+.money-side { display: flex; flex-direction: column; }
+.club-money { display: flex; flex: 1; flex-direction: column; }
+.club-money .money-lines { display: flex; flex: 1; flex-direction: column; margin-bottom: 0; }
+.club-money .money-lines li { flex: 1 0 auto; }
+.my-money h2, .event-money h2, .club-money h2 { margin: 0; }
 .event-money .tabs { margin: 12px 0 20px; }
 @media (max-width: 640px) { .event-money .tab { padding: 5px 12px; font-size: .84rem; } }
 .event-money h3 { margin: 22px 0 0; }
@@ -142,7 +147,7 @@ a.stat:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .money-what { display: flex; flex: 1 1 180px; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .money-what strong { color: var(--ink); font-weight: 500; }
 .money-amount { white-space: nowrap; font-variant-numeric: tabular-nums; }
-strong.money-amount { color: var(--ink); }
+strong.money-amount:not(.neg) { color: var(--ink); }
 .money-bar { display: block; width: 100%; height: 14px; border-radius: 999px; }
 .money-bar .is-spent { fill: var(--strong); }
 .money-bar .is-pending { fill: #e2b04a; }
@@ -154,4 +159,8 @@ strong.money-amount { color: var(--ink); }
 .money-key .is-left dt::before { background: #dbe4f0; }
 .money-key dd { margin: 0; color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
 .money-heading { margin: 34px 0 14px; }
-@media (max-width: 860px) { .money-top { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 860px) {
+  .money-top { grid-template-columns: minmax(0, 1fr); }
+  .money-side { display: contents; }
+  .club-money { order: 1; }
+}

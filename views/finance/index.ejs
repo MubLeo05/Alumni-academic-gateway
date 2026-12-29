@@ -8,30 +8,30 @@
 </div>
 
 <div class="money-top">
-  <%- include('_my-money', { back: 'finanzen' }) %>
+  <div class="money-side">
+    <%- include('_my-money', { back: 'finanzen' }) %>
+    <section class="card club-money">
+      <h2>Der Verein</h2>
+      <ul class="money-lines">
+        <li>
+          <span class="money-what"><strong>Kontostand</strong>
+            <span class="muted small">Anfangsbestand <%= fmtCHF(summary.opening) %><% if (summary.openingDate) { %> am <%= fmtDate(summary.openingDate) %><% } %>, seither <%= fmtCHF(summary.income) %> eingenommen und <%= fmtCHF(summary.expenses) %> ausgegeben<% if (summary.schoolPaid) { %>. Nicht dabei: <%= fmtCHF(summary.schoolPaid) %>, die die Schule übernimmt<% } %></span></span>
+          <strong class="money-amount <%= summary.balance < 0 ? 'neg' : '' %>"><%= fmtCHF(summary.balance) %></strong>
+        </li>
+        <li>
+          <span class="money-what"><strong><% if (isFinance) { %><a href="/mitgliederbereich/finanzen/rueckerstattungen?ansicht=alle">Alle bekommen noch zurück</a><% } else { %>Alle bekommen noch zurück<% } %></strong>
+            <span class="muted small"><% if (openMoney.count) { %><%= openMoney.persons %> <%= openMoney.persons === 1 ? 'Person' : 'Personen' %>. Schule <%= fmtCHF(openMoney.school) %>, Verein <%= fmtCHF(openMoney.club) %><% } else { %>Alles zurückbezahlt<% } %><% if (openMoney.bills) { %>. Dazu bezahlt die Schule Rechnungen von <%= fmtCHF(openMoney.bills) %><% } %></span></span>
+          <strong class="money-amount"><%= fmtCHF(openMoney.total) %></strong>
+        </li>
+        <li>
+          <span class="money-what"><strong>In Prüfung</strong>
+            <span class="muted small"><%= summary.pendingCount === 0 ? 'Keine Quittung wartet' : summary.pendingCount === 1 ? '1 Quittung wartet' : summary.pendingCount + ' Quittungen warten' %> auf die Prüfung<% if (summary.feesPendingCount) { %>. Dazu <%= fmtCHF(summary.feesPending) %> Teilnahmebeiträge, die das Präsidium noch genehmigen muss<% } %></span></span>
+          <strong class="money-amount"><%= fmtCHF(summary.pending) %></strong>
+        </li>
+      </ul>
+    </section>
+  </div>
   <% if (ev) { %><%- include('_event-money') %><% } %>
-</div>
-
-<h2 class="money-heading">Der Verein</h2>
-<div class="stats">
-  <div class="stat card">
-    <span class="stat-label">Kontostand</span>
-    <span class="stat-value <%= summary.balance < 0 ? 'neg' : '' %>"><%= fmtCHF(summary.balance) %></span>
-    <span class="stat-sub">Anfangsbestand <%= fmtCHF(summary.opening) %><% if (summary.openingDate) { %> am <%= fmtDate(summary.openingDate) %><% } %>, seither <%= fmtCHF(summary.income) %> eingenommen und <%= fmtCHF(summary.expenses) %> ausgegeben</span>
-    <% if (summary.schoolPaid) { %><span class="stat-sub">Nicht dabei: <%= fmtCHF(summary.schoolPaid) %>, die die Schule übernimmt</span><% } %>
-  </div>
-  <<%= isFinance ? 'a href="/mitgliederbereich/finanzen/rueckerstattungen?ansicht=alle"' : 'div' %> class="stat card">
-    <span class="stat-label">Alle bekommen noch zurück</span>
-    <span class="stat-value"><%= fmtCHF(openMoney.total) %></span>
-    <span class="stat-sub"><% if (openMoney.count) { %><%= openMoney.persons %> <%= openMoney.persons === 1 ? 'Person' : 'Personen' %>. Schule <%= fmtCHF(openMoney.school) %>, Verein <%= fmtCHF(openMoney.club) %><% } else { %>alles zurückbezahlt<% } %></span>
-    <% if (openMoney.bills) { %><span class="stat-sub">Dazu bezahlt die Schule Rechnungen von <%= fmtCHF(openMoney.bills) %></span><% } %>
-  </<%= isFinance ? 'a' : 'div' %>>
-  <div class="stat card">
-    <span class="stat-label">In Prüfung</span>
-    <span class="stat-value"><%= fmtCHF(summary.pending) %></span>
-    <span class="stat-sub"><%= summary.pendingCount === 0 ? 'keine Quittung wartet' : summary.pendingCount === 1 ? '1 Quittung wartet' : summary.pendingCount + ' Quittungen warten' %> auf die Prüfung</span>
-    <% if (summary.feesPendingCount) { %><span class="stat-note">Dazu <strong><%= fmtCHF(summary.feesPending) %></strong> Teilnahmebeiträge, die das Präsidium noch genehmigen muss</span><% } %>
-  </div>
 </div>
 
 <% if (settlementsPending.length) { %>
