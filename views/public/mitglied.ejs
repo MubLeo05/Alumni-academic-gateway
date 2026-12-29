@@ -50,7 +50,7 @@
       <%# Lockvogel-Feld gegen Spam – für Menschen unsichtbar %>
       <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
       <label class="check">
-        <input type="checkbox" name="consent" value="1" required>
+        <input type="checkbox" name="consent" value="1" required <%= f.consent ? 'checked' : '' %>>
         <span>Ich bin einverstanden, dass der Vorstand meine Angaben speichert, um mit mir Kontakt aufzunehmen (<a href="/datenschutz">Datenschutz</a>).</span>
       </label>
       <button class="btn btn-primary" type="submit">Anmeldung senden</button>

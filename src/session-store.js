@@ -21,6 +21,7 @@ module.exports = function (session) {
         'INSERT INTO sessions (sid, sess, expires) VALUES (?, ?, ?) ' +
           'ON CONFLICT(sid) DO UPDATE SET sess = excluded.sess, expires = excluded.expires'
       );
+      this.touchStmt = db.prepare("UPDATE sessions SET expires = ?, sess = json_set(sess, '$.cookie.expires', ?) WHERE sid = ?");
       this.delStmt = db.prepare('DELETE FROM sessions WHERE sid = ?');
       // Abgelaufene Sessions stündlich aufräumen.
       const cleanup = () => db.prepare('DELETE FROM sessions WHERE expires < ?').run(Date.now());
@@ -59,8 +60,15 @@ module.exports = function (session) {
       }
     }
 
+    /** Nur die Laufzeit verlängern: Der Inhalt könnte inzwischen von einer gleichzeitigen Anfrage geändert oder gelöscht sein. */
     touch(sid, sess, cb) {
-      this.set(sid, sess, cb);
+      try {
+        const expires = new Date(sess.cookie.expires);
+        this.touchStmt.run(expires.getTime(), expires.toISOString(), sid);
+        if (cb) cb(null);
+      } catch (err) {
+        if (cb) cb(err);
+      }
     }
   }
   return SqliteStore;
