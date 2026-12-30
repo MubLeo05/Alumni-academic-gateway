@@ -112,7 +112,11 @@ Beim **ersten Start** wird automatisch das Admin-Konto `l.muttersbach` angelegt.
 das beim ersten Login geändert werden muss. Mit `ADMIN_PASSWORD` gilt direkt dieses Passwort (es landet nur in der lokalen Datenbank, nie im Repository). Danach unter **Admin → Benutzer** die Konten für die
 Vorstandsmitglieder anlegen; das Startpasswort jedes neuen Kontos wird einmalig angezeigt und muss beim ersten Login geändert werden.
 
-### Notfall: Admin-Passwort vergessen
+### Admin-Passwort vergessen
+
+Am Computer, auf dem die Website läuft: Doppelklick auf `Passwort zuruecksetzen.cmd` im Projektordner (oder `npm run passwort`).
+Der Browser öffnet sich mit der Seite, auf der man direkt ein eigenes neues Passwort setzt. Der Link gilt eine Stunde und nur einmal.
+Anderes Konto: `npm run passwort -- <benutzername>`. Weitere Befehle:
 
 ```bash
 npm run user -- list

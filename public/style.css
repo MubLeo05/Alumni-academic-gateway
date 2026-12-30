@@ -160,6 +160,12 @@ input:focus, select:focus, textarea:focus { outline: 3px solid transparent; box-
   input, select, textarea { transition: border-color .3s ease, box-shadow .3s ease; }
 }
 input:disabled { background: var(--bg); color: var(--muted); }
+.pw-field { display: block; position: relative; margin-top: 6px; }
+.pw-field > input { padding-right: 48px; }
+.pw-field > input::-ms-reveal { display: none; } /* Edge hat ein eigenes Auge, zwei wären zu viel */
+.pw-eye { position: absolute; inset: 0 0 0 auto; width: 46px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--muted); font-size: 1rem; cursor: pointer; }
+.pw-eye:hover { color: var(--ink); }
+.pw-eye:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 textarea { resize: vertical; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 legend { font-weight: 500; font-size: .9rem; margin-bottom: 8px; color: var(--ink); padding: 0; }
