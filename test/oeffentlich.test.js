@@ -8,6 +8,7 @@ const path = require('node:path');
 const { db, startSite, addUser, addEvent, Visitor } = require('./helpers');
 const { today, isIsoDate, parseAmount } = require('../src/helpers');
 const { exportTo, pagesUrl } = require('../src/pages');
+const { PHOTO_DIR } = require('../src/photos');
 
 const YEAR = Number(today().slice(0, 4));
 const FUTURE = `${YEAR + 1}-06-15`;
@@ -31,6 +32,29 @@ const SIGNUP = { first_name: 'Anna', last_name: 'Muster', email: 'anna@example.c
 
 test('alle öffentlichen Seiten funktionieren ohne Login', async () => {
   for (const url of [...PUBLIC_PAGES, `/anlaesse/${openEvent}/anmelden`]) assert.equal((await visit().get(url)).status, 200, url);
+});
+
+test('«Verein» zeigt drei Fotos, die Unterseite alle, auch auf der Kopie', async () => {
+  assert.equal((await visit().get('/verein/fotos')).location, '/verein');
+  const add = db.prepare("INSERT INTO site_photos (filename, alt, position) VALUES (?, 'Testfoto', ?)");
+  for (let i = 1; i <= 7; i++) {
+    add.run(`test-${i}.jpg`, i);
+    fs.writeFileSync(path.join(PHOTO_DIR, `test-${i}.jpg`), 'x');
+  }
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aag-fotos-'));
+  try {
+    const count = (text) => new Set(text.match(/test-\d\.jpg/g)).size;
+    const verein = (await visit().get('/verein')).text;
+    assert.equal(count(verein), 3);
+    assert.match(verein, /href="\/verein\/fotos">Alle 7 Fotos ansehen/);
+    assert.equal(count((await visit().get('/verein/fotos')).text), 7);
+    assert.equal((await visit().get('/verein/fotos.html')).location, '/verein/fotos');
+    assert.ok((await exportTo(dir, origin)).includes('verein/fotos.html'));
+    assert.match(fs.readFileSync(path.join(dir, 'verein/fotos.html'), 'utf8'), /href="\.\.\/fotos\/test-7\.jpg"/);
+  } finally {
+    db.exec("DELETE FROM site_photos WHERE filename LIKE 'test-%'");
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('interne Events stehen nicht auf der öffentlichen Website', async () => {

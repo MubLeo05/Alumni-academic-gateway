@@ -28,6 +28,7 @@ let publicUrl = ''; // Adresse der Kopie, z.B. https://name.github.io/Repository
 function targetFile(pathname) {
   if (pathname === '/') return 'index.html';
   if (/^\/(verein|anlaesse|mitglied-werden|kontakt|impressum|datenschutz)$/.test(pathname)) return `${pathname.slice(1)}.html`;
+  if (pathname === '/verein/fotos') return 'verein/fotos.html';
   const event = /^\/anlaesse\/(\d+)(\/anmelden)?$/.exec(pathname);
   if (event) return `anlaesse/${event[1]}${event[2] ? '-anmelden' : ''}.html`;
   if (/^\/static\/[\w-]+(\.[\w-]+)+$/.test(pathname) || /^\/fotos\/[\w-]+(\.[\w-]+)+$/.test(pathname)) return pathname.slice(1);

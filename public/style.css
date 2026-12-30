@@ -597,6 +597,7 @@ main > .pub-hero:first-child, main > .pub-event-head:first-child, main > .pub-po
 .pub-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
 .pub-gallery img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; object-position: 50% 35%; border-radius: 16px; background: var(--soft); }
 .pub-photos { padding-top: 0; }
+.pub-section.pub-photo-head { padding-bottom: 26px; }
 .pub-posts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 22px; margin-bottom: 26px; }
 .pub-post-card { display: flex; flex-direction: column; padding: 0; margin: 0; overflow: hidden; color: inherit; transition: transform .15s; }
 .pub-post-card:hover { text-decoration: none; transform: translateY(-3px); }

@@ -17,9 +17,7 @@
     </div>
   <% } %>
   <% if (rows.length) { %>
-    <div class="wrap pub-mosaic">
-      <% rows.forEach(function (row) { %><% row.forEach(function (p) { %><a class="of-<%= row.length %>" href="/fotos/<%= p.filename %>"><img src="/fotos/<%= p.filename %>" alt="<%= p.alt %>" loading="lazy"></a><% }) %><% }) %>
-    </div>
+    <%- include('_mosaic', { rows: rows }) %>
   <% } %>
 </article>
 <section class="pub-next">
