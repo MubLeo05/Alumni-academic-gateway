@@ -25,7 +25,7 @@ function keepDrafts() {
   let draft = null;
   try { draft = JSON.parse(sessionStorage.getItem(KEY)); } catch { clear(); }
 
-  const fieldsOf = (form) => [...form.elements].filter((el) => el.name && !['hidden', 'password', 'file', 'submit', 'button'].includes(el.type));
+  const fieldsOf = (form) => [...form.elements].filter((el) => el.name && !['hidden', 'password', 'file', 'submit', 'button'].includes(el.type) && !el.closest('.pw-field'));
   const actionOf = (form) => new URL(form.getAttribute('action') || here, window.location.href).pathname;
 
   if (draft) {
@@ -161,6 +161,33 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.disabled = false;
       }
     });
+  });
+
+  // Auge in jedem Passwortfeld: zeigt, was man gerade eintippt. Beim Absenden wieder verdeckt, sonst merkt sich der Browser den Text.
+  document.querySelectorAll('input[type="password"]').forEach((input) => {
+    const field = document.createElement('span');
+    field.className = 'pw-field';
+    const eye = document.createElement('button');
+    eye.type = 'button';
+    eye.className = 'pw-eye';
+    const icon = document.createElement('span');
+    icon.className = 'icon';
+    eye.append(icon);
+    // Der Knopf liegt in der Beschriftung des Felds und soll nicht mit vorgelesen werden
+    if (input.labels[0]) input.setAttribute('aria-label', input.labels[0].textContent.replace(/\s+/g, ' ').trim());
+    const { activeElement } = document;
+    input.before(field);
+    field.append(input, eye);
+    if (activeElement === input) input.focus();
+    const show = (on) => {
+      input.type = on ? 'text' : 'password';
+      eye.title = on ? 'Passwort verbergen' : 'Passwort anzeigen';
+      eye.setAttribute('aria-label', eye.title);
+      swapIcon(icon, on ? 'eye-off' : 'eye');
+    };
+    show(false);
+    eye.addEventListener('click', () => show(input.type === 'password'));
+    if (input.form) input.form.addEventListener('submit', () => show(false));
   });
 
   // Passwort-Speicher: anzeigen / kopieren (wird serverseitig protokolliert)

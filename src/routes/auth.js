@@ -14,7 +14,11 @@ const { endSessions } = require('../session-store');
 const { nameProblem } = require('../identity');
 
 const router = express.Router();
-router.use((req, res, next) => { res.locals.canReset = Reset.resetReady(); next(); });
+router.use((req, res, next) => {
+  res.locals.canReset = Reset.resetReady();
+  res.locals.onServerComputer = !ONLINE && req.hostname === 'localhost'; // nur ein Hinweis, gibt keine Rechte
+  next();
+});
 
 // Schutz gegen Passwort-Raten: max. Fehlversuche pro 15 Minuten, je IP+Benutzer und je IP über alle Benutzernamen.
 // Die zweite Grenze ist höher, weil sich in der Schule viele Personen eine IP-Adresse teilen.
@@ -28,7 +32,7 @@ const DUMMY_HASH = bcrypt.hashSync('dummy-password-for-timing', 12);
 router.get('/login', (req, res) => {
   const next = nextPath(req.query.weiter);
   if (req.user) return res.redirect(next || '/mitgliederbereich');
-  res.render('login', { title: 'Login', username: '', next });
+  res.render('login', { title: 'Login', username: req.session.loginName || '', next });
 });
 
 router.post('/login', async (req, res, next) => {
@@ -145,27 +149,33 @@ router.post('/passwort-vergessen', (req, res) => {
 const LINK_OVER = 'Dieser Link gilt nicht mehr. Bitte verlange einen neuen.';
 router.get('/passwort-neu', (req, res) => {
   const token = str(req.query.schluessel, 100);
-  if (req.user) return res.redirect('/mitgliederbereich/konto');
-  if (!Reset.accountForToken(token)) { flash(req, 'error', LINK_OVER); return res.redirect('/mitgliederbereich/login'); }
-  res.set('Referrer-Policy', 'no-referrer').render('password-new', { title: 'Neues Passwort', token });
+  const user = Reset.accountForToken(token); // gilt auch, wenn man auf diesem Gerät noch angemeldet ist
+  if (!user) { flash(req, 'error', LINK_OVER); return res.redirect(req.user ? '/mitgliederbereich/konto' : '/mitgliederbereich/login'); }
+  res.set('Referrer-Policy', 'no-referrer').render('password-new', { title: 'Neues Passwort', token, username: user.username });
 });
 
-router.post('/passwort-neu', async (req, res) => {
+router.post('/passwort-neu', async (req, res, next) => {
   const token = str(req.body.schluessel, 100);
-  const user = req.user ? null : Reset.accountForToken(token);
+  const user = Reset.accountForToken(token);
   if (!user) { flash(req, 'error', LINK_OVER); return res.redirect('/mitgliederbereich/login'); }
   const { password, password2 } = req.body;
   const problem = passwordProblem(password, user) || (password !== password2 ? 'Die beiden neuen Passwörter stimmen nicht überein.' : null);
   if (problem) {
     res.locals.flash = [{ type: 'error', message: problem }];
-    return res.status(400).render('password-new', { title: 'Neues Passwort', token });
+    return res.status(400).render('password-new', { title: 'Neues Passwort', token, username: user.username });
   }
   const hash = await bcrypt.hash(password, 12);
   if (!Reset.consumeToken(token)) { flash(req, 'error', LINK_OVER); return res.redirect('/mitgliederbereich/login'); }
   db.prepare('UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?').run(hash, user.id);
   endSessions(user.id);
-  flash(req, 'success', 'Dein neues Passwort ist gespeichert. Du kannst dich jetzt anmelden.');
-  res.redirect('/mitgliederbereich/login');
+  clearAttempts(`${req.ip}|${user.username.toLowerCase()}`); // nach vielen Fehlversuchen sonst noch 15 Minuten gesperrt
+  // Neue Sitzung: Die bisherige könnte noch zu einem angemeldeten Konto gehören
+  req.session.regenerate((err) => {
+    if (err) return next(err);
+    req.session.loginName = user.username; // steht beim Login schon im Feld
+    flash(req, 'success', 'Dein neues Passwort ist gespeichert. Du kannst dich jetzt anmelden.');
+    res.redirect('/mitgliederbereich/login');
+  });
 });
 
 router.post('/logout', (req, res) => {

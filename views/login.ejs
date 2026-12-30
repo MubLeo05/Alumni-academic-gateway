@@ -17,6 +17,7 @@
     <button class="btn btn-primary btn-block" type="submit">Anmelden</button>
   </form>
   <p class="muted small center"><% if (canReset) { %><a href="/mitgliederbereich/passwort-vergessen">Passwort vergessen?</a><% } else { %>Passwort vergessen? Melde dich beim Admin.<% } %></p>
+  <% if (onServerComputer) { %><p class="muted small center">Du bist selbst Admin? Doppelklick auf <strong>«Passwort zuruecksetzen»</strong> im Ordner der Website.</p><% } %>
   <p class="small center"><a href="/">← Zur Website des Vereins</a></p>
 </div>
 </div>
