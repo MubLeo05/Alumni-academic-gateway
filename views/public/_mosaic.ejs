@@ -1,0 +1,4 @@
+<%# Fotos in Reihen (photoRows in src/routes/public.js), am Handy zu zweit nebeneinander. Antippen öffnet das ganze Foto. %>
+<div class="wrap pub-mosaic">
+  <% rows.forEach(function (row) { %><% row.forEach(function (p) { %><a class="of-<%= row.length %>" href="/fotos/<%= p.filename %>"><img src="/fotos/<%= p.filename %>" alt="<%= p.alt %>" loading="lazy"></a><% }) %><% }) %>
+</div>

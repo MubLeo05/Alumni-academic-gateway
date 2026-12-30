@@ -102,6 +102,13 @@ router.get('/verein', (req, res) => {
   res.render('public/verein', { title: 'Verein', page: 'verein', summary: excerpt(site.about_text), facts: parsePillars(site.facts, 10), board: site.show_board ? board() : [], photos: galleryPhotos() });
 });
 
+// Alle allgemeinen Fotos auf einer eigenen Seite, «Verein» zeigt nur wenige davon
+router.get('/verein/fotos', (req, res) => {
+  const photos = galleryPhotos();
+  if (!photos.length) return res.redirect('/verein');
+  res.render('public/fotos', { title: 'Fotos', page: 'verein', summary: 'Fotos von unseren Anlässen.', shareImage: photos[0], rows: photoRows(photos) });
+});
+
 router.get('/fotos/:name', sendPhoto);
 
 /** Vergangene Anlässe: solche mit Rückblick als Beitrag, die anderen als einfache Karte. */
@@ -177,7 +184,7 @@ router.get('/robots.txt', (req, res) => {
   res.type('text').send(`User-agent: *\nAllow: /\n\nSitemap: ${res.locals.ownUrl}/sitemap.xml\n`);
 });
 router.get('/sitemap.xml', (req, res) => {
-  const pages = ['/', '/verein', '/anlaesse', '/mitglied-werden', '/kontakt', '/impressum', '/datenschutz',
+  const pages = ['/', '/verein', ...(galleryPhotos().length ? ['/verein/fotos'] : []), '/anlaesse', '/mitglied-werden', '/kontakt', '/impressum', '/datenschutz',
     ...publicEvents(true, 50).filter((e) => e.canSignUp).map((e) => `/anlaesse/${e.id}/anmelden`),
     ...publicEvents(false, 40).filter((e) => e.recap_published).map((e) => `/anlaesse/${e.id}`)];
   const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');

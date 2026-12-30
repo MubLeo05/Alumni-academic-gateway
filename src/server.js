@@ -95,7 +95,7 @@ app.use('/mitgliederbereich', (req, res, next) => {
 });
 app.get('/vorstand', (req, res) => res.redirect('/mitgliederbereich'));
 // Adressen der Kopie auf GitHub Pages (src/pages.js), falls jemand sie mit der neuen Adresse davor öffnet
-app.get(/^\/(index|verein|anlaesse|mitglied-werden|kontakt|impressum|datenschutz)\.html$/, (req, res) => res.redirect(301, req.params[0] === 'index' ? '/' : `/${req.params[0]}`));
+app.get(/^\/(index|verein|verein\/fotos|anlaesse|mitglied-werden|kontakt|impressum|datenschutz)\.html$/, (req, res) => res.redirect(301, req.params[0] === 'index' ? '/' : `/${req.params[0]}`));
 app.get(/^\/anlaesse\/(\d+)(-anmelden)?\.html$/, (req, res) => res.redirect(301, `/anlaesse/${req.params[0]}${req.params[1] ? '/anmelden' : ''}`));
 app.use(express.urlencoded({ extended: false, limit: '500kb' }));
 app.use(once); // vor der Sitzung, damit die Wiederholung den Stand nach der ersten Anfrage sieht

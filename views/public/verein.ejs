@@ -13,7 +13,9 @@
 <section class="wrap pub-section pub-photos" id="fotos">
   <p class="eyebrow">Einblicke</p>
   <h2 class="pub-h2">Von unseren Anlässen</h2>
-  <%- include('_gallery', { photos: photos }) %>
+  <%# Nur drei Fotos, wenn möglich andere als auf der Startseite %>
+  <%- include('_gallery', { photos: photos.length >= 6 ? photos.slice(3, 6) : photos.slice(0, 3) }) %>
+  <p><a class="btn btn-outline" href="/verein/fotos"><%= photos.length > 3 ? `Alle ${photos.length} Fotos ansehen` : 'Fotos ansehen' %></a></p>
 </section>
 <% } %>
 <% if (board.length) { %>
